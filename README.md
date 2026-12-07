@@ -11,7 +11,7 @@
 | 平台 | 安装方式 |
 | --- | --- |
 | **macOS（Intel 和 Apple 芯片）** | 下载 `*-mac-universal.dmg`，打开后把「雅思训练」拖进「应用程序」，再从 Finder 启动。[Mac 安装说明](docs/INSTALL-mac.md) |
-| **Windows 11 x64** | 下载 `*-win-x64-setup.exe`，双击安装程序并按安装向导操作，装好后从开始菜单或桌面快捷方式启动。出现 SmartScreen 提示时见下方[常见问题](#windows-弹出-smartscreen-提示怎么办)。 |
+| **Windows 11 x64** | 下载 `*-win-x64-setup.exe`，双击安装程序并按向导操作，装好后从开始菜单启动。安装程序只创建开始菜单快捷方式，需要桌面图标时把「IELTS Trainer」从开始菜单拖到桌面。出现 SmartScreen 提示时，按[Windows 安装说明](docs/INSTALL-win.md)操作。 |
 
 安装包也会放到题库站（需输入访问码）：[题库站](https://ielts.deepresearcharena.com/)
 
@@ -63,7 +63,7 @@
 
 ### Windows 弹出 SmartScreen 提示，怎么办？
 
-确认安装包来自发布入口或邀请方，并核对发布方提供的 SHA-256。若显示「Windows 已保护你的电脑」，可点「更多信息 → 仍要运行」。若设备策略未提供该按钮，请联系管理员。[Microsoft SmartScreen 说明](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
+确认安装包来自发布入口或邀请方，并核对发布方提供的 SHA-256。若显示「Windows 已保护你的电脑」，可点「更多信息 → 仍要运行」。若设备策略未提供该按钮，请联系管理员。详细步骤和示意图见[Windows 安装说明](docs/INSTALL-win.md)。 [Microsoft SmartScreen 说明](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
 
 ### 口语录不了音，在哪里开权限？
 

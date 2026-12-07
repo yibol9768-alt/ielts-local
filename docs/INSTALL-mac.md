@@ -12,14 +12,15 @@
 
 若系统提示无法验证开发者，请先确认镜像来自上述下载页。打开「系统设置 → 隐私与安全性」，向下找到与「雅思训练」有关的提示，点「仍要打开」，按提示验证并确认。部分 macOS 版本也支持在 Finder 中按住 Control 点按「雅思训练」，再选「打开」。 [Apple 支持：在 Mac 上安全地打开 App](https://support.apple.com/zh-cn/102445)
 
-如果在可信来源重新下载后仍被提示应用已损坏，可以先验证镜像和应用签名，再清除这份应用的下载隔离标记。打开「终端」，按当前版本和实际下载位置调整第一条命令中的路径。
+如果在可信来源重新下载后仍被提示应用已损坏，可以先验证镜像和应用签名，再清除这份应用的下载隔离标记。打开「终端」，执行下面的命令。第一条会自动取「下载」文件夹里最新下载的镜像；若镜像在别处，把文件拖进终端，替换赋值语句中引号内的路径。
 
 ```bash
-hdiutil verify "$HOME/Downloads/IELTS-Trainer-0.2.2-mac-universal.dmg"
+dmg="$(ls -t "$HOME"/Downloads/IELTS-Trainer-*-mac-universal.dmg | head -n 1)"
+hdiutil verify "$dmg"
 codesign --verify --deep --strict '/Applications/雅思训练.app'
 ```
 
-两条命令都通过后，再执行以下命令并重新打开应用。
+校验命令都通过后，再执行以下命令并重新打开应用。
 
 ```bash
 xattr -dr com.apple.quarantine '/Applications/雅思训练.app'

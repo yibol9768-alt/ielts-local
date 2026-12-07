@@ -11,6 +11,7 @@ import { isStarred, toggleStar, vs, statusOf, type Entry } from "@/lib/vocab/sto
 import { toast } from "@/lib/overlay";
 import AiChat from "@/components/AiChat.vue";
 import type { Exam } from "@/lib/types";
+import { reveal } from "@/lib/scroll";
 
 const props = defineProps<{ entry: Entry; compact?: boolean; source?: { title?: string; unitId?: string; text?: string } }>();
 const accent = ref<"en-GB" | "en-US">(vs.settings.accent);
@@ -51,7 +52,7 @@ async function openSource(c: (typeof corpus.value)[number]) {
     const part = ex.parts.find((p) => String(p.id) === c.partId) || ex.parts[0];
     const art = parseArticle(part);
     src.value = { title: c.title, si: c.sentenceIndex, paras: (art?.paragraphs || []).map((p) => p.sentences.map((s) => ({ si: s.index, text: (p.label && s === p.sentences[0] ? `${p.label}  ` : "") + s.text }))) };
-    setTimeout(() => document.querySelector(".src-modal .on")?.scrollIntoView({ block: "center" }), 80);
+    setTimeout(() => reveal(document.querySelector(".src-modal .on"), { block: "center" }), 80);
   } catch { toast("打不开原文", "error"); }
 }
 const aiOpen = ref(false);

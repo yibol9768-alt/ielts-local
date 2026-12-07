@@ -24,11 +24,15 @@ function explain(err?: string) {
 }
 async function loadCatalog() {
   s.loading = true;
-  const r = await bridge!.catalog();
-  s.ok = r.ok; s.error = r.ok ? "" : r.offline ? "连不上题库服务，请检查网络后重试。" : explain(r.error); s.packs = r.packs || [];
-  for (const j of r.jobs || []) s.jobs[j.id] = j;
-  s.loading = false;
-  return r;
+  try {
+    const r = await bridge!.catalog();
+    s.ok = r.ok; s.error = r.ok ? "" : r.offline ? "连不上题库服务，请检查网络后重试。" : explain(r.error); s.packs = r.packs || [];
+    for (const j of r.jobs || []) s.jobs[j.id] = j;
+    return r;
+  } catch (e: any) {
+    s.ok = false; s.error = e?.message || "连不上题库服务，请检查网络后重试。";
+    return { ok: false, error: s.error, packs: [], jobs: [] } as unknown as Awaited<ReturnType<NonNullable<typeof bridge>["catalog"]>>;
+  } finally { s.loading = false; }
 }
 onMounted(async () => {
   if (!bridge) { s.loading = false; s.error = "当前环境不能连接题库服务"; return; }
@@ -50,9 +54,10 @@ onBeforeUnmount(() => off?.());
 async function checkCode() {
   if (!bridge) return;
   s.checking = true; s.codeErr = "";
-  await bridge.setConfig({ accessCode: s.code.trim() });
-  const r = await loadCatalog();
-  s.checking = false;
+  let r: Awaited<ReturnType<typeof loadCatalog>>;
+  try { await bridge.setConfig({ accessCode: s.code.trim() }); r = await loadCatalog(); }
+  catch (e: any) { s.codeErr = e?.message || "没有保存成功"; return; }
+  finally { s.checking = false; }
   if (!r.ok) { s.codeErr = s.error; if (/403|429/.test(r.error || "")) { await bridge.setConfig({ accessCode: "" }); await loadCatalog(); } return; }
   const unlocked = s.packs.filter((p) => p.access === "code" && !p.locked);
   if (s.code.trim() && !unlocked.length) { s.codeErr = "访问码不正确，或它没有可下载的题包。"; return; }

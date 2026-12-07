@@ -29,7 +29,9 @@ onMounted(() => { refreshAi(); enter(); window.addEventListener("keydown", onKey
 onBeforeUnmount(() => { stopAll(); stopSpeech(); window.removeEventListener("keydown", onKey); dropMine(); });
 function dropMine() { if (s.my.url) URL.revokeObjectURL(s.my.url); s.my = { url: "", sec: 0, kb: 0 }; s.cmp = "mine"; }
 
+let runTok = 0; // 每进一题 +1：进行中的转写、评分、朗读结果只认自己那一题
 function enter() {
+  runTok++; s.transcribing = false; s.grading = false; s.speaking = false;
   stopAll(); dropMine(); s.perm = ""; s.transcript = ""; s.grade = null; s.gErr = ""; s.rec = { on: false, sec: 0, err: "", waiting: false, warn: "" }; s.notes = ""; s.tab = "sample"; s.showZh = false; s.level = [];
   if (isCue.value) {
     s.phase = "prep"; s.timer = 60;
@@ -37,7 +39,8 @@ function enter() {
     countdown(() => startRec());
   } else { s.phase = "ask"; sayQ(); }
 }
-async function say(text: string, url: string | null | undefined) { s.speaking = true; await speak(text, { url, accent: "en-GB" }); s.speaking = false; }
+let sayTok = 0;
+async function say(text: string, url: string | null | undefined) { const my = ++sayTok; s.speaking = true; try { await speak(text, { url, accent: "en-GB" }); } finally { if (my === sayTok) s.speaking = false; } }
 function sayQ() { if (q.value) say(q.value.text, q.value.audio); }
 function countdown(then: () => void) { clearInterval(tickT); tickT = window.setInterval(() => { s.timer--; if (s.timer <= 0) { clearInterval(tickT); then(); } }, 1000); }
 function skipPrep() { clearInterval(tickT); startRec(); }
@@ -102,22 +105,26 @@ async function onStopped() {
   if (!aiState.configured) { s.gErr = "填访问码即可自动转写录音和 AI 评分。现在可以回放自己的录音、直接输入回答文字，或先看示范回答。"; return; }
   if (!aiState.caps.transcribe) { s.gErr = "录音转写暂时不可用（服务端还不支持）。可以回放录音后直接输入回答文字，AI 评分照常可用。"; return; }
   s.transcribing = true; s.tr.sec = 0;
+  const my = runTok; const key = q.value.key;
   const t = window.setInterval(() => s.tr.sec++, 1000);
-  try { s.transcript = (await ai.transcribe(blob)).text; markPracticed(q.value.key); if (!s.transcript.trim()) s.gErr = "没有识别出文字：可能声音太小。可以回放听一下，或直接输入回答。"; }
-  catch (e: any) { s.gErr = isCapMissing(e) ? "录音转写暂时不可用（服务端还不支持）。可以回放录音后直接输入回答文字，AI 评分照常可用。" : e?.code === "AI_MEDIA_UNREADABLE" ? "服务器没能识别这段录音（可能太短或没有声音）。可以回放听一下，或直接输入回答文字。" : `转写没有成功：${aiErrorText(e, "录音转写")}。可以直接输入回答文字。`; }
-  finally { clearInterval(t); s.transcribing = false; }
+  try { const text = (await ai.transcribe(blob)).text; if (my !== runTok) return; s.transcript = text; markPracticed(key); if (!s.transcript.trim()) s.gErr = "没有识别出文字：可能声音太小。可以回放听一下，或直接输入回答。"; }
+  catch (e: any) { if (my !== runTok) return; s.gErr = isCapMissing(e) ? "录音转写暂时不可用（服务端还不支持）。可以回放录音后直接输入回答文字，AI 评分照常可用。" : e?.code === "AI_MEDIA_UNREADABLE" ? "服务器没能识别这段录音（可能太短或没有声音）。可以回放听一下，或直接输入回答文字。" : `转写没有成功：${aiErrorText(e, "录音转写")}。可以直接输入回答文字。`; }
+  finally { clearInterval(t); if (my === runTok) s.transcribing = false; }
 }
 async function grade() {
   if (!q.value || !s.transcript.trim()) return;
+  if (s.grading) return;
   s.grading = true; s.gErr = ""; s.tab = "grade";
+  const my = runTok; const cur = q.value; const transcript = s.transcript;
   try {
-    const g = await ai.gradeSpeaking({ question: `Part ${q.value.part}: ${q.value.cue ? qFull.value.replace(/\n/g, " ") : q.value.text}`, transcript: s.transcript });
-    s.grade = g; markPracticed(q.value.key, g.overallBand);
+    const g = await ai.gradeSpeaking({ question: `Part ${cur.part}: ${cur.cue ? qFull.value.replace(/\n/g, " ") : cur.text}`, transcript });
+    markPracticed(cur.key, g.overallBand);
+    if (my === runTok) s.grade = g;
     const hist = await kvGet<Rec[]>("speaking-history", []);
-    hist.unshift({ at: new Date().toISOString(), part: q.value.part, question: q.value.text, transcript: s.transcript, band: g.overallBand, grade: g });
-    kvSet("speaking-history", hist.slice(0, 200));
-  } catch (e: any) { s.gErr = aiErrorText(e, " AI 评分"); }
-  s.grading = false;
+    hist.unshift({ at: new Date().toISOString(), part: cur.part, question: cur.text, transcript, band: g.overallBand, grade: g });
+    kvSet("speaking-history", hist.slice(0, 200)).catch(() => null);
+  } catch (e: any) { if (my === runTok) s.gErr = aiErrorText(e, " AI 评分"); }
+  finally { if (my === runTok) s.grading = false; }
 }
 function next() {
   if (s.transcript.trim() || s.tab === "sample") markPracticed(q.value.key, s.grade?.overallBand);

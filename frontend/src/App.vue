@@ -24,8 +24,8 @@ onBeforeUnmount(() => off?.());
   <OverlayHost />
 </template>
 <style>
-.app { display: flex; height: 100%; }
-.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--c-surface); }
+.app { display: flex; height: 100%; overflow: clip; }
+.app-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--c-surface); overflow: clip; }
 .fake-lights { display: none; }
 :root[data-fake-mac="1"] .fake-lights { display: flex; }
 </style>

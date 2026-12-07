@@ -10,6 +10,7 @@ import { aiState, openAccessCode, refreshAi } from "@/lib/ai";
 import { kvGet } from "@/lib/kv";
 import { dateTime } from "@/lib/format";
 import { loadSpeaking, spk, tagZh, topicProgress, type Topic } from "@/lib/speaking";
+import { focusIn } from "@/lib/scroll";
 
 const route = useRoute(); const router = useRouter();
 type Tab = "p1" | "p2" | "mock";
@@ -39,7 +40,7 @@ function packOf(t: Topic, e?: Event) { e?.stopPropagation(); pack.src = fromTopi
 function packMock() { const x = randomMockSrc(); if (x) { pack.src = x; pack.reroll = true; } }
 function open(t: Topic) { router.push(`/speaking/t/${encodeURIComponent(t.id)}`); }
 function practice(t: Topic, e?: Event) { e?.stopPropagation(); router.push({ path: "/speaking/practice", query: { topic: t.id } }); }
-function onKey(e: KeyboardEvent) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); searchEl.value?.focus(); } }
+function onKey(e: KeyboardEvent) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); focusIn(searchEl.value, { reveal: false }); } }
 onMounted(() => window.addEventListener("keydown", onKey));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 </script>

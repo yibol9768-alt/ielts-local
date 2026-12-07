@@ -19,11 +19,13 @@ async function refresh() {
   s.loading = true;
   await loadPacks().catch(() => null);
   if (!bridge) { s.loading = false; s.ok = false; s.error = "当前环境不能连接题库服务（需要在应用里打开）"; return; }
-  const cfg = await bridge.getConfig(); s.source = cfg.sourceUrl; s.hasCode = !!cfg.accessCode;
-  const r = await bridge.catalog();
-  s.ok = r.ok; s.offline = !!r.offline; s.error = explainErr(r.error); s.packs = r.packs || [];
-  for (const j of r.jobs || []) s.jobs[j.id] = j;
-  s.loading = false;
+  try {
+    const cfg = await bridge.getConfig(); s.source = cfg.sourceUrl; s.hasCode = !!cfg.accessCode;
+    const r = await bridge.catalog();
+    s.ok = r.ok; s.offline = !!r.offline; s.error = explainErr(r.error); s.packs = r.packs || [];
+    for (const j of r.jobs || []) s.jobs[j.id] = j;
+  } catch (e: any) { s.ok = false; s.error = e?.message || "连不上题库服务"; }
+  finally { s.loading = false; }
 }
 let off: (() => void) | undefined;
 onMounted(() => {

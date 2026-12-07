@@ -20,23 +20,28 @@ const ui = reactive({ adjust: false, diag: !!diagState().plan, practice: null as
 const an = reactive({ a: null as Analysis | null });
 async function loadFocus() { try { an.a = await coach.profileAnalysis(); } catch { an.a = null; } }
 /** 读当天点评。today().stale 表示旧点评已因进度变化失效：先撤掉旧文字，再按最新进度重新生成 */
+let againAfter = false; // 生成途中 today 又变 stale：这一段写完后再重写一次
 async function loadMessage(force = false) {
-  if (!cs.today || m.loading) return;
+  if (!cs.today) return;
+  if (m.loading) { if (cs.today.stale) againAfter = true; return; }
   const fresh = cs.today.message;
   if (fresh && !force && !cs.today.stale) { m.text = fresh.text; m.at = fresh.generatedAt; m.stale = !!fresh.stale; m.err = ""; return; }
   m.refreshing = !force && (!!cs.today.stale || !!m.text);
   if (m.refreshing) { m.text = ""; m.at = ""; }
-  m.loading = true; m.err = ""; m.stale = false; let got = "";
+  m.loading = true; m.err = ""; m.stale = false; againAfter = false; let got = "";
+  const base = cs.today;
   try {
     const r = await coach.dailyMessage({ force }, (t) => { if (!m.streaming) { m.streaming = true; m.text = ""; } got += t; m.text = got; });
     m.text = r.text; m.at = r.generatedAt; m.stale = !!r.stale;
-    if (cs.today) { cs.today.message = r; cs.today.stale = false; }
+    if (cs.today === base) { cs.today.message = r; cs.today.stale = false; } else if (cs.today && !cs.today.stale) cs.today.message = r;
   } catch (e: any) { m.err = e?.message || "督学消息没有生成"; if (cs.today?.stale) m.stale = true; }
-  m.loading = false; m.streaming = false; m.refreshing = false;
+  finally { m.loading = false; m.streaming = false; m.refreshing = false; }
+  if (againAfter || (cs.today !== base && cs.today?.stale)) { againAfter = false; m.stale = false; loadMessage(); }
 }
 // 回到页面或点「刷新」后 today() 换了新对象：点评失效就自动重写；后端已有更新的点评就直接换上
 watch(() => cs.today, (t) => {
-  if (!t || m.loading) return;
+  if (!t) return;
+  if (m.loading) { if (t.stale) againAfter = true; return; }
   if (t.stale) loadMessage();
   else if (t.message && t.message.generatedAt !== m.at) { m.text = t.message.text; m.at = t.message.generatedAt; m.stale = !!t.message.stale; m.err = ""; }
 });

@@ -11,6 +11,7 @@ import { clearDraft, draftSummary } from "@/lib/drafts";
 import { prefs } from "@/lib/prefs";
 import { confirmDialog } from "@/lib/overlay";
 import type { UnitRow } from "@/lib/types";
+import { focusIn } from "@/lib/scroll";
 
 const route = useRoute();
 const composeOpen = ref(false);
@@ -47,7 +48,7 @@ onActivated(refreshDrafts);
 watch(() => lib.stamp, () => { if (!lib.albums.find((a) => a.id === st.albumId)) st.albumId = lib.albums[0]?.id || ""; refreshDrafts(); });
 onBeforeUnmount(() => { persist(); window.removeEventListener("keydown", onKey); });
 function onKey(e: KeyboardEvent) {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); searchEl.value?.focus(); searchEl.value?.select(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); focusIn(searchEl.value, { select: true, reveal: false }); }
   else if (e.key === "Escape") { if (st.open) st.open = ""; else if (st.q) st.q = ""; }
 }
 

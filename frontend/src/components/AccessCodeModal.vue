@@ -15,20 +15,22 @@ async function save() {
   if (!code) { s.err = "请输入访问码"; return; }
   if (!bridge) { s.err = "当前环境不能保存访问码（需要在应用里打开）"; return; }
   s.busy = true; s.err = "";
-  const prev = (await bridge.getConfig()).accessCode;
-  await bridge.setConfig({ accessCode: code });
-  const r = await bridge.catalog();
-  const bad = !r.ok && ((r as any).code === "ACCESS_CODE_INVALID" || /403/.test(r.error || ""));
-  if (bad || (r.ok && !(r.packs || []).some((p) => p.access === "code" && !p.locked))) {
-    await bridge.setConfig({ accessCode: prev || "" });
-    s.busy = false; s.err = "访问码不正确，请核对后再试（注意大小写和连字符）。"; return;
-  }
-  if (!r.ok && /429/.test(r.error || "")) { await bridge.setConfig({ accessCode: prev || "" }); s.busy = false; s.err = "尝试次数太多，请过几分钟再试。"; return; }
-  await refreshAi();
-  loadLibrary(true);
-  s.busy = false;
-  toast(aiState.status === "ready" ? "访问码有效，AI 助手已启用" : r.ok ? "访问码已保存" : "访问码已保存，暂时连不上服务，联网后自动启用 AI", aiState.status === "ready" ? "ok" : "info");
-  close();
+  try {
+    const prev = (await bridge.getConfig()).accessCode;
+    await bridge.setConfig({ accessCode: code });
+    const r = await bridge.catalog();
+    const bad = !r.ok && ((r as any).code === "ACCESS_CODE_INVALID" || /403/.test(r.error || ""));
+    if (bad || (r.ok && !(r.packs || []).some((p) => p.access === "code" && !p.locked))) {
+      await bridge.setConfig({ accessCode: prev || "" });
+      s.err = "访问码不正确，请核对后再试（注意大小写和连字符）。"; return;
+    }
+    if (!r.ok && /429/.test(r.error || "")) { await bridge.setConfig({ accessCode: prev || "" }); s.err = "尝试次数太多，请过几分钟再试。"; return; }
+    await refreshAi();
+    loadLibrary(true);
+    toast(aiState.status === "ready" ? "访问码有效，AI 助手已启用" : r.ok ? "访问码已保存" : "访问码已保存，暂时连不上服务，联网后自动启用 AI", aiState.status === "ready" ? "ok" : "info");
+    close();
+  } catch (e: any) { s.err = `没有保存成功：${e?.message || e}`; }
+  finally { s.busy = false; }
 }
 </script>
 <template>

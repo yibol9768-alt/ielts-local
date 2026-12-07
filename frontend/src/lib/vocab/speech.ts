@@ -1,9 +1,13 @@
 // 发音：优先词书包里的录音（英/美），没有时用系统离线语音（macOS 自带）
 let cur: HTMLAudioElement | null = null;
-export function stopSpeech() { cur?.pause(); cur = null; try { speechSynthesis.cancel(); } catch { /* */ } }
+let settle: (() => void) | null = null;
+export function stopSpeech() { cur?.pause(); cur = null; try { speechSynthesis.cancel(); } catch { /* */ } const f = settle; settle = null; f?.(); }
 export function speak(text: string, opts: { url?: string | null; accent?: "en-GB" | "en-US"; slow?: boolean } = {}): Promise<void> {
   stopSpeech();
-  return new Promise((resolve) => {
+  return new Promise<void>((done) => {
+    let over = false;
+    const resolve = () => { if (over) return; over = true; if (settle === resolve) settle = null; done(); };
+    settle = resolve;
     if (opts.url) {
       const a = new Audio(opts.url); cur = a;
       a.playbackRate = opts.slow ? 0.7 : 1;
@@ -36,7 +40,7 @@ async function tts(text: string, opts: { accent?: string; slow?: boolean }): Pro
       u.voice = en.find((x) => x.lang === u.lang) || en[0];
       u.onend = () => resolve(); u.onerror = () => resolve();
       speechSynthesis.speak(u);
-      setTimeout(resolve, 6000);
+      setTimeout(resolve, Math.max(6000, text.length * 110)); // onend 偶尔不触发时兜底（长句按字数放宽）
     } catch { resolve(); }
   });
 }

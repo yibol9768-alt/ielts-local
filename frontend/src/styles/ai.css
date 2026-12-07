@@ -61,3 +61,9 @@
 .cf-row + .cf-row { border-top: 1px solid var(--c-divider); }
 .cf-row b { display: flex; gap: 8px; align-items: baseline; font-weight: 600; }
 .cf-row b .muted { font-weight: 400; font-size: var(--fs-12); }
+
+/* 写作复盘：重新改卷进行中 / 失败的提示条（旧结果仍显示在下面） */
+.g-note { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-lg); font-size: var(--fs-13); line-height: 1.5; color: var(--c-text-2); background: var(--c-surface-2); border: 1px solid var(--c-border); }
+.g-note.busy { background: var(--c-primary-soft); border-color: transparent; color: var(--c-text); }
+.g-note.err { background: var(--c-wrong-soft); border-color: transparent; color: var(--c-wrong-text); }
+.g-note .btn { flex: none; }

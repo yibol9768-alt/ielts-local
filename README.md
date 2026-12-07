@@ -20,7 +20,7 @@ bash scripts/make-mac-app.sh "$PWD/original.dmg"
 
 将 `original.dmg` 换成你自己的安装包路径。构建生成 `~/Applications/雅思训练.app`，可用 `--out` 修改输出目录。也可提供原版 `.app` 路径。首次启动如果受 macOS 拦截，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。口语录音时，macOS 会询问麦克风权限。
 
-安装和升级方式见 [Mac 安装说明](docs/INSTALL-mac.md)，本次版本的变化见 [0.2.0 更新说明](docs/RELEASE-NOTES.md)。
+安装和升级方式见 [Mac 安装说明](docs/INSTALL-mac.md)，本次版本的变化见 [0.2.1 更新说明](docs/RELEASE-NOTES.md)。
 
 ### 分步构建
 

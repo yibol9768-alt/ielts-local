@@ -13,6 +13,7 @@ import { toast } from "@/lib/overlay";
 import { addHistory, countWords, getUnit, hasRef, images, promptText, taskOf, type WUnit } from "@/lib/writing";
 import { prefs } from "@/lib/prefs";
 import WritingReference from "@/components/WritingReference.vue";
+import { focusIn } from "@/lib/scroll";
 
 const route = useRoute(); const router = useRouter();
 const unitId = String(route.params.unitId);
@@ -41,7 +42,7 @@ watch(() => [s.text, s.started], () => { clearTimeout(saveT); saveT = window.set
 let done = false;
 const elapsed = computed(() => (s.started ? Math.max(0, (s.now - s.started - s.pausedMs - (s.pausedAt ? s.now - s.pausedAt : 0)) / 1000) : 0));
 const remain = computed(() => s.minutes * 60 - elapsed.value);
-function start() { s.started = Date.now(); s.setup = false; setTimeout(() => (document.querySelector(".essay") as HTMLTextAreaElement | null)?.focus(), 50); }
+function start() { s.started = Date.now(); s.setup = false; setTimeout(() => focusIn(document.querySelector(".essay"), { reveal: false }), 50); }
 function pause() { s.pausedAt = Date.now(); }
 function resume() { if (s.pausedAt) { s.pausedMs += Date.now() - s.pausedAt; s.pausedAt = null; } }
 async function submit() {
@@ -64,9 +65,10 @@ async function onFile(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = "";
   if (!f) return;
   s.ocr = { open: true, busy: true, text: "", err: "" };
-  if (aiState.checked && aiState.configured && !aiState.caps.vision) { s.ocr.busy = false; s.ocr.err = "拍照识别暂时不可用（服务端还不支持识别图片）。可以先把作文打进作文框，AI 改卷照常可用。"; return; }
-  try { s.ocr.text = (await ai.ocr(f)).text; } catch (err: any) { s.ocr.err = isCapMissing(err) ? "拍照识别暂时不可用（服务端还不支持识别图片）。可以先把作文打进作文框，AI 改卷照常可用。" : aiErrorText(err, "拍照识别"); }
-  s.ocr.busy = false;
+  const box = s.ocr; // 这次识别只写回自己的弹窗状态
+  if (aiState.checked && aiState.configured && !aiState.caps.vision) { box.busy = false; box.err = "拍照识别暂时不可用（服务端还不支持识别图片）。可以先把作文打进作文框，AI 改卷照常可用。"; return; }
+  try { const t = (await ai.ocr(f)).text; if (s.ocr === box) box.text = t; } catch (err: any) { if (s.ocr === box) box.err = isCapMissing(err) ? "拍照识别暂时不可用（服务端还不支持识别图片）。可以先把作文打进作文框，AI 改卷照常可用。" : aiErrorText(err, "拍照识别"); }
+  finally { box.busy = false; }
 }
 function useOcr() { s.text = s.text.trim() ? `${s.text.trim()}\n\n${s.ocr.text}` : s.ocr.text; s.ocr.open = false; if (!s.started) start(); }
 function splitDown(e: PointerEvent) {

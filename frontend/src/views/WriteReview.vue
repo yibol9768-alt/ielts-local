@@ -11,10 +11,11 @@ import { ai, aiErrorText, aiState, openAccessCode, refreshAi, usageText, type Gr
 import { clock, dateTime } from "@/lib/format";
 import { countWords, getGrade, hasRef, history, images, promptText, saveGrade, setBand, taskOf, type WPart, type WRecord } from "@/lib/writing";
 import WritingReference from "@/components/WritingReference.vue";
+import { reveal } from "@/lib/scroll";
 
 const route = useRoute(); const router = useRouter();
 const id = String(route.params.attemptId);
-const s = reactive({ loading: true, error: "", unit: null as any, part: null as WPart | null, text: "", elapsed: 0, at: "", grade: null as Grade | null, grading: false, gErr: "", sel: -1, hist: [] as WRecord[], tab: "grade" as "grade" | "ref" });
+const s = reactive({ loading: true, error: "", unit: null as any, part: null as WPart | null, text: "", elapsed: 0, at: "", grade: null as Grade | null, grading: false, gErr: "", saveErr: "", sel: -1, hist: [] as WRecord[], tab: "grade" as "grade" | "ref" });
 onMounted(async () => {
   refreshAi();
   try {
@@ -27,16 +28,26 @@ onMounted(async () => {
   s.loading = false;
 });
 const task = computed(() => taskOf(s.part || undefined));
+// 改卷状态：AI 一返回结果就结束“改卷中”，保存结果和历次分数在后面做，不再拖住按钮；
+// 重新改卷时旧结果留着，顶部横条说明正在重改；失败时横条给出原因和「重试」，按钮恢复可点。
+let gradeSeq = 0;
 async function grade() {
-  if (!s.part) return;
-  s.grading = true; s.gErr = "";
+  if (!s.part || s.grading) return;
+  const my = ++gradeSeq;
+  s.grading = true; s.gErr = ""; s.saveErr = "";
+  let g: Grade | null = null;
   try {
     const imgs = images(s.part);
-    const g = await ai.gradeWriting({ task: task.value, question: promptText(s.part), answerText: s.text, ...(imgs.length ? { chartDescription: "（题目附图，图表数据见题干；如有需要请按考生描述判断）" } : {}) });
-    s.grade = g; await saveGrade(id, g); await setBand(id, g.overallBand);
-    s.hist = (await history()).filter((h) => h.unitId === s.unit?.id || h.unitId === s.hist[0]?.unitId);
-  } catch (e: any) { s.gErr = aiErrorText(e, " AI 改卷"); }
-  s.grading = false;
+    g = await ai.gradeWriting({ task: task.value, question: promptText(s.part), answerText: s.text, ...(imgs.length ? { chartDescription: "（题目附图，图表数据见题干；如有需要请按考生描述判断）" } : {}) });
+  } catch (e: any) { if (my === gradeSeq) s.gErr = aiErrorText(e, " AI 改卷"); }
+  finally { if (my === gradeSeq) s.grading = false; }
+  if (!g || my !== gradeSeq) return;
+  s.grade = g; s.sel = -1;
+  try {
+    await saveGrade(id, g); await setBand(id, g.overallBand);
+    const uid = s.unit?.id || s.hist[0]?.unitId;
+    s.hist = (await history()).filter((h) => h.unitId === uid);
+  } catch (e: any) { s.saveErr = `这次改卷结果没能保存到本机（${e?.message || e}），关掉页面后需要重新改卷。`; }
 }
 const LABELS: Record<string, string> = { taskAchievement: "任务完成", taskResponse: "任务回应", coherenceAndCohesion: "连贯与衔接", lexicalResource: "词汇丰富度", grammaticalRangeAndAccuracy: "语法多样性与准确性" };
 const TYPES: Record<string, string> = { grammar: "语法", vocabulary: "用词", lexical: "用词", logic: "逻辑", coherence: "衔接", spelling: "拼写", task: "切题", punctuation: "标点" };
@@ -48,7 +59,7 @@ const segs = computed(() => {
   out.push({ text: t.slice(pos) });
   return out;
 });
-function pick(i: number) { s.sel = i; document.getElementById(`ann-${i}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); document.querySelector(`.essay-view [data-ann="${i}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }
+function pick(i: number) { s.sel = i; reveal(document.getElementById(`ann-${i}`), { block: "nearest", behavior: "smooth", margin: 8 }); reveal(document.querySelector(`.essay-view [data-ann="${i}"]`), { block: "center", behavior: "smooth" }); }
 const words = computed(() => countWords(s.text));
 </script>
 
@@ -61,7 +72,7 @@ const words = computed(() => countWords(s.text));
       <div class="score-strip"><span class="row gap-1 muted-2"><Icon name="clock" size="sm" />用时 {{ clock(s.elapsed) }}</span><span class="muted-2 num">{{ words }} 词</span><span class="muted num">{{ dateTime(s.at) }}</span></div>
       <span class="grow" />
       <button v-if="s.unit" class="btn sm" @click="router.push(`/write/${s.unit.id}?fresh=1`)"><Icon name="refresh" size="sm" />再写一次</button>
-      <button class="btn primary sm" :disabled="s.grading || !s.text.trim()" @click="grade"><Icon name="spark" size="sm" />{{ s.grading ? "AI 改卷中…" : s.grade ? "重新改卷" : "AI 改卷" }}</button>
+      <button class="btn primary sm g-btn" :disabled="s.grading || !s.text.trim()" @click="grade"><Icon :name="s.gErr && !s.grading ? 'refresh' : 'spark'" size="sm" />{{ s.grading ? "AI 改卷中…" : s.gErr && !s.grade ? "重试改卷" : s.grade ? "重新改卷" : "AI 改卷" }}</button>
     </header>
     <div v-if="s.loading" class="exam-loading"><div class="skel" style="width: 36%; height: 26px" /></div>
     <EmptyState v-else-if="s.error" icon="info" title="打不开这篇作文" :body="s.error" />
@@ -84,11 +95,14 @@ const words = computed(() => countWords(s.text));
             <p>按雅思写作四项评分标准给出分项分与总分、逐句批注、保持原意升一档的改写范文和提分清单。</p>
             <p v-if="s.grading" class="row gap-2 muted"><span class="typing"><i /><i /><i /></span>正在批改，通常需要 20–60 秒</p>
             <p v-else-if="s.gErr" class="err-t">{{ s.gErr }}<a v-if="['needs_code', 'invalid_code'].includes(aiState.status)" class="link" @click="openAccessCode"> · 填访问码</a></p>
-            <button v-else class="btn primary" :disabled="!s.text.trim()" @click="grade"><Icon name="spark" size="sm" />开始 AI 改卷</button>
+            <button v-if="!s.grading" class="btn primary" :disabled="!s.text.trim()" @click="grade"><Icon :name="s.gErr ? 'refresh' : 'spark'" size="sm" />{{ s.gErr ? "重试" : "开始 AI 改卷" }}</button>
             <p class="disc">AI 评分仅供参考</p>
             <button v-if="hasRef(s.part)" class="btn ghost sm" @click="s.tab = 'ref'"><Icon name="book" size="sm" />先看参考范文</button>
           </div>
           <template v-else>
+            <div v-if="s.grading" class="g-note busy"><span class="typing"><i /><i /><i /></span><span class="grow">正在重新改卷，通常需要 20–60 秒。完成前先显示上一次的结果。</span></div>
+            <div v-else-if="s.gErr" class="g-note err"><Icon name="info" size="sm" /><span class="grow">重新改卷没有成功：{{ s.gErr }}。下面仍是上一次的结果。</span><a v-if="['needs_code', 'invalid_code'].includes(aiState.status)" class="link" @click="openAccessCode">填访问码</a><button class="btn sm" @click="grade"><Icon name="refresh" size="sm" />重试</button></div>
+            <div v-if="s.saveErr" class="g-note err"><Icon name="info" size="sm" /><span class="grow">{{ s.saveErr }}</span></div>
             <div class="card g-band">
               <div class="band-big"><span class="bb-k">估分</span><b class="serif num">{{ fmtBand(s.grade.overallBand) }}</b><span v-if="rangeText(s.grade)" class="bb-r num">{{ rangeText(s.grade) }}</span></div>
               <div class="crits">

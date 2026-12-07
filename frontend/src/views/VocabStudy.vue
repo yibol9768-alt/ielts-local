@@ -12,6 +12,7 @@ import { clozeOf, makeQuestion, reviewType, type QType, type Question } from "@/
 import { toast } from "@/lib/overlay";
 import { checkinIfDone, currentBook, dueCards, todayEvents, flush, kill, loadVocab, logEvent, newQueue, plan, rate, streak, vs, wrongIds, type Entry } from "@/lib/vocab/store";
 import type { Rating } from "@/lib/vocab/fsrs";
+import { focusIn } from "@/lib/scroll";
 
 const route = useRoute();
 const router = useRouter();
@@ -95,7 +96,7 @@ function enter() {
   s.q = st.kind === "q" && entry.value ? makeQuestion(st.t, entry.value) : null;
   if (st.kind === "q" && (st.t === "meaning" || st.t === "listen") && vs.settings.autoPlay) play();
   if (st.kind === "card" && vs.settings.autoPlay) play();
-  if (st.kind === "q" && st.t === "spell") nextTick(() => (document.querySelector(".spell-input") as HTMLInputElement | null)?.focus());
+  if (st.kind === "q" && st.t === "spell") nextTick(() => focusIn(document.querySelector(".spell-input")));
 }
 function play(slow = false) { const e = entry.value; if (!e) return; speak(e.headword, { url: e.audio?.[accent.value]?.url || e.audio?.["en-GB"]?.url || null, accent: accent.value, slow }); }
 
@@ -143,7 +144,7 @@ function submitSpell() {
   setTimeout(() => (s.spellWrong = false), 500);
 }
 const commonPrefix = (a: string, b: string) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
-function hint() { const e = entry.value; if (!e) return; s.spellHints = Math.min(e.headword.length - 1, s.spellHints + 1); s.spell = e.headword.slice(0, s.spellHints); (document.querySelector(".spell-input") as HTMLInputElement | null)?.focus(); }
+function hint() { const e = entry.value; if (!e) return; s.spellHints = Math.min(e.headword.length - 1, s.spellHints + 1); s.spell = e.headword.slice(0, s.spellHints); focusIn(document.querySelector(".spell-input")); }
 
 // 组结束：写入 FSRS
 const groupRows = computed(() => s.group.map((id) => ({ id, e: vs.byId[id], st: s.stats[id] })));

@@ -19,6 +19,7 @@ import AiChat from "@/components/AiChat.vue";
 import { aiState } from "@/lib/ai";
 import { applyMarks } from "@/exam/annotate";
 import { createPlayer } from "@/exam/audio";
+import { reveal } from "@/lib/scroll";
 
 const route = useRoute();
 const router = useRouter();
@@ -145,7 +146,7 @@ function selectQ(num: string, opts: { toggle?: boolean } = {}) {
   s.current = num; ctx.current = num;
   if (r.pi !== s.partIdx) s.partIdx = r.pi;
   s.open = opts.toggle && s.open === num ? "" : num;
-  nextTick(() => { focusSentence(); document.getElementById(`card-${num}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+  nextTick(() => { focusSentence(); reveal(document.getElementById(`card-${num}`), { block: "nearest", behavior: "smooth", margin: 8 }); });
 }
 const answerMarks = computed(() => {
   if (!s.showAnswerSent || !ctx.showAnswers) return {};
@@ -271,7 +272,7 @@ const aiTab = ref<"q" | "sum">("q");
 function goSentence(si: number) {
   if (listening.value) { transcriptRef.value?.playSentence(si); return; }
   const el = document.querySelector<HTMLElement>(`.rv-scroll [data-si="${si}"]`); if (!el) return;
-  el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("active"); setTimeout(() => el.classList.remove("active"), 2400);
+  reveal(el, { block: "center", behavior: "smooth" }); el.classList.add("active"); setTimeout(() => el.classList.remove("active"), 2400);
 }
 const leftW = computed(() => `${Math.round(s.split * 100)}%`);
 function splitDown(e: PointerEvent) {

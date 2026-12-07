@@ -20,6 +20,7 @@ import TimerSetup from "@/exam/TimerSetup.vue";
 import LookupPop from "@/vocab/LookupPop.vue";
 import { applyMarks, currentSelection, newAnnoId, type SelInfo } from "@/exam/annotate";
 import { createPlayer, type Clip } from "@/exam/audio";
+import { focusIn, reveal } from "@/lib/scroll";
 
 const route = useRoute();
 const router = useRouter();
@@ -236,7 +237,7 @@ watch(() => s.setup, (v) => { if (!v && focusQ) nextTick(() => { scrollToQ(focus
 function scrollToQ(q: string, focus = false) {
   const el = document.getElementById(`q-${q}`);
   if (!el) return;
-  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  reveal(el, { block: "center", behavior: "smooth" });
   el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse");
   if (focus) { const inp = el.querySelector("input"); (inp as HTMLInputElement | null)?.focus({ preventScroll: true }); }
 }
@@ -303,7 +304,7 @@ function onBodyClick(e: MouseEvent) {
   else s.clearPop = { x: e.clientX, y: e.clientY, id: an.id };
 }
 function removeAnno(id: string) { s.annotations = s.annotations.filter((a) => a.id !== id); s.clearPop = null; }
-function focusNote(id: string) { const el = document.getElementById(`note-${id}`); el?.scrollIntoView({ block: "nearest" }); el?.querySelector("textarea")?.focus(); }
+function focusNote(id: string) { const el = document.getElementById(`note-${id}`); reveal(el, { block: "nearest", margin: 8 }); focusIn(el?.querySelector("textarea"), { reveal: false }); }
 function onDocDown(e: MouseEvent) {
   const t = e.target as HTMLElement;
   if (!t.closest(".selmenu")) s.sel = null;

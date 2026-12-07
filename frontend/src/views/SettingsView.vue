@@ -9,6 +9,7 @@ import { prefs, TEXT_SCALES } from "@/lib/prefs";
 import { confirmDialog, toast } from "@/lib/overlay";
 import AiStatusRow from "@/components/AiStatusRow.vue";
 import { refreshAi } from "@/lib/ai";
+import { reveal } from "@/lib/scroll";
 
 const route = useRoute();
 const sections = [
@@ -20,7 +21,7 @@ const sections = [
 ];
 const active = ref(String(route.query.section || "appearance"));
 const main = ref<HTMLElement | null>(null);
-function go(k: string) { active.value = k; nextTick(() => document.getElementById(`set-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" })); }
+function go(k: string) { active.value = k; nextTick(() => reveal(document.getElementById(`set-${k}`), { block: "start", behavior: "smooth", margin: 20 })); }
 watch(() => route.query.section, (v) => v && go(String(v)));
 
 const info = reactive({ version: "", electron: "", userData: "", platform: "" });
@@ -47,8 +48,11 @@ async function testSource() {
   if (!window.trainer) return;
   src.testing = true; src.result = "";
   const t0 = performance.now();
-  const r = await window.trainer.bank.catalog();
-  src.testing = false; src.ok = r.ok;
+  let r: Awaited<ReturnType<NonNullable<typeof window.trainer>["bank"]["catalog"]>>;
+  try { r = await window.trainer.bank.catalog(); }
+  catch (e: any) { src.ok = false; src.result = e?.message || "连接失败"; return; }
+  finally { src.testing = false; }
+  src.ok = r.ok;
   src.result = r.ok ? `连接正常 · ${r.packs?.length ?? 0} 个题包${r.packs?.some((p) => p.locked) ? `（${r.packs.filter((p) => p.locked).length} 个需要访问码）` : ""} · ${Math.round(performance.now() - t0)} ms` : r.error || "连接失败";
 }
 async function toggle(packId: string, enabled: boolean) {

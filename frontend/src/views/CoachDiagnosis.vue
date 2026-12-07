@@ -20,14 +20,16 @@ async function load(force = false) {
   s.loading = false;
   if (s.a && (s.a.questions || s.a.bands.some((b) => b.band != null))) report(false);
 }
+let queued = false; // 生成中又要求强制重写（刚更新完诊断）：这一段结束后接着重写
 async function report(force: boolean) {
-  if (r.loading) return;
+  if (r.loading) { if (force) queued = true; return; }
   r.loading = true; r.err = ""; let got = "";
   try {
     const x = await coach.diagnosisReport({ force }, (t) => { if (!r.streaming) { r.streaming = true; r.text = ""; } got += t; r.text = got; });
     r.text = x.text; r.at = x.generatedAt; r.source = x.source;
   } catch (e: any) { r.err = e?.message || "诊断解读没有生成"; }
-  r.loading = false; r.streaming = false;
+  finally { r.loading = false; r.streaming = false; }
+  if (queued) { queued = false; report(true); }
 }
 onMounted(() => { loadCoach(); refreshAi(); loadLibrary().catch(() => null); if (!s.updating) load(); else s.loading = false; });
 function finished(a: Analysis) { s.a = a; s.updating = false; s.justUpdated = true; r.text = ""; report(true); }

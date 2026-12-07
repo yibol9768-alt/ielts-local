@@ -5,6 +5,7 @@ import { cleanHtml } from "@/lib/html";
 import type { Group } from "@/lib/types";
 import { firstAnswer, groupOptions, optText, useCtx, verdictClass } from "./ctx";
 import { startPointerDrag } from "./dnd";
+import { focusIn } from "@/lib/scroll";
 
 const props = defineProps<{ group: Group; kind: "blank" | "slot"; partId: string }>();
 const ctx = useCtx();
@@ -74,7 +75,7 @@ function onKey(e: KeyboardEvent) {
   const t = e.target as HTMLInputElement;
   if (e.key === "Enter" && t.classList.contains("blank-input")) {
     const all = [...document.querySelectorAll<HTMLInputElement>(".blank-input")];
-    const i = all.indexOf(t); all[i + 1]?.focus();
+    const i = all.indexOf(t); focusIn(all[i + 1]);
   }
 }
 function onPointerDown(e: PointerEvent) {

@@ -1,5 +1,8 @@
 * { box-sizing: border-box; }
-html, body, #app { margin: 0; height: 100%; }
+/* 根层永不滚动：窗口内容整体锁在视口里，滚动只发生在各页的内容容器（.co-scroll、.lib-scroll、.rv-scroll…）。
+   overflow:clip 让 #app 连程序滚动（scrollIntoView/focus）也不接受，内容溢出也撑不高文档；body/html 再加 hidden 兜底。 */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+#app { margin: 0; height: 100%; height: 100dvh; overflow: clip; }
 html { background: var(--c-bg); }
 body {
   font-family: var(--font-ui); font-size: var(--fs-13); line-height: var(--lh-ui);

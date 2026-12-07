@@ -15,6 +15,7 @@ import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { applyPatch, sha256, PatchError } from "./lib/patch.mjs";
+import { prepareMacRelease } from "./prepare-mac-release.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -92,6 +93,7 @@ const uiOutput = path.join(APP, "ui");
 execFileSync(npm, ["run", "build", "--", "--outDir", uiOutput], { cwd: FRONTEND, stdio: "inherit" });
 if (!fs.existsSync(path.join(uiOutput, "index.html"))) die("缺少新前端的 ui/index.html");
 if (args.includes("--no-pack")) { console.log(`完成（未打包）: ${APP}`); process.exit(0); }
+const releaseVersion = prepareMacRelease(APP, path.join(FRONTEND, "package.json"));
 
 // 6. 打 asar（与原版一致：better-sqlite3 整个目录放到 app.asar.unpacked）
 const P = path.join(OUT, "payload");
@@ -107,5 +109,7 @@ await asar.createPackageWithOptions(APP, path.join(P, "app.asar"), { unpackDir: 
 }
 fs.copyFileSync(path.join(REPO, "scripts/finalize-mac.sh"), path.join(P, "finalize-mac.sh"));
 fs.chmodSync(path.join(P, "finalize-mac.sh"), 0o755);
+fs.writeFileSync(path.join(P, "release-version.txt"), releaseVersion + "\n");
+fs.copyFileSync(path.join(REPO, "assets", "icon-1024.png"), path.join(P, "icon-1024.png"));
 console.log(`完成: ${P}`);
 console.log(`  asar 头部 sha256 = ${fs.readFileSync(path.join(P, "asar-integrity.txt"), "utf8")}`);

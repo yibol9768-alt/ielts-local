@@ -4,6 +4,8 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { installPack, resolveMediaRefs } from "./format.js";
+import { albumContentFiles, albumDisplayNames, cleanPackContent, packDisplayFields } from "./displayNames.js";
+import speakingTagAliases from "./speaking-tags.json" with { type: "json" };
 
 const DEFAULTS_ALBUM = { completedUnitCount: 0, progressPercent: 0 };
 const DEFAULTS_UNIT_ROW = { myAccuracy: null, resultId: null, lastAttemptAt: null, progressStatus: "todo" };
@@ -31,7 +33,7 @@ export class PackStore {
     fs.renameSync(tmp, this.registryFile);
   }
   list() {
-    return this.readRegistry().packs.map((p) => ({ ...p, dirExists: fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json")) }));
+    return this.readRegistry().packs.map((p) => ({ ...packDisplayFields(p), dirExists: fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json")) }));
   }
   get hasEnabled() { return this.enabled.length > 0; }
   async import(file, { onFile } = {}) {
@@ -45,7 +47,7 @@ export class PackStore {
     if (i >= 0) reg.packs[i] = { ...entry, enabled: reg.packs[i].enabled }; else reg.packs.push(entry);
     this.writeRegistry(reg);
     this.load();
-    return entry;
+    return packDisplayFields(entry);
   }
   setEnabled(packId, enabled) {
     const reg = this.readRegistry();
@@ -54,7 +56,7 @@ export class PackStore {
     p.enabled = !!enabled;
     this.writeRegistry(reg);
     this.load();
-    return p;
+    return packDisplayFields(p);
   }
   async remove(packId) {
     const reg = this.readRegistry();
@@ -69,7 +71,9 @@ export class PackStore {
   // ---------- 合并索引
   load() {
     this.cache.clear();
-    this.enabled = this.readRegistry().packs.filter((p) => p.enabled && fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json"))).map((p) => ({ ...p, dir: path.join(this.packsDir, p.packId) }));
+    this.albumNamesByPack = new Map();
+    this.enabled = this.readRegistry().packs.filter((p) => p.enabled && fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json")))
+      .map((p) => ({ ...packDisplayFields(p), dir: path.join(this.packsDir, p.packId) }));
     const X = (this.ix = {
       albums: new Map(), albumUnits: new Map(), units: new Map(), translations: new Map(), answers: new Map(),
       requiredParts: [], wAlbums: new Map(), wAlbumUnits: new Map(), wUnits: new Map(), spellingUnits: new Map(), words: new Map(),
@@ -78,8 +82,19 @@ export class PackStore {
     const ls = (d) => { try { return fs.readdirSync(d).filter((f) => f.endsWith(".json")); } catch { return []; } };
     for (const pk of this.enabled) {
       const c = (...p) => path.join(pk.dir, "content", ...p);
-      const albums = this.#read(c("catalog", "albums.json"))?.albums || [];
-      for (const a of albums) if (!X.albums.has(String(a.id))) X.albums.set(String(a.id), a);
+      const catalogs = albumContentFiles.map((file) => [file, this.#read(path.join(pk.dir, file))]);
+      const albums = catalogs.flatMap(([, doc]) => doc?.albums || []);
+      if (albums.length) {
+        const manifest = this.#read(path.join(pk.dir, "manifest.json"));
+        const names = albumDisplayNames(manifest?.name ?? pk.name, albums);
+        this.albumNamesByPack.set(pk.packId, names);
+        for (const [file, doc] of catalogs) {
+          const index = file.startsWith("content/writing/") ? X.wAlbums : X.albums;
+          for (const a of cleanPackContent(file, doc, names)?.albums || []) {
+            if (!index.has(String(a.id))) index.set(String(a.id), a);
+          }
+        }
+      }
       for (const f of ls(c("catalog", "album-units"))) {
         const j = this.#read(c("catalog", "album-units", f));
         if (!j) continue;
@@ -91,7 +106,6 @@ export class PackStore {
       for (const f of ls(c("units"))) { const id = f.slice(0, -5); if (!X.units.has(id)) X.units.set(id, c("units", f)); }
       for (const f of ls(c("translations"))) { const id = f.slice(0, -5); if (!X.translations.has(id)) X.translations.set(id, c("translations", f)); }
       for (const f of ls(path.join(pk.dir, "answers"))) { const id = f.slice(0, -5); if (!X.answers.has(id)) X.answers.set(id, path.join(pk.dir, "answers", f)); }
-      for (const a of this.#read(c("writing", "albums.json"))?.albums || []) if (!X.wAlbums.has(String(a.id))) X.wAlbums.set(String(a.id), a);
       for (const f of ls(c("writing", "album-units"))) {
         const j = this.#read(c("writing", "album-units", f));
         if (!j) continue;
@@ -114,6 +128,8 @@ export class PackStore {
     if (this.cache.has(file)) return this.cache.get(file);
     let v = null;
     try { v = JSON.parse(fs.readFileSync(file, "utf8")); } catch { v = null; }
+    const [packId, ...relative] = path.relative(this.packsDir, file).split(path.sep);
+    v = cleanPackContent(relative.join("/"), v, this.albumNamesByPack.get(packId));
     if (this.cache.size > 300) this.cache.delete(this.cache.keys().next().value);
     this.cache.set(file, v);
     return v;
@@ -129,6 +145,20 @@ export class PackStore {
     return out;
   }
   vocabularyWords() { return this.#media([...this.ix.words.values()]); }
+  speakingTopics() {
+    const topics = [];
+    for (const pack of this.enabled) {
+      const content = this.#read(path.join(pack.dir, "content", "speaking", "topics.json"));
+      if (!Array.isArray(content?.topics)) continue;
+      for (const topic of content.topics) {
+        if (typeof topic?.id !== "string" || ![1, 2].includes(topic.part)) continue;
+        const tags = Array.isArray(topic.tags) ? topic.tags.filter((tag) => typeof tag === "string") : [];
+        const labels = tags.map((tag) => Object.hasOwn(speakingTagAliases, tag) ? speakingTagAliases[tag] : tag);
+        topics.push({ ...topic, tags: [...new Set(labels)], packId: pack.packId });
+      }
+    }
+    return this.#media(topics);
+  }
   answersJson(unitId) { return this.#read(this.ix.answers.get(String(unitId))); }
   mediaFile(rel) {
     for (const pk of this.enabled) {

@@ -1,10 +1,10 @@
 import { reactive, watch } from "vue";
 
 export type ThemePref = "system" | "light" | "dark";
-export interface Prefs { theme: ThemePref; textScale: "regular" | "large" | "xl"; readFont: "serif" | "sans"; showTypes: boolean }
+export interface Prefs { theme: ThemePref; textScale: "regular" | "large" | "xl"; readFont: "serif" | "sans"; showTypes: boolean; hideWritingRef: boolean }
 const KEY = "trainer.prefs.v1";
 function load(): Prefs {
-  const d: Prefs = { theme: "system", textScale: "regular", readFont: "serif", showTypes: true };
+  const d: Prefs = { theme: "system", textScale: "regular", readFont: "serif", showTypes: true, hideWritingRef: false };
   try { return { ...d, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return d; }
 }
 export const prefs = reactive<Prefs>(load());

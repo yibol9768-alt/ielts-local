@@ -6,13 +6,15 @@ import Icon from "@/components/ui/Icon.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import ZoomImage from "@/exam/ZoomImage.vue";
 import { api } from "@/lib/api";
-import { ai, aiState, refreshAi, usageText, type Grade } from "@/lib/ai";
+import { bandLine, BAND_NOTE, critText, fmtBand, rangeText } from "@/lib/band";
+import { ai, aiErrorText, aiState, openAccessCode, refreshAi, usageText, type Grade } from "@/lib/ai";
 import { clock, dateTime } from "@/lib/format";
-import { countWords, getGrade, history, images, promptText, saveGrade, setBand, taskOf, type WPart, type WRecord } from "@/lib/writing";
+import { countWords, getGrade, hasRef, history, images, promptText, saveGrade, setBand, taskOf, type WPart, type WRecord } from "@/lib/writing";
+import WritingReference from "@/components/WritingReference.vue";
 
 const route = useRoute(); const router = useRouter();
 const id = String(route.params.attemptId);
-const s = reactive({ loading: true, error: "", unit: null as any, part: null as WPart | null, text: "", elapsed: 0, at: "", grade: null as Grade | null, grading: false, gErr: "", sel: -1, hist: [] as WRecord[] });
+const s = reactive({ loading: true, error: "", unit: null as any, part: null as WPart | null, text: "", elapsed: 0, at: "", grade: null as Grade | null, grading: false, gErr: "", sel: -1, hist: [] as WRecord[], tab: "grade" as "grade" | "ref" });
 onMounted(async () => {
   refreshAi();
   try {
@@ -33,7 +35,7 @@ async function grade() {
     const g = await ai.gradeWriting({ task: task.value, question: promptText(s.part), answerText: s.text, ...(imgs.length ? { chartDescription: "（题目附图，图表数据见题干；如有需要请按考生描述判断）" } : {}) });
     s.grade = g; await saveGrade(id, g); await setBand(id, g.overallBand);
     s.hist = (await history()).filter((h) => h.unitId === s.unit?.id || h.unitId === s.hist[0]?.unitId);
-  } catch (e: any) { s.gErr = e.code === "AI_NOT_CONFIGURED" ? "还没有配置 AI 接口" : e.message; }
+  } catch (e: any) { s.gErr = aiErrorText(e, " AI 改卷"); }
   s.grading = false;
 }
 const LABELS: Record<string, string> = { taskAchievement: "任务完成", taskResponse: "任务回应", coherenceAndCohesion: "连贯与衔接", lexicalResource: "词汇丰富度", grammaticalRangeAndAccuracy: "语法多样性与准确性" };
@@ -53,7 +55,7 @@ const words = computed(() => countWords(s.text));
 <template>
   <div class="review wreview">
     <header class="rv-bar drag">
-      <button class="btn ghost sm icon" title="返回写作" @click="router.push('/writing')"><Icon name="chev-l" /></button>
+      <button class="btn ghost sm icon" title="返回写作" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')"><Icon name="chev-l" /></button>
       <h1 class="serif ellipsis">{{ s.unit?.titleZh || s.unit?.title || "写作复盘" }}</h1>
       <span class="tag outline">{{ task === "task1" ? "Task 1" : "Task 2" }}</span>
       <div class="score-strip"><span class="row gap-1 muted-2"><Icon name="clock" size="sm" />用时 {{ clock(s.elapsed) }}</span><span class="muted-2 num">{{ words }} 词</span><span class="muted num">{{ dateTime(s.at) }}</span></div>
@@ -73,21 +75,29 @@ const words = computed(() => countWords(s.text));
       </section>
       <section class="rv-q w-right">
         <div class="cards">
+          <div v-if="hasRef(s.part)" class="seg wr-tabs"><button :class="{ on: s.tab === 'grade' }" @click="s.tab = 'grade'"><Icon name="spark" size="sm" />AI 改卷<em v-if="s.grade">约 {{ fmtBand(s.grade.overallBand) }}</em></button><button :class="{ on: s.tab === 'ref' }" @click="s.tab = 'ref'"><Icon name="book" size="sm" />参考范文</button></div>
+          <WritingReference v-if="s.tab === 'ref' && s.part?.reference" :data="s.part.reference" :task="task" essays-open :source="`写作 · ${s.unit?.titleZh || s.unit?.title}`" />
+          <template v-else>
           <div v-if="!s.grade" class="card g-empty">
             <div class="ai-empty-ic"><Icon name="spark" size="lg" /></div>
             <h3 class="serif">AI 改卷</h3>
             <p>按雅思写作四项评分标准给出分项分与总分、逐句批注、保持原意升一档的改写范文和提分清单。</p>
             <p v-if="s.grading" class="row gap-2 muted"><span class="typing"><i /><i /><i /></span>正在批改，通常需要 20–60 秒</p>
-            <p v-else-if="s.gErr" class="err-t">{{ s.gErr }}<RouterLink v-if="!aiState.configured" to="/settings?section=ai"> · 去设置</RouterLink></p>
+            <p v-else-if="s.gErr" class="err-t">{{ s.gErr }}<a v-if="['needs_code', 'invalid_code'].includes(aiState.status)" class="link" @click="openAccessCode"> · 填访问码</a></p>
             <button v-else class="btn primary" :disabled="!s.text.trim()" @click="grade"><Icon name="spark" size="sm" />开始 AI 改卷</button>
             <p class="disc">AI 评分仅供参考</p>
+            <button v-if="hasRef(s.part)" class="btn ghost sm" @click="s.tab = 'ref'"><Icon name="book" size="sm" />先看参考范文</button>
           </div>
           <template v-else>
             <div class="card g-band">
-              <div class="band-big"><b class="serif num">{{ s.grade.overallBand }}</b><span>总分（估）</span></div>
+              <div class="band-big"><span class="bb-k">估分</span><b class="serif num">{{ fmtBand(s.grade.overallBand) }}</b><span v-if="rangeText(s.grade)" class="bb-r num">{{ rangeText(s.grade) }}</span></div>
               <div class="crits">
-                <div v-for="(v, k) in s.grade.scores" :key="k" class="crit"><span>{{ LABELS[k] || k }}</span><div class="bar"><i :style="{ width: ((v ?? 0) / 9) * 100 + '%' }" /></div><b class="num">{{ v ?? "—" }}</b></div>
+                <div v-for="(v, k) in s.grade.scores" :key="k" class="crit fuzzy"><span>{{ LABELS[k] || k }}</span><div class="bar"><i :style="{ width: ((v ?? 0) / 9) * 100 + '%' }" /></div><b class="num">{{ critText(v) }}</b></div>
               </div>
+            </div>
+            <p class="band-note"><Icon name="info" size="xs" />{{ bandLine(s.grade) }}。{{ BAND_NOTE }}。</p>
+            <div v-if="s.grade.criterionFeedback && Object.keys(s.grade.criterionFeedback).length" class="card g-sec"><div class="label">四项讲评</div>
+              <div v-for="(f, k) in s.grade.criterionFeedback" :key="k" class="cf-row"><b>{{ LABELS[k] || k }}<span class="muted num">{{ critText(f.band) }}</span></b><p>{{ f.comment }}</p><p v-if="f.nextBandAction" class="sugg-t">下一步：{{ f.nextBandAction }}</p></div>
             </div>
             <div class="card g-sec"><div class="label">逐句批注 · {{ s.grade.annotations.length }} 处</div>
               <button v-for="(a, i) in s.grade.annotations" :id="`ann-${i}`" :key="i" class="ann-row" :class="{ on: s.sel === i }" @click="pick(i)">
@@ -98,9 +108,10 @@ const words = computed(() => countWords(s.text));
             <div class="card g-sec"><div class="label">提分清单</div><ol class="check"><li v-for="(c, i) in s.grade.improvementChecklist" :key="i">{{ c }}</li></ol></div>
             <div class="card g-sec"><div class="label">改写范文（保持原意，升一档）</div><div class="rewrite selectable">{{ s.grade.rewrite }}</div></div>
             <div v-if="s.hist.length > 1" class="card g-sec"><div class="label">同题历次</div>
-              <button v-for="h in s.hist" :key="h.attemptId" class="hist-row3" :class="{ on: h.attemptId === id }" @click="router.push(`/write/review/${h.attemptId}`)"><span class="num">{{ dateTime(h.at) }}</span><span class="muted num">{{ h.words }} 词</span><span class="grow" /><b class="num">{{ h.band ?? "未改" }}</b></button>
+              <button v-for="h in s.hist" :key="h.attemptId" class="hist-row3" :class="{ on: h.attemptId === id }" @click="router.push(`/write/review/${h.attemptId}`)"><span class="num">{{ dateTime(h.at) }}</span><span class="muted num">{{ h.words }} 词</span><span class="grow" /><b class="num">{{ h.band != null ? `约 ${fmtBand(h.band)}` : "未改" }}</b></button>
             </div>
             <p class="disc">{{ s.grade.disclaimer || "AI 评分仅供参考" }}<template v-for="l in s.grade.limitations" :key="l"> · {{ l }}</template><template v-if="s.grade.usage"> · {{ usageText(s.grade.usage) }}</template></p>
+          </template>
           </template>
         </div>
       </section>

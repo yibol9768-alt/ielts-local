@@ -66,7 +66,9 @@ const article = computed(() => s.articles[s.partIdx] || null);
 const items = computed(() => parts.value.map((p, pi) => p.groups.flatMap((g) => navItems(g).map((it) => ({ ...it, pi, group: g })))));
 const flat = computed(() => items.value.flat());
 const answered = (it: { nums: string[] }) => it.nums.every((n) => String(ctx.answers[n] ?? "").trim());
-const answeredCount = computed(() => flat.value.filter(answered).length);
+// 按题号计数（多选题“24–25”算 2 题），和题目总数一致
+const qTotal = computed(() => flat.value.reduce((a, it) => a + it.nums.length, 0));
+const answeredCount = computed(() => flat.value.reduce((a, it) => a + it.nums.filter((n) => String(ctx.answers[n] ?? "").trim()).length, 0));
 const flagCount = computed(() => flat.value.filter((it) => ctx.bookmarks[it.key]).length);
 const curItem = computed(() => flat.value.find((it) => it.nums.includes(ctx.current || "")) || null);
 const noteCount = computed(() => s.annotations.filter((a) => a.type === "note").length);
@@ -100,10 +102,16 @@ onMounted(async () => {
     }
     if (!s.timer) s.setup = true;
     if (!ctx.current) ctx.current = flat.value[0]?.nums[0] || null;
+    // 专项练习/错题定位：?questionId= 或 ?q=题号 → 切到对应 Part 并定位
+    const want = route.query.questionId ? String(route.query.questionId) : "", wantQ = route.query.q ? String(route.query.q) : "";
+    if (want || wantQ) ex.parts.forEach((p, pi) => p.groups.forEach((g) => g.questions.forEach((q) => {
+      if ((want && String(q.id) === want) || (!want && String(q.qNumber) === wantQ)) { s.partIdx = pi; ctx.current = String(q.qNumber); focusQ = String(q.qNumber); }
+    })));
   } catch (e: any) {
     s.error = e?.message || "题目加载失败";
   } finally { s.loading = false; }
   await nextTick(); paintMarks();
+  if (focusQ && !s.setup) { scrollToQ(focusQ, true); toast(`已定位到第 ${focusQ} 题`, "ok"); focusQ = ""; }
 });
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKey); document.removeEventListener("mousedown", onDocDown);
@@ -223,6 +231,8 @@ function goItem(it: { nums: string[]; pi: number }) {
   ctx.current = it.nums[0];
   nextTick(() => scrollToQ(it.nums[0], true));
 }
+let focusQ = "";
+watch(() => s.setup, (v) => { if (!v && focusQ) nextTick(() => { scrollToQ(focusQ, true); toast(`已定位到第 ${focusQ} 题`, "ok"); focusQ = ""; }); });
 function scrollToQ(q: string, focus = false) {
   const el = document.getElementById(`q-${q}`);
   if (!el) return;
@@ -340,7 +350,7 @@ async function submit() {
       : await api.post<{ resultId: string }>("/practice/v1/attempts", buildPayload(), 30000);
     if (!r?.resultId) throw new Error("没有拿到结果编号");
     done = true; clearDraft(unitId); player?.destroy();
-    router.replace({ name: "review", params: { resultId: r.resultId }, query: { fresh: "1", albumId: albumId.value, ...(compId ? { composition: compId } : {}) } });
+    router.replace({ name: "review", params: { resultId: r.resultId }, query: { fresh: "1", albumId: albumId.value, ...(compId ? { composition: compId } : {}), ...(route.query.from ? { from: String(route.query.from) } : {}) } });
   } catch (e: any) {
     s.submitting = false;
     toast(`提交没有成功：${e?.message || e}。答案都还在，可以再试一次。`, "error", { ms: 8000, action: { label: "重新提交", run: submit } });
@@ -349,9 +359,10 @@ async function submit() {
 function exit(discard: boolean) {
   if (discard) { done = true; clearDraft(unitId); } else saveNow();
   player?.destroy();
-  router.push({ name: "library", query: albumId.value ? { albumId: albumId.value } : {} });
+  if (route.query.from === "today" || route.query.from === "diagnosis") router.push(`/${route.query.from}`);
+  else router.push({ name: "library", query: albumId.value ? { albumId: albumId.value } : {} });
 }
-const unanswered = computed(() => flat.value.length - answeredCount.value);
+const unanswered = computed(() => qTotal.value - answeredCount.value);
 const subtitle = computed(() => (compId ? `组卷练习 · ${parts.value.length} 篇` : `${s.title} · 单篇练习`));
 const timerText = computed(() => {
   const t = s.timer; if (!t) return "";
@@ -481,7 +492,7 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
           </template>
           <button v-else class="part-pill" @click="goItem(list[0])"><b>{{ parts[pi].label || `Part ${pi + 1}` }}</b><span class="num">{{ list.filter(answered).length }} / {{ list.length }}</span></button>
         </template>
-        <span class="nav-sum muted">已答 {{ answeredCount }} / {{ flat.length }}<template v-if="flagCount"> · 标记复查 {{ flagCount }}</template></span>
+        <span class="nav-sum muted">已答 {{ answeredCount }} / {{ qTotal }}<template v-if="flagCount"> · 标记复查 {{ flagCount }}</template></span>
       </div>
       <div class="right">
         <button class="btn ghost flag-cur" :class="{ on: curItem && ctx.bookmarks[curItem.key] }" :disabled="!curItem" @click="curItem && ctx.toggleBookmark(curItem.key)"><Icon name="flag" size="sm" />{{ curItem && ctx.bookmarks[curItem.key] ? "取消标记" : "标记复查" }}<span class="kbd">R</span></button>
@@ -532,8 +543,8 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
         <button class="btn primary" @click="submit">立即提交</button>
       </template>
     </Modal>
-    <Modal v-if="s.submitAsk" title="提交本节？" :width="420" @close="s.submitAsk = false">
-      <p class="confirm-body">提交后将进入结果页。<template v-if="unanswered">还有 <b>{{ unanswered }}</b> 题没有作答。</template><template v-if="flagCount">另有 {{ flagCount }} 题标记了复查。</template></p>
+    <Modal v-if="s.submitAsk" :title="parts.length > 1 ? '提交整套？' : '提交本篇？'" :width="440" @close="s.submitAsk = false">
+      <p class="confirm-body"><template v-if="parts.length > 1">将一次提交全部 {{ parts.length }} 个 Part（共 {{ qTotal }} 题），提交后进入整套解析。</template><template v-else>提交后将进入结果页。</template><template v-if="unanswered">还有 <b>{{ unanswered }}</b> 题没有作答。</template><template v-if="flagCount">另有 {{ flagCount }} 题标记了复查。</template></p>
       <template #footer>
         <button class="btn" @click="s.submitAsk = false">取消</button>
         <button class="btn primary" @click="submit">提交</button>

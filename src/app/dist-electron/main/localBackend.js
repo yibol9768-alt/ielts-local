@@ -1474,10 +1474,15 @@ export function resolveDataDir(userDataDir) {
 }
 let started = null;
 let backendInstance = null;
+export function getLocalBackend() { return backendInstance; }
 // 给主进程菜单“文件 → 导入题包…”用
 export async function importPackFromMenu(file) {
   if (!backendInstance) throw new Error("本地后端还没有启动");
   return backendInstance.importPack(file);
+}
+export function readSpeakingTopics() {
+  if (!backendInstance) throw new Error("本地后端还没有启动");
+  return backendInstance.packs.speakingTopics();
 }
 export function startLocalBackend({ app, safeStorage }) {
   if (started) return started;

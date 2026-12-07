@@ -49,7 +49,7 @@ const done = (id: string) => (s.units[id] || []).filter((u) => last(u.id)).lengt
           <button v-for="u in rows" :key="u.id" class="wcard2" @click="router.push(`/write/${u.id}`)">
             <div v-if="thumbOf(u)" class="thumb"><img :src="thumbOf(u)!" alt="" loading="lazy" @error="($event.target as HTMLImageElement).parentElement!.style.display = 'none'" /></div>
             <div class="wc-body">
-              <div class="row gap-2"><span class="tag">{{ u.writingTaskTypeLabel || (u.writingTaskType?.startsWith("task1") ? "小作文" : "大作文") }}</span><span v-if="last(u.id)" class="tag ok"><Icon name="check" size="xs" />已写{{ last(u.id)?.band ? ` · ${last(u.id)?.band} 分` : "" }}</span></div>
+              <div class="row gap-2"><span class="tag">{{ u.writingTaskTypeLabel || (u.writingTaskType?.startsWith("task1") ? "小作文" : "大作文") }}</span><span v-if="last(u.id)" class="tag ok"><Icon name="check" size="xs" />已写{{ last(u.id)?.band ? ` · 约 ${last(u.id)?.band} 分` : "" }}</span></div>
               <h3 class="serif">{{ u.titleZh || u.title }}</h3>
               <p class="ellipsis-3">{{ u.cardBodyText || u.title }}</p>
             </div>
@@ -63,7 +63,7 @@ const done = (id: string) => (s.units[id] || []).filter((u) => last(u.id)).lengt
             <span class="tag">{{ h.task === "task1" ? "小作文" : "大作文" }}</span>
             <b class="grow ellipsis serif">{{ h.title }}</b>
             <span class="muted num">{{ h.words }} 词 · {{ Math.round(h.elapsed / 60) }} 分钟</span>
-            <span class="band num" :class="{ none: !h.band }">{{ h.band ?? "未改" }}</span>
+            <span class="band num" :class="{ none: !h.band }">{{ h.band != null ? `约 ${Number(h.band).toFixed(1)}` : "未改" }}</span>
             <span class="muted num">{{ dateTime(h.at) }}</span><Icon name="chev-r" size="sm" class="muted" />
           </button>
           <EmptyState v-if="!s.hist.length" icon="pen" title="还没有写过作文" body="交卷后会出现在这里，可以随时用 AI 改卷。" />

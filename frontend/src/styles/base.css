@@ -14,7 +14,9 @@ a { color: var(--c-primary); text-decoration: none; }
 h1, h2, h3, h4, h5, p { margin: 0; }
 .selectable, .selectable * { user-select: text; cursor: auto; }
 .drag { -webkit-app-region: drag; }
-.drag button, .drag input, .drag a, .drag [role="button"], .no-drag { -webkit-app-region: no-drag; }
+/* 窗口拖动区：顶栏整条可拖；里面所有可点元素、以及盖在顶栏上的弹层/对话框都不能参与拖动（Electron 里拖动区会吃掉点击） */
+.drag :is(button, input, select, textarea, a, label, summary, [role="button"], [tabindex], .seg, .search, .timer, .no-drag), .no-drag,
+.pop, .modal-scrim, .modal, .toasts, .pause-lock, .selmenu { -webkit-app-region: no-drag; }
 
 /* 滚动条：细、暖灰，悬停加深 */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -131,3 +133,5 @@ h1, h2, h3, h4, h5, p { margin: 0; }
 .toolbar { height: var(--titlebar-h); display: flex; align-items: center; gap: 4px; padding: 0 16px 0 18px; border-bottom: 1px solid var(--c-divider); flex: none; }
 .toolbar h1 { font-size: var(--fs-15); font-weight: 500; margin-left: 10px; }
 .pack-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--c-surface-3); display: grid; place-items: center; color: var(--c-text-2); }
+a.link { color: var(--c-primary); cursor: pointer; }
+a.link:hover { text-decoration: underline; }

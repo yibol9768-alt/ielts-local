@@ -7,14 +7,15 @@ import { bytes, shortDate } from "@/lib/format";
 import { lib, loadLibrary, loadPacks } from "@/lib/library";
 import { prefs, TEXT_SCALES } from "@/lib/prefs";
 import { confirmDialog, toast } from "@/lib/overlay";
-import AiSettings from "@/components/AiSettings.vue";
+import AiStatusRow from "@/components/AiStatusRow.vue";
+import { refreshAi } from "@/lib/ai";
 
 const route = useRoute();
 const sections = [
   { key: "appearance", label: "外观", icon: "sun" },
   { key: "packs", label: "题包", icon: "box" },
   { key: "source", label: "题库源", icon: "cloud" },
-  { key: "ai", label: "AI 接口", icon: "chat" },
+  { key: "ai", label: "AI 助手", icon: "chat" },
   { key: "about", label: "关于雅思训练", icon: "info" }
 ];
 const active = ref(String(route.query.section || "appearance"));
@@ -40,6 +41,7 @@ async function saveSource() {
   const c = await window.trainer.bank.setConfig({ sourceUrl: src.sourceUrl, accessCode: src.accessCode });
   Object.assign(src, c); toast("题库源已保存", "ok");
   await testSource();
+  refreshAi();
 }
 async function testSource() {
   if (!window.trainer) return;
@@ -84,7 +86,7 @@ const themes = [
       <div class="set-grid">
         <!-- 外观 -->
         <section id="set-appearance" class="card set-card">
-          <header><span class="set-ic"><Icon name="sun" /></span><div><h3>外观</h3><p>深色模式跟随系统或手动指定；做题页与解析页共用字号。</p></div></header>
+          <header><span class="set-ic"><Icon name="sun" /></span><div><h3>外观</h3><p>深色模式跟随系统或手动指定；做题页与解析页共用字号；写作参考是否在做题时可见。</p></div></header>
           <div class="set-body">
             <div class="label">主题</div>
             <div class="row gap-3">
@@ -93,6 +95,7 @@ const themes = [
             <div class="set-row"><div class="label">做题字号</div><div class="seg"><button v-for="t in TEXT_SCALES" :key="t.key" :class="{ on: prefs.textScale === t.key }" @click="prefs.textScale = t.key">{{ t.label }}</button></div></div>
             <div class="set-row"><div class="label">原文字体</div><div class="seg"><button :class="{ on: prefs.readFont === 'serif' }" @click="prefs.readFont = 'serif'">衬线（像纸质真题）</button><button :class="{ on: prefs.readFont === 'sans' }" @click="prefs.readFont = 'sans'">无衬线（像机考）</button></div></div>
             <p class="font-preview" :class="prefs.readFont">The story of tea began in ancient China over 5,000 years ago.</p>
+            <div class="set-row"><div class="grow"><div class="label">做题时隐藏写作参考</div><p class="set-note">打开后，写作做题页不显示范文与提纲入口，交卷后在复盘页再看。</p></div><button class="switch" :class="{ on: prefs.hideWritingRef }" role="switch" :aria-checked="prefs.hideWritingRef" @click="prefs.hideWritingRef = !prefs.hideWritingRef" /></div>
           </div>
         </section>
 
@@ -126,10 +129,10 @@ const themes = [
           <div v-if="src.result" class="status" :class="{ bad: !src.ok }"><Icon :name="src.ok ? 'check' : 'info'" size="sm" />{{ src.result }}</div>
         </section>
 
-        <!-- AI 接口（第三阶段接入） -->
+        <!-- AI 助手（内置 AI，凭访问码使用） -->
         <section id="set-ai" class="card set-card">
-          <header><span class="set-ic"><Icon name="chat" /></span><div><h3>AI 接口</h3><p>可选。不填时完全离线可用；填写 OpenAI 兼容接口后可以讲题、改作文、口语陪练和单词助记。AI 评分仅供参考。</p></div></header>
-          <AiSettings />
+          <header><span class="set-ic"><Icon name="spark" /></span><div><h3>AI 助手</h3><p>内置 AI，填了访问码就能用：讲题、改作文、口语评分与陪练、单词助记、学习教练。</p></div></header>
+          <AiStatusRow />
         </section>
 
         <!-- 关于 -->
@@ -166,6 +169,7 @@ const themes = [
 .set-body .label { margin-bottom: 8px; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .set-row .label { margin: 0; }
+.set-note { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 2px; line-height: 1.5; }
 .theme-sw { width: 84px; border-radius: 12px; border: 1px solid var(--c-border); padding: 5px; font-size: var(--fs-11); text-align: center; color: var(--c-text-2); background: var(--n-0); cursor: default; }
 .theme-sw .sw { height: 40px; border-radius: 7px; margin-bottom: 5px; border: 1px solid var(--c-border); }
 .theme-sw.light .sw { background: #F5F4ED; } .theme-sw.dark .sw { background: #262624; }

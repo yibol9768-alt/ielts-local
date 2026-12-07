@@ -3,6 +3,7 @@ import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, reactive, 
 import { useRoute, useRouter } from "vue-router";
 import Icon from "@/components/ui/Icon.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
+import Onboarding from "@/components/Onboarding.vue";
 import ComposeDialog from "@/components/ComposeDialog.vue";
 import { lib, loadLibrary, enabledPacks, examPacks } from "@/lib/library";
 import { albumName, channelZh, pct, shortDate, typeLabel } from "@/lib/format";
@@ -13,6 +14,9 @@ import type { UnitRow } from "@/lib/types";
 
 const route = useRoute();
 const composeOpen = ref(false);
+// 首次引导开始下载后，保持在引导页看进度，直到用户点“开始练习”
+const onb = ref(sessionStorage.getItem("trainer.onb") === "1");
+function setOnb(v: boolean) { onb.value = v; try { v ? sessionStorage.setItem("trainer.onb", "1") : sessionStorage.removeItem("trainer.onb"); } catch { /* */ } if (!v) loadLibrary(true); }
 const router = useRouter();
 
 // 返回目录后恢复专辑、页签、滚动（C13）
@@ -137,15 +141,18 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
 <template>
   <div class="lib">
     <!-- 空状态：还没有题库 -->
-    <template v-if="lib.loaded && !lib.albums.length && !lib.loading">
+    <template v-if="(lib.loaded && !lib.albums.length && !lib.loading) || onb">
       <div class="lib-empty">
         <div class="toolbar drag"><h1 class="serif">题库</h1></div>
-        <EmptyState icon="cloud" :title="examPacks().length ? '题包都已停用' : '先下载一套题库'"
-          :body="examPacks().length ? '在设置里重新启用题包后，题目会出现在这里。' : '软件本身不带题目。到下载中心选一个题包，下载完成后会自动校验并安装，之后完全离线可用。'">
-          <RouterLink v-if="!examPacks().length" to="/downloads" class="btn primary lg"><Icon name="download" />去下载中心</RouterLink>
+        <div v-if="!examPacks().length || onb" class="lib-onb">
+          <Onboarding @started="setOnb(true)" @finish="setOnb(false)" />
+          <p class="empty-alt">已经有 .ieltspack 文件？在 <RouterLink to="/settings?section=packs">设置 → 题包 → 高级</RouterLink> 里导入。</p>
+        </div>
+        <EmptyState v-else icon="cloud" :title="lib.packs.some((p) => p.enabled) ? '还没有阅读和听力题' : '题包都已停用'"
+          :body="lib.packs.some((p) => p.enabled) ? '已装的题包里没有阅读或听力题。到下载中心下载阅读、听力题包，或者先去练写作和口语。' : '在设置里重新启用题包后，题目会出现在这里。'">
+          <RouterLink v-if="lib.packs.some((p) => p.enabled)" to="/downloads" class="btn primary lg"><Icon name="download" />去下载中心</RouterLink>
           <RouterLink v-else to="/settings?section=packs" class="btn primary lg">管理题包</RouterLink>
         </EmptyState>
-        <p v-if="!examPacks().length" class="empty-alt">已经有 .ieltspack 文件？在 <RouterLink to="/settings?section=packs">设置 → 题包 → 高级</RouterLink> 里导入。</p>
       </div>
     </template>
 
@@ -269,6 +276,8 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
 .lib { flex: 1; min-height: 0; display: flex; }
 .lib-empty { flex: 1; display: flex; flex-direction: column; background: var(--c-surface); }
 .lib-empty .empty { margin-top: 8vh; }
+.lib-onb { flex: 1; overflow: auto; }
+.lib-onb .empty-alt { margin: -40px 0 40px; }
 .empty-alt { text-align: center; color: var(--c-text-3); font-size: var(--fs-12); margin-top: -28px; }
 .albums { width: 264px; flex: none; border-right: 1px solid var(--c-divider); background: var(--c-bg); display: flex; flex-direction: column; }
 .col-head { height: var(--titlebar-h); display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--c-divider); flex: none; }

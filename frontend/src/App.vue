@@ -4,11 +4,12 @@ import { useRoute, useRouter } from "vue-router";
 import IconSprite from "./components/ui/IconSprite.vue";
 import OverlayHost from "./components/ui/OverlayHost.vue";
 import Sidebar from "./components/Sidebar.vue";
+import AccessCodeModal from "./components/AccessCodeModal.vue";
 const route = useRoute();
 const router = useRouter();
 const appChrome = computed(() => route.meta.chrome === "app");
 let off: (() => void) | undefined;
-onMounted(() => { off = window.trainer?.onMenu((c) => { if (c === "nav-back") router.back(); else if (c === "nav-forward") router.forward(); }); });
+onMounted(() => { off = window.trainer?.onMenu((c) => { if (c === "nav-back") router.back(); else if (c === "nav-forward") router.forward(); else if (/^(open-today|nav-today|coach[:-]today)$/.test(c)) router.push("/today"); }); });
 onBeforeUnmount(() => off?.());
 </script>
 <template>
@@ -19,6 +20,7 @@ onBeforeUnmount(() => off?.());
     <main class="app-main"><RouterView v-slot="{ Component }"><component :is="Component" /></RouterView></main>
   </div>
   <RouterView v-else v-slot="{ Component }"><component :is="Component" :key="route.fullPath" /></RouterView>
+  <AccessCodeModal />
   <OverlayHost />
 </template>
 <style>

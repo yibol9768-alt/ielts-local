@@ -5,6 +5,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { ZipWriter, ZipReader } from "./zip.js";
+import { albumContentFiles, albumDisplayNames, cleanPackContent, packDisplayFields } from "./displayNames.js";
 
 export const PACK_FORMAT = "ieltspack";
 export const SCHEMA_VERSION = 1;
@@ -45,18 +46,21 @@ class ExportData {
 }
 
 // 生成规范化内容：返回 Map<包内路径, 对象>，以及统计
-export function convertExport(dataDir, { albums: albumFilter = null } = {}) {
+export function convertExport(dataDir, { albums: albumFilter = null, name } = {}) {
   const D = new ExportData(dataDir);
   const files = new Map();
   const refs = new Set();
-  const put = (p, obj) => files.set(p, toMediaRefs(obj, refs));
   const want = albumFilter && albumFilter.length ? new Set(albumFilter.map(String)) : null;
+  const selectedAlbums = (route) => (D.one(route)?.list || [])
+    .filter((a) => !want || want.has(String(a.id))).map((a) => omit(a, USER_FIELDS_ALBUM));
+  const albums = selectedAlbums("/api/practice/v1/albums");
+  const wAlbums = selectedAlbums("/api/practice/v1/units/writing/albums");
+  const names = albumDisplayNames(name, [...albums, ...wAlbums]);
+  const put = (p, obj) => files.set(p, toMediaRefs(cleanPackContent(p, obj, names), refs));
   const unitIds = new Set();
   const counts = { albums: 0, units: 0, questions: 0, translations: 0, writingAlbums: 0, writingUnits: 0, spellingUnits: 0, vocabularyWords: 0, answers: 0 };
 
   // 1) 阅读/听力专辑与单元目录
-  const albumsRaw = D.one("/api/practice/v1/albums")?.list || [];
-  const albums = albumsRaw.filter((a) => !want || want.has(String(a.id))).map((a) => omit(a, USER_FIELDS_ALBUM));
   for (const { m, data } of D.all(/^\/api\/practice\/v1\/albums\/(\d+)\/units$/)) {
     const albumId = m[1];
     if (want && !want.has(albumId)) continue;
@@ -117,7 +121,6 @@ export function convertExport(dataDir, { albums: albumFilter = null } = {}) {
   if (gaud && !want) put("content/listening/guidance-audios.json", gaud);
 
   // 3) 写作
-  const wAlbums = (D.one("/api/practice/v1/units/writing/albums")?.list || []).filter((a) => !want || want.has(String(a.id))).map((a) => omit(a, USER_FIELDS_ALBUM));
   const wUnitIds = new Set();
   for (const { m, data } of D.all(/^\/api\/practice\/v1\/units\/writing\/albums\/(\d+)\/units$/)) {
     if (want && !want.has(m[1])) continue;
@@ -174,7 +177,10 @@ export function convertExport(dataDir, { albums: albumFilter = null } = {}) {
 
 // ---------------------------------------------------------------- build / inspect / verify
 export async function buildPack(dataDir, outPath, { albums = null, name, packId, version = "1", author = "", log = () => {} } = {}) {
-  const conv = convertExport(dataDir, { albums });
+  const conv = convertExport(dataDir, { albums, name });
+  const packedAlbums = albumContentFiles.flatMap((file) => conv.files.get(file)?.albums || []);
+  const defaultName = packedAlbums.length === 1 ? packedAlbums[0].title
+    : albums?.length ? `题包（专辑 ${albums.join(",")}）` : "本地题库（全量）";
   const exportManifest = (() => { try { return JSON.parse(fs.readFileSync(path.join(dataDir, "manifest.json"), "utf8")); } catch { return null; } })();
   const id = packId || `pack-${albums?.length ? albums.join("-").slice(0, 60) : "all"}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
   const tmp = `${outPath}.partial`;
@@ -195,12 +201,12 @@ export async function buildPack(dataDir, outPath, { albums = null, name, packId,
     mb += r.size;
     if (++n % 200 === 0) log(`… ${n} 个文件，媒体 ${(mb / 1048576).toFixed(0)} MB`);
   }
-  const manifest = {
-    format: PACK_FORMAT, schemaVersion: SCHEMA_VERSION, packId: id, name: name || (albums?.length ? `题包（专辑 ${albums.join(",")}）` : "本地题库（全量）"), // localapp: 通用题包名称。
+  const manifest = packDisplayFields({
+    format: PACK_FORMAT, schemaVersion: SCHEMA_VERSION, packId: id, name: name || defaultName,
     version: String(version), author, createdAt: new Date().toISOString(),
     source: { kind: "jfxz-export", exportedAt: exportManifest?.exportedAt ?? null, sourceBase: exportManifest?.sourceBase ?? null, albums: albums?.length ? albums.map(String) : null },
     counts: conv.counts, mediaBytes: mb, fileCount: Object.keys(fileTable).length, files: fileTable
-  };
+  });
   await w.add("manifest.json", JSON.stringify(manifest, null, 1), { compress: true });
   await w.close();
   await fsp.rename(tmp, outPath);

@@ -4,7 +4,8 @@ import type { Grade } from "./ai";
 
 export interface WUnitRow { id: string; albumId: string; title: string; titleZh?: string; cardBodyText?: string; writingTaskType?: string; writingTaskTypeLabel?: string; materialThumbnail?: { thumbnailUrl?: string; url?: string } | string | null; displayOrder?: number }
 export interface WAlbum { id: string; title: string; unitCount?: number }
-export interface WPart { id: string; partNum?: string; description?: string; articleJson?: string | null; assets?: { url: string; mimeType?: string; displayOrder?: number }[]; groups?: { questions?: { prompt?: string; question?: string }[] }[]; writingTaskType?: string; writingTaskTypeLabel?: string }
+export interface WRef { chartSummary?: string; outlineZh?: string[]; modelEssays?: { band?: string; text: string; wordCount?: number }[]; analysisZh?: string; expressions?: { en: string; zh: string; note?: string }[] }
+export interface WPart { reference?: WRef | null; id: string; partNum?: string; description?: string; articleJson?: string | null; assets?: { url: string; mimeType?: string; displayOrder?: number }[]; groups?: { questions?: { prompt?: string; question?: string }[] }[]; writingTaskType?: string; writingTaskTypeLabel?: string }
 export interface WUnit { unit: { id: string; albumId: string; title: string; titleZh?: string }; parts: WPart[] }
 export interface WRecord { attemptId: string; unitId: string; title: string; task: "task1" | "task2"; words: number; at: string; elapsed: number; band?: number | null }
 
@@ -27,3 +28,4 @@ export async function addHistory(r: WRecord) { const h = await history(); h.unsh
 export async function setBand(attemptId: string, band: number) { const h = await history(); const x = h.find((r) => r.attemptId === attemptId); if (x) { x.band = band; await kvSet("writing-history", h); } }
 export const getGrade = (attemptId: string) => kvGet<Grade | null>(`writing-grade:${attemptId}`, null);
 export const saveGrade = (attemptId: string, g: Grade) => kvSet(`writing-grade:${attemptId}`, g);
+export const hasRef = (p?: WPart | null) => { const r = p?.reference; return !!r && !!(r.modelEssays?.length || r.outlineZh?.length || r.analysisZh || r.chartSummary || r.expressions?.length); };

@@ -92,12 +92,12 @@ export function vocabRoutes(B, on, ok, fail) {
     return ok({ list: out.slice(0, Number(c.query.limit) || 6), total: out.length });
   });
 
-  // ---- 口语题：各启用题包里的 content/speaking/*.json
+  // ---- 旧版口语套题。topics.json 由 trainer.speaking.topics 单独读取。
   on("GET", "/local/speaking/sets", () => {
     const out = [];
     for (const pk of B.packs.enabled || []) {
       const dir = path.join(pk.dir, "content", "speaking");
-      let files = []; try { files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")); } catch { continue; }
+      let files = []; try { files = fs.readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "topics.json"); } catch { continue; }
       for (const f of files) { const j = readJson(path.join(dir, f)); if (j) out.push({ packId: pk.packId, packName: pk.name, setId: `${pk.packId}:${f.replace(/\.json$/, "")}`, ...j }); }
     }
     return ok({ sets: out });

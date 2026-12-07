@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 背单词学习页：新词（每组 10 词：看词选义 → 详情卡自评/斩 → 听音选义 → 组内回测（选词、例句填空）→ 拼写关）与 FSRS 复习（题型轮换）
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { mediaUrl } from "@/lib/api";
 import { useRoute, useRouter } from "vue-router";
 import Icon from "@/components/ui/Icon.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
@@ -8,12 +9,21 @@ import WordCard from "@/vocab/WordCard.vue";
 import { confirmDialog } from "@/lib/overlay";
 import { speak, stopSpeech } from "@/lib/vocab/speech";
 import { clozeOf, makeQuestion, reviewType, type QType, type Question } from "@/lib/vocab/quiz";
-import { checkinIfDone, currentBook, dueCards, flush, kill, loadVocab, logEvent, newQueue, plan, rate, streak, vs, wrongIds, type Entry } from "@/lib/vocab/store";
+import { toast } from "@/lib/overlay";
+import { checkinIfDone, currentBook, dueCards, todayEvents, flush, kill, loadVocab, logEvent, newQueue, plan, rate, streak, vs, wrongIds, type Entry } from "@/lib/vocab/store";
 import type { Rating } from "@/lib/vocab/fsrs";
 
 const route = useRoute();
 const router = useRouter();
 const mode = String(route.query.mode || "new") as "new" | "review" | "wrong" | "extra";
+// 学习计划的背词任务：?book=词书包 ID &n=新学定额 &r=复习定额（按指定词书和定额，不受“每日新词数”设置影响）
+const taskBook = route.query.book ? String(route.query.book) : "";
+const quotaN = route.query.n != null ? Math.max(0, Number(route.query.n) || 0) : null;
+const quotaR = route.query.r != null ? Math.max(0, Number(route.query.r) || 0) : null;
+const bookId = () => (taskBook && vs.books.some((b) => b.packId === taskBook && b.enabled) ? taskBook : currentBook()?.packId);
+const learnedTodayIn = (book?: string) => new Set(todayEvents().filter((e) => (e.kind === "new" || e.kind === "kill") && (!book || e.book === book)).map((e) => e.id)).size;
+let quotaLeft = Infinity;
+const newBudget = () => (mode === "extra" ? 10 : quotaN != null ? Math.min(10, quotaLeft) : Math.min(10, plan().newLeft));
 
 type Step = { kind: "q"; t: QType; id: string; retry?: boolean } | { kind: "card"; id: string; rate: boolean } | { kind: "groupEnd" } | { kind: "finish" };
 const s = reactive({
@@ -25,8 +35,11 @@ const s = reactive({
 });
 const step = computed(() => s.steps[s.i]);
 const entry = computed<Entry | undefined>(() => (step.value && "id" in step.value ? vs.byId[step.value.id] : undefined));
+// 百词斩式配图：选义题里图 + 词；没有图时只显示词（排版不变）
+const picUrl = ref<string | null>(null); const picReady = ref(false);
+watch(entry, (e) => { picReady.value = false; picUrl.value = mediaUrl(e?.imageRef?.url); }, { immediate: true });
 const accent = computed(() => vs.settings.accent);
-const title = computed(() => mode === "review" ? "复习" : mode === "wrong" ? "错词练习" : `新学 · 第 ${s.groupNo} 组`);
+const title = computed(() => (mode === "review" ? "复习" : mode === "wrong" ? "错词练习" : `新学 · 第 ${s.groupNo} 组`) + (taskBook ? ` · ${vs.books.find((b) => b.packId === taskBook)?.book.title || ""}` : "") + (quotaN != null && mode === "new" ? ` · 计划 ${quotaN} 词` : ""));
 const shuffle = <T,>(a: T[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 
 function buildNewGroup(list: Entry[]) {
@@ -41,10 +54,10 @@ function buildNewGroup(list: Entry[]) {
   return st;
 }
 function nextNewGroup() {
-  const p = plan();
-  const n = mode === "extra" ? 10 : Math.min(10, p.newLeft);
-  const list = newQueue(n);
+  const n = newBudget();
+  const list = n > 0 ? newQueue(n, bookId()) : [];
   if (!list.length) return false;
+  quotaLeft -= list.length;
   s.steps = [...s.steps.slice(0, s.i + 1), ...buildNewGroup(list)];
   s.total += s.steps.length - s.i - 1;
   return true;
@@ -53,14 +66,16 @@ onMounted(async () => {
   window.addEventListener("keydown", onKey);
   await loadVocab();
   if (!currentBook()) { s.empty = "还没有安装词书"; s.loading = false; return; }
+  if (taskBook && !vs.books.some((b) => b.packId === taskBook && b.enabled)) toast("计划指定的词书没有启用，先用当前词书", "info");
   if (mode === "new" || mode === "extra") {
-    const p = plan();
-    const n = mode === "extra" ? 10 : Math.min(10, p.newLeft);
-    const list = newQueue(n);
-    if (!list.length) s.empty = mode === "extra" ? "这本词书的词都学过了" : "今天的新词已经学完";
-    else { s.steps = buildNewGroup(list); s.total = s.steps.length; }
+    if (quotaN != null) quotaLeft = Math.max(0, quotaN - learnedTodayIn(bookId()));
+    const n = newBudget();
+    const list = n > 0 ? newQueue(n, bookId()) : [];
+    if (!list.length) s.empty = mode === "extra" ? "这本词书的词都学过了" : quotaN != null ? `今天计划的 ${quotaN} 个新词已经学完` : "今天的新词已经学完";
+    else { quotaLeft -= list.length; s.steps = buildNewGroup(list); s.total = s.steps.length; }
   } else {
-    const ids = mode === "wrong" ? wrongIds().slice(0, 30) : dueCards().slice(0, plan().reviewLeft).map((c) => c.id);
+    const due = dueCards().filter((c) => !taskBook || !vs.books.some((b) => b.packId === taskBook) || c.book === taskBook);
+    const ids = mode === "wrong" ? wrongIds().slice(0, 30) : due.slice(0, quotaR != null ? quotaR : plan().reviewLeft).map((c) => c.id);
     if (!ids.length) s.empty = mode === "wrong" ? "错词本是空的" : "今天没有要复习的词";
     for (const id of shuffle(ids)) { const c = vs.cards[id]; const e = vs.byId[id]; s.stats[id] = { errors: 0 }; s.steps.push({ kind: "q", t: reviewType(c?.reps || 1, !!clozeOf(e)), id }); }
     s.steps.push({ kind: "finish" }); s.total = s.steps.length - 1;
@@ -155,7 +170,7 @@ async function exit() {
   if (!isEnd.value && s.i > 0 && mode !== "review" && mode !== "wrong") {
     if (!(await confirmDialog({ title: "退出本组？", body: "这一组还没学完，已答的题不会计入记忆进度（已斩的词保留）。", ok: "退出", cancel: "继续学" }))) return;
   }
-  router.push("/vocab");
+  router.push(route.query.from === "today" || route.query.from === "diagnosis" ? `/${route.query.from}` : "/vocab");
 }
 function onKey(e: KeyboardEvent) {
   const typing = (e.target as HTMLElement)?.closest?.("input, textarea");
@@ -191,6 +206,7 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
       <div v-else-if="step?.kind === 'q' && s.q && entry" class="vs-col q-col">
         <div class="q-type"><span class="tag">{{ qLabel[step.t] }}</span><span v-if="step.retry" class="tag warn">再考一次</span></div>
         <template v-if="step.t === 'meaning'">
+          <div v-if="picUrl" class="q-pic" :class="{ show: picReady }"><img :src="picUrl" alt="" draggable="false" @load="picReady = true" @error="picUrl = null" /></div>
           <h1 class="q-word">{{ entry.headword }}</h1>
           <div class="q-pron"><span v-if="entry.phonetic">/{{ entry.phonetic }}/</span><button class="btn ghost sm icon" @click="play()"><Icon name="vol" size="sm" /></button></div>
         </template>
@@ -261,8 +277,8 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
           </div>
         </div>
         <div class="row gap-2 end-act">
-          <button class="btn lg" @click="router.push('/vocab')">回到首页</button>
-          <button v-if="step?.kind === 'groupEnd'" class="btn primary lg" @click="continueNext">{{ plan().newLeft > 0 || mode === "extra" ? "下一组" : "完成" }}<Icon name="chev-r" size="sm" /></button>
+          <button class="btn lg" @click="router.push(route.query.from === 'today' ? '/today' : '/vocab')">{{ route.query.from === 'today' ? '回到今天' : '回到首页' }}</button>
+          <button v-if="step?.kind === 'groupEnd'" class="btn primary lg" @click="continueNext">{{ (quotaN != null ? quotaLeft > 0 : plan().newLeft > 0) || mode === "extra" ? "下一组" : "完成" }}<Icon name="chev-r" size="sm" /></button>
           <RouterLink v-else-if="plan().reviewLeft > 0" :to="{ path: '/vocab/study', query: { mode: 'review', t: Date.now() } }" class="btn primary lg">去复习 {{ plan().reviewLeft }} 词</RouterLink>
         </div>
       </div>
@@ -281,6 +297,9 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
 .q-col { display: flex; flex-direction: column; align-items: center; text-align: center; animation: vs-in var(--dur-slow) var(--ease); }
 @keyframes vs-in { from { opacity: 0; transform: translateY(6px); } }
 .q-type { display: flex; gap: 6px; margin-bottom: 26px; }
+.q-pic { width: 168px; height: 168px; border-radius: 36px; background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: var(--sh-2); display: grid; place-items: center; margin: -8px 0 22px; opacity: 0; transform: scale(.96); transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
+.q-pic.show { opacity: 1; transform: none; }
+.q-pic img { width: 74%; height: 74%; object-fit: contain; }
 .q-word { font-family: var(--font-display); font-weight: 500; font-size: 56px; line-height: 1.1; letter-spacing: -.01em; }
 .q-pron { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--c-text-2); font-family: var(--font-read); font-size: 17px; }
 .listen-btn { width: 112px; height: 112px; border-radius: 50%; border: 0; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; transition: transform var(--dur-fast); }

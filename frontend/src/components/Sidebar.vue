@@ -2,14 +2,18 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import Icon from "./ui/Icon.vue";
+import markUrl from "@/assets/mark.svg";
 import { allUnits, enabledPacks, examPacks, lib, loadLibrary } from "@/lib/library";
+import { cs, loadCoach } from "@/lib/coach";
 const route = useRoute();
 const nav = computed(() => route.meta.nav as string);
 const unitCount = computed(() => (lib.stamp, allUnits().length));
 const active = ref(0);
+const todayBadge = computed(() => { const t = cs.today?.tasks; return t?.length ? `${t.filter((x) => x.status === "done").length}/${t.length}` : ""; });
 let off: (() => void) | undefined;
 onMounted(() => {
   loadLibrary();
+  if (route.name !== "today") loadCoach().catch(() => null);
   const jobs = new Map<string, string>();
   off = window.trainer?.bank.onProgress((j) => {
     if (["done", "cancelled"].includes(j.state)) jobs.delete(j.id); else jobs.set(j.id, j.state);
@@ -28,10 +32,13 @@ const items = [
   <aside class="sidebar">
     <div class="side-top drag" />
     <div class="brand drag">
-      <div class="logo">雅</div>
+      <img class="logo" :src="markUrl" alt="" draggable="false" />
       <div class="brand-name"><b>雅思训练</b><span>IELTS Trainer</span></div>
     </div>
     <nav class="nav">
+      <RouterLink to="/today" class="nav-item" :class="{ on: nav === 'plan' }"><Icon name="target" /><span>学习计划</span><span v-if="todayBadge" class="cnt num">{{ todayBadge }}</span></RouterLink>
+      <RouterLink to="/diagnosis" class="nav-item sub" :class="{ on: nav === 'diagnosis' }"><Icon name="chart" /><span>强弱项</span></RouterLink>
+      <RouterLink to="/coach" class="nav-item sub" :class="{ on: nav === 'coach' }"><Icon name="chat" /><span>教练</span></RouterLink>
       <RouterLink to="/library" class="nav-item" :class="{ on: nav === 'library' }"><Icon name="book" /><span>题库</span><span v-if="unitCount" class="cnt num">{{ unitCount }}</span></RouterLink>
       <RouterLink to="/downloads" class="nav-item sub" :class="{ on: nav === 'downloads' }"><Icon name="cloud" /><span>下载中心</span><span v-if="active" class="cnt badge num">{{ active }}</span></RouterLink>
       <RouterLink v-for="it in items" :key="it.key" :to="it.to" class="nav-item" :class="{ on: nav === it.key }"><Icon :name="it.icon" /><span>{{ it.label }}</span></RouterLink>
@@ -50,7 +57,7 @@ const items = [
 .sidebar { width: 224px; flex: none; background: var(--c-sidebar); border-right: 1px solid var(--c-divider); display: flex; flex-direction: column; padding: 0 12px 14px; }
 .side-top { height: 44px; flex: none; margin: 0 -12px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
-.logo { width: 30px; height: 30px; border-radius: 9px; background: var(--c-primary); color: #fff; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 17px; flex: none; }
+.logo { width: 30px; height: 28px; flex: none; object-fit: contain; }
 .brand-name { line-height: 1.2; }
 .brand-name b { display: block; font-family: var(--font-display); font-weight: 500; font-size: 17px; }
 .brand-name span { font-size: var(--fs-11); color: var(--c-text-3); letter-spacing: .02em; }

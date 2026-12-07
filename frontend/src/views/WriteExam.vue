@@ -8,14 +8,17 @@ import EmptyState from "@/components/ui/EmptyState.vue";
 import ZoomImage from "@/exam/ZoomImage.vue";
 import { api } from "@/lib/api";
 import { clock } from "@/lib/format";
-import { ai, aiState, refreshAi } from "@/lib/ai";
+import { ai, aiErrorText, aiState, isCapMissing, openAccessCode, refreshAi } from "@/lib/ai";
 import { toast } from "@/lib/overlay";
-import { addHistory, countWords, getUnit, images, promptText, taskOf, type WUnit } from "@/lib/writing";
+import { addHistory, countWords, getUnit, hasRef, images, promptText, taskOf, type WUnit } from "@/lib/writing";
+import { prefs } from "@/lib/prefs";
+import WritingReference from "@/components/WritingReference.vue";
 
 const route = useRoute(); const router = useRouter();
 const unitId = String(route.params.unitId);
 const KEY = `trainer.write.v1:${unitId}`;
-const s = reactive({ loading: true, error: "", u: null as WUnit | null, text: "", started: 0, pausedMs: 0, pausedAt: null as number | null, minutes: 40, setup: true, now: Date.now(), submitAsk: false, submitting: false, ocr: { open: false, busy: false, text: "", err: "" }, split: 0.46 });
+const s = reactive({ loading: true, error: "", u: null as WUnit | null, text: "", started: 0, pausedMs: 0, pausedAt: null as number | null, minutes: 40, setup: true, now: Date.now(), submitAsk: false, submitting: false, ocr: { open: false, busy: false, text: "", err: "" }, split: 0.46, left: "prompt" as "prompt" | "ref" });
+const showRef = computed(() => hasRef(part.value) && !prefs.hideWritingRef);
 const part = computed(() => s.u?.parts?.[0]);
 const task = computed(() => taskOf(part.value));
 const words = computed(() => countWords(s.text));
@@ -51,7 +54,7 @@ async function submit() {
     });
     await addHistory({ attemptId: r.attemptId, unitId, title: s.u!.unit.titleZh || s.u!.unit.title, task: task.value, words: words.value, at: new Date().toISOString(), elapsed: Math.round(elapsed.value) });
     done = true; localStorage.removeItem(KEY);
-    router.replace(`/write/review/${r.attemptId}`);
+    router.replace({ path: `/write/review/${r.attemptId}`, query: route.query.from ? { from: String(route.query.from) } : {} });
   } catch (e: any) { toast(`提交没有成功：${e.message}。作文还在，可以再试。`, "error"); }
   finally { s.submitting = false; }
 }
@@ -61,7 +64,8 @@ async function onFile(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = "";
   if (!f) return;
   s.ocr = { open: true, busy: true, text: "", err: "" };
-  try { s.ocr.text = (await ai.ocr(f)).text; } catch (err: any) { s.ocr.err = err.code === "AI_NOT_CONFIGURED" ? "还没有配置 AI 接口，无法识别手写稿。" : err.message; }
+  if (aiState.checked && aiState.configured && !aiState.caps.vision) { s.ocr.busy = false; s.ocr.err = "拍照识别暂时不可用（服务端还不支持识别图片）。可以先把作文打进作文框，AI 改卷照常可用。"; return; }
+  try { s.ocr.text = (await ai.ocr(f)).text; } catch (err: any) { s.ocr.err = isCapMissing(err) ? "拍照识别暂时不可用（服务端还不支持识别图片）。可以先把作文打进作文框，AI 改卷照常可用。" : aiErrorText(err, "拍照识别"); }
   s.ocr.busy = false;
 }
 function useOcr() { s.text = s.text.trim() ? `${s.text.trim()}\n\n${s.ocr.text}` : s.ocr.text; s.ocr.open = false; if (!s.started) start(); }
@@ -82,18 +86,26 @@ function splitDown(e: PointerEvent) {
       </div>
       <div class="right">
         <input ref="fileEl" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onFile" />
+        <button v-if="showRef" class="bar-btn ref-toggle" :class="{ on: s.left === 'ref' }" title="提纲、范文与好用表达（建议写完再看）" @click="s.left = s.left === 'ref' ? 'prompt' : 'ref'"><Icon name="book" />参考</button>
         <button class="bar-btn" title="拍照或扫描的手写稿，识别后可修改" @click="fileEl?.click()"><Icon name="image" />上传手写稿</button>
-        <button class="bar-btn" @click="router.push('/writing')"><Icon name="arrow-l" />退出</button>
+        <button class="bar-btn" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')"><Icon name="arrow-l" />退出</button>
       </div>
     </header>
     <div v-if="part" class="part-band"><b>{{ task === "task1" ? "Task 1" : "Task 2" }}</b><span class="grow">{{ part.description }}</span></div>
     <div v-if="s.loading" class="exam-loading"><div class="skel" style="width: 40%; height: 26px" /><div class="skel" style="width: 80%; height: 14px" /></div>
-    <EmptyState v-else-if="s.error" icon="info" title="这道题打不开" :body="s.error"><button class="btn primary" @click="router.push('/writing')">返回写作</button></EmptyState>
+    <EmptyState v-else-if="s.error" icon="info" title="这道题打不开" :body="s.error"><button class="btn primary" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')">返回写作</button></EmptyState>
     <div v-else-if="part" class="exam-body">
-      <div class="passage w-prompt selectable" :style="{ flex: `0 0 ${s.split * 100}%` }">
-        <h1 class="p-title">{{ s.u?.unit.title }}</h1>
-        <p v-for="(p, i) in promptText(part).split(/\n\n/)" :key="i" class="para">{{ p }}</p>
-        <ZoomImage v-for="src in images(part)" :key="src" :src="src" class="w-img" />
+      <div class="passage w-prompt" :style="{ flex: `0 0 ${s.split * 100}%` }">
+        <div v-if="showRef" class="w-ltabs"><div class="seg sm"><button :class="{ on: s.left === 'prompt' }" @click="s.left = 'prompt'">题目</button><button :class="{ on: s.left === 'ref' }" @click="s.left = 'ref'">参考</button></div></div>
+        <div v-if="s.left === 'ref' && showRef && part.reference" class="w-refpane">
+          <p class="w-refnote"><Icon name="info" size="sm" />建议先独立写完，再对照参考；不想在做题时看到，可以在设置里隐藏。</p>
+          <WritingReference :data="part.reference" :task="task" :source="`写作 · ${s.u?.unit.titleZh || s.u?.unit.title}`" />
+        </div>
+        <div v-else class="selectable">
+          <h1 class="p-title">{{ s.u?.unit.title }}</h1>
+          <p v-for="(p, i) in promptText(part).split(/\n\n/)" :key="i" class="para">{{ p }}</p>
+          <ZoomImage v-for="src in images(part)" :key="src" :src="src" class="w-img" />
+        </div>
       </div>
       <div class="splitter" @pointerdown="splitDown" />
       <div class="questions w-answer">
@@ -103,9 +115,9 @@ function splitDown(e: PointerEvent) {
     </div>
     <footer v-if="s.u" class="exam-nav"><span class="grow" /><button class="btn primary lg finish" :disabled="s.submitting || !s.text.trim()" @click="s.submitAsk = true">{{ s.submitting ? "提交中…" : "交卷" }}</button></footer>
 
-    <Modal v-if="s.setup && s.u" title="设定时间" :subtitle="`写作 · ${task === 'task1' ? 'Task 1' : 'Task 2'} · 进入考试前，先选择本次的计时时长。`" :width="460" @close="router.push('/writing')">
+    <Modal v-if="s.setup && s.u" title="设定时间" :subtitle="`写作 · ${task === 'task1' ? 'Task 1' : 'Task 2'} · 进入考试前，先选择本次的计时时长。`" :width="460" @close="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')">
       <div class="ts-min" style="margin-top: 4px"><span class="muted-2">时长</span><div class="stepper"><button class="btn sm icon" @click="s.minutes = Math.max(1, s.minutes - 1)"><Icon name="minus" size="sm" /></button><b class="num">{{ s.minutes }}</b><span class="muted">分钟</span><button class="btn sm icon" @click="s.minutes = Math.min(60, s.minutes + 1)"><Icon name="plus" size="sm" /></button></div><span class="muted ts-note">到时进入超时计数</span></div>
-      <template #footer><button class="btn" @click="router.push('/writing')">返回</button><button class="btn primary" @click="start">开始写作<Icon name="chev-r" size="sm" /></button></template>
+      <template #footer><button class="btn" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')">返回</button><button class="btn primary" @click="start">开始写作<Icon name="chev-r" size="sm" /></button></template>
     </Modal>
     <div v-if="s.pausedAt" class="pause-lock" @click="resume"><div class="pause-card"><div class="pause-ic"><Icon name="pause" size="lg" /></div><h3 class="serif">已暂停</h3><p>计时已暂停，页面暂时锁定</p><button class="btn primary lg" @click.stop="resume"><Icon name="play" size="sm" />点击继续</button></div></div>
     <Modal v-if="s.submitAsk" title="提交作文？" :width="420" @close="s.submitAsk = false">
@@ -114,7 +126,7 @@ function splitDown(e: PointerEvent) {
     </Modal>
     <Modal v-if="s.ocr.open" title="识别手写稿" subtitle="请核对识别结果，改好后再放进作文框" :width="640" @close="s.ocr.open = false">
       <div v-if="s.ocr.busy" class="ocr-busy"><div class="typing"><i /><i /><i /></div><span class="muted">正在识别…</span></div>
-      <p v-else-if="s.ocr.err" class="confirm-body">{{ s.ocr.err }} <RouterLink v-if="!aiState.configured" to="/settings?section=ai">去设置</RouterLink></p>
+      <p v-else-if="s.ocr.err" class="confirm-body">{{ s.ocr.err }} <a v-if="['needs_code', 'invalid_code'].includes(aiState.status)" class="link" @click="s.ocr.open = false; openAccessCode()">填访问码</a></p>
       <textarea v-else v-model="s.ocr.text" class="textarea ocr-text" rows="14" />
       <template #footer><button class="btn" @click="s.ocr.open = false">取消</button><button class="btn primary" :disabled="s.ocr.busy || !s.ocr.text.trim()" @click="useOcr">确认，放进作文框</button></template>
     </Modal>
@@ -124,6 +136,9 @@ function splitDown(e: PointerEvent) {
 <style>
 .write .w-prompt .para { font-size: calc(17px * var(--text-scale)); }
 .w-img { display: block; margin: 8px 0 16px; }
+.w-ltabs { position: sticky; top: -1px; z-index: 2; display: flex; justify-content: flex-start; padding: 0 0 14px; margin-bottom: 4px; background: linear-gradient(var(--c-exam-paper) 75%, transparent); }
+.w-refnote { display: flex; gap: 6px; align-items: center; font-size: var(--fs-12); color: var(--c-text-3); margin-bottom: 12px; }
+.bar-btn.ref-toggle.on { color: var(--c-primary); background: var(--c-primary-soft); }
 .w-answer { display: flex; flex-direction: column; padding: 20px 28px 16px; }
 .essay { flex: 1; width: 100%; resize: none; border: 1px solid var(--c-border); border-radius: 16px; background: var(--n-0); padding: 18px 20px; font-family: var(--font-read); font-size: calc(17px * var(--text-scale)); line-height: 1.75; outline: none; user-select: text; cursor: text; }
 .essay:focus { border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-focus); }

@@ -16,6 +16,7 @@ import QuestionGroup from "@/exam/QuestionGroup.vue";
 import Transcript from "@/review/Transcript.vue";
 import LookupPop from "@/vocab/LookupPop.vue";
 import AiChat from "@/components/AiChat.vue";
+import { aiState } from "@/lib/ai";
 import { applyMarks } from "@/exam/annotate";
 import { createPlayer } from "@/exam/audio";
 
@@ -105,6 +106,9 @@ onMounted(async () => {
     }
     const firstBad = rows.value.find((r) => verdict(r.q) === "bad") || rows.value[0];
     if (firstBad) { s.current = firstBad.num; s.open = firstBad.num; ctx.current = firstBad.num; s.partIdx = firstBad.pi; }
+    // 强弱项里的典型错题：?questionId= 或 ?q=题号 直接打开那道题
+    const wantId = route.query.questionId ? String(route.query.questionId) : "", wantQ = route.query.q ? String(route.query.q) : "";
+    if (wantId || wantQ) { const hit = rows.value.find((r: any) => (wantId && String(r.q?.id) === wantId) || (!wantId && r.num === wantQ)); if (hit) nextTick(() => selectQ(hit.num)); }
     loadTranslations(); loadNotes(); loadHistory();
     if (listening.value) setupAudio();
   } catch (e: any) { s.error = e?.message || "解析加载失败"; }
@@ -257,7 +261,7 @@ function onDocDown(e: MouseEvent) {
   if (!t.closest(".scale-wrap")) s.scaleMenu = false;
   if (!t.closest(".disp-wrap")) s.dispMenu = false;
 }
-function back() { router.push({ name: "library", query: route.query.albumId ? { albumId: String(route.query.albumId) } : {} }); }
+function back() { if (route.query.from === "today" || route.query.from === "diagnosis") { router.push(`/${route.query.from}`); return; } router.push({ name: "library", query: route.query.albumId ? { albumId: String(route.query.albumId) } : {} }); }
 function chooseMode(show: boolean) { ctx.showAnswers = show; s.modeAsk = false; try { localStorage.setItem(VIEW_KEY, JSON.stringify({ ...saved, showAnswers: show })); } catch { /* */ } }
 const pickMode = ref<boolean>(saved.showAnswers ?? true);
 const navList = computed(() => parts.value.map((p, pi) => p.groups.flatMap((g) => navItems(g).flatMap((it) => it.nums.map((n) => ({ n, pi, q: g.questions.find((q) => String(q.qNumber) === n) }))))));
@@ -444,16 +448,17 @@ function hsplitDown(e: PointerEvent) {
 
       <!-- 右：问 AI（第三阶段接入模型） -->
       <aside v-if="s.ai" class="ai-panel">
-        <div class="ai-head"><span class="ai-spark"><Icon name="chat" size="sm" /></span><b class="serif">问 AI</b>
-          <div class="seg sm"><button :class="{ on: aiTab === 'q' }" @click="aiTab = 'q'">{{ aiQ ? `第 ${aiQ} 题` : "这道题" }}</button><button :class="{ on: aiTab === 'sum' }" @click="aiTab = 'sum'">整卷总结</button></div>
-          <span class="grow" /><button class="btn ghost sm icon" aria-label="关闭" @click="s.ai = false"><Icon name="x" /></button></div>
-        <div class="ai-ctx"><Icon name="book" size="sm" /><span>{{ aiTab === "q" ? "已附上：相关原文、题干、选项、你的答案、标准答案与解析" : "已附上：本次每道题的对错、题型与错题" }}</span></div>
+        <div class="ai-top">
+          <div class="ai-head"><span class="ai-spark"><Icon name="chat" size="sm" /></span><b class="serif">问 AI</b>
+            <div class="seg sm"><button :class="{ on: aiTab === 'q' }" @click="aiTab = 'q'">{{ aiQ ? `第 ${aiQ} 题` : "这道题" }}</button><button :class="{ on: aiTab === 'sum' }" @click="aiTab = 'sum'">整卷总结</button></div>
+            <span class="grow" /><button class="btn ghost sm icon" aria-label="关闭" @click="s.ai = false"><Icon name="x" /></button></div>
+          <div v-if="aiState.configured" class="ai-ctx"><Icon name="book" size="sm" /><span>{{ aiTab === "q" ? "已附上：相关原文、题干、选项、你的答案、标准答案与解析" : "已附上：本次每道题的对错、题型与错题" }}</span></div>
+        </div>
         <AiChat v-if="aiTab === 'q' && curRow" :key="'q' + curRow.q.id" :scope="`question:${curRow.q.id}`" placeholder="正在请 AI 讲这道题…"
           :auto-action="{ label: '讲讲这道题', path: '/explain', body: { resultId, questionId: curRow.q.id }, prompt: `讲讲第 ${curRow.num} 题` }"
           :actions="[{ label: '重新讲一遍', path: '/explain', body: { resultId, questionId: curRow.q.id }, prompt: `再讲一遍第 ${curRow.num} 题` }]" @sentence="goSentence" />
         <AiChat v-else-if="aiTab === 'sum'" :key="'sum' + resultId" :scope="`result:${resultId}`" placeholder="正在生成整卷报告…"
           :auto-action="{ label: '生成整卷报告', path: '/result-summary', body: { resultId }, prompt: '总结这次练习' }" @sentence="goSentence" />
-        <p class="ai-note">AI 内容仅供参考</p>
       </aside>
     </div>
 

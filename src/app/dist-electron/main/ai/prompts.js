@@ -234,18 +234,12 @@ export const invalidGrade = () => new AiError(502, "AI_INVALID_GRADE", "评分�
 
 export function parseGrade(text, task, answer) {
   const speaking = task === "speaking";
-  let result;
-  try { result = speaking ? JSON.parse(text) : gradeObject(text); } catch { throw invalidGrade(); }
+  const result = gradeObject(text);
   const keys = GRADE_KEYS[task];
   const rawScores = result?.scores;
   const validScore = (n) => Number.isFinite(n) && n >= 0 && n <= 9 && Number.isInteger(n * 2);
   const isText = (v) => typeof v === "string" && !!v.trim();
-  const textList = (v) => Array.isArray(v) && v.every(isText);
   if (!rawScores || typeof rawScores !== "object" || Array.isArray(rawScores) || !isText(result.rewrite)) throw invalidGrade();
-  if (speaking && (Object.keys(rawScores).length !== keys.length ||
-      !keys.every((key) => key === "pronunciation" ? rawScores[key] === null : validScore(rawScores[key])) ||
-      !textList(result.improvementChecklist) || !textList(result.limitations) ||
-      !Array.isArray(result.annotations) || result.annotations.length > 150)) throw invalidGrade();
 
   const cleanList = (value) => Array.isArray(value) ? value.filter(isText) : isText(value) ? [value] : [];
   const improvementChecklist = cleanList(result.improvementChecklist);
@@ -254,7 +248,11 @@ export function parseGrade(text, task, answer) {
   const scores = {}, scoreIssues = {};
   for (const key of keys) {
     const raw = rawScores[key];
-    if (speaking || validScore(raw)) {
+    if (speaking && key === "pronunciation") {
+      scores[key] = null;
+      continue;
+    }
+    if (validScore(raw)) {
       scores[key] = raw;
       continue;
     }
@@ -268,7 +266,7 @@ export function parseGrade(text, task, answer) {
     }
   }
   const assessed = Object.values(scores).filter((score) => score !== null);
-  if (!assessed.length) throw invalidGrade();
+  if (!assessed.length || (speaking && assessed.length !== keys.length - 1)) throw invalidGrade();
   if (speaking) limitations.push("只有转写，无法评估实际发音、语速或停顿。总分按可评的三项暂估。");
   else if (assessed.length < keys.length) limitations.push("部分评分项缺失或无法识别，总分按可用分项暂估。");
 
@@ -288,7 +286,6 @@ export function parseGrade(text, task, answer) {
     return [{ start, end, type: a.type, comment: a.comment, suggestion: a.suggestion }];
   });
   const droppedAnnotations = rawAnnotations.length - annotations.length;
-  if (speaking && droppedAnnotations) throw invalidGrade();
   const overallBand = Math.round(assessed.reduce((total, score) => total + score, 0) * 2 / assessed.length) / 2;
   return {
     scores, overallBand, annotations, rewrite: result.rewrite, improvementChecklist,

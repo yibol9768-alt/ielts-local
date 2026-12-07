@@ -46,3 +46,18 @@
 .hist-row2 .muted { font-size: var(--fs-12); white-space: nowrap; }
 .band { font-family: var(--font-display); font-size: 20px; color: var(--c-primary); min-width: 40px; text-align: right; }
 .band.none { font-family: var(--font-ui); font-size: var(--fs-12); color: var(--c-text-3); }
+.wr-tabs { align-self: flex-start; margin: 10px 0 6px; flex: none; }
+.wr-tabs button { display: inline-flex; align-items: center; gap: 6px; }
+.wr-tabs em { font-style: normal; color: var(--c-primary); font-weight: 600; margin-left: 2px; }
+.wreview .cards > .wref { flex: none; }
+/* 估分 + 大致范围（不显示得过分精确） */
+.band-big .bb-k { font-size: var(--fs-12); color: var(--c-text-3); margin: 0 0 2px; }
+.band-big .bb-r { font-size: var(--fs-12); color: var(--c-text-2); margin-top: 6px; white-space: nowrap; }
+.crit.fuzzy { grid-template-columns: 1fr 110px 48px; }
+.crit.fuzzy .bar i { background: linear-gradient(90deg, var(--c-primary) calc(100% - 18px), color-mix(in srgb, var(--c-primary) 35%, transparent)); }
+.crit.fuzzy b { font-weight: 500; color: var(--c-text-2); font-size: var(--fs-12); }
+.band-note { display: flex; align-items: center; gap: 6px; font-size: var(--fs-11); color: var(--c-text-3); padding: 2px 4px; }
+.cf-row { padding: 8px 2px; font-size: var(--fs-13); line-height: 1.65; }
+.cf-row + .cf-row { border-top: 1px solid var(--c-divider); }
+.cf-row b { display: flex; gap: 8px; align-items: baseline; font-weight: 600; }
+.cf-row b .muted { font-weight: 400; font-size: var(--fs-12); }

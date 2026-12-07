@@ -83,13 +83,15 @@
 .mode-score { margin-top: 16px; text-align: center; color: var(--c-text-2); }
 .mode-score b { font-size: 26px; color: var(--c-text); font-weight: 500; margin-right: 2px; }
 
-.ai-panel { width: 380px; flex: none; display: flex; flex-direction: column; background: var(--c-bg); border-left: 1px solid var(--c-divider); }
+.ai-panel { width: 380px; flex: none; min-height: 0; display: flex; flex-direction: column; background: var(--c-bg); border-left: 1px solid var(--c-divider); }
+/* 顶部（标题 + 上下文框）自成一块，消息区在它下面单独滚动，滚动内容在边缘淡出，不再从上下文框下面钻出来 */
+.ai-top { flex: none; padding-bottom: 12px; border-bottom: 1px solid var(--c-divider); position: relative; z-index: 1; background: var(--c-bg); }
+.ai-panel .chat-msgs { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 12px), transparent 100%); padding-top: 18px; }
 .ai-head { height: 54px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; }
 .ai-head b { font-size: var(--fs-15); font-weight: 500; }
-.ai-note { text-align: center; font-size: var(--fs-11); color: var(--c-text-3); padding: 0 0 8px; margin-top: -8px; }
 .ai-panel .aichat .composer { margin-bottom: 12px; }
 .ai-spark { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--c-primary-soft); color: var(--c-primary); }
-.ai-ctx { margin: 0 16px; padding: 9px 12px; border-radius: 12px; background: var(--c-surface); border: 1px solid var(--c-divider); font-size: var(--fs-12); color: var(--c-text-2); display: flex; gap: 8px; align-items: center; }
+.ai-ctx { flex: none; margin: 0 16px; padding: 9px 12px; border-radius: 12px; background: var(--c-surface); border: 1px solid var(--c-divider); font-size: var(--fs-12); color: var(--c-text-2); display: flex; gap: 8px; align-items: center; }
 .ai-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 30px; gap: 8px; }
 .ai-empty-ic { width: 48px; height: 48px; border-radius: 16px; background: var(--c-surface-3); color: var(--c-primary); display: grid; place-items: center; margin-bottom: 6px; }
 .ai-empty h4 { font-size: 19px; font-weight: 500; }
@@ -106,3 +108,9 @@
   .score-strip .time-item, .disp-wrap .bar-label { display: none; }
   .rv-bar h1 { max-width: 220px; }
 }
+/* 窄窗口：问 AI 改为盖在右侧的抽屉，不再把原文和题目挤成三条窄栏 */
+@media (max-width: 1180px) {
+  .rv-body { position: relative; }
+  .ai-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(380px, 86vw); z-index: 20; box-shadow: var(--sh-pop); animation: ai-drawer var(--dur) var(--ease); }
+}
+@keyframes ai-drawer { from { transform: translateX(24px); opacity: 0; } }

@@ -1,4 +1,4 @@
-// localapp: AI 配置、成功对话和调用指标存 SQLite，密钥由 Electron safeStorage 加密。
+// localapp: AI 对话及调用指标存 SQLite。
 import { randomUUID } from "node:crypto";
 
 export class AiError extends Error {
@@ -9,7 +9,7 @@ export class AiError extends Error {
 }
 export const invalid = (message) => new AiError(400, "AI_INVALID_REQUEST", message);
 export const missing = (message) => new AiError(404, "AI_NOT_FOUND", message);
-const MASK = "••••••••";
+const BUILTIN = Object.freeze({ id: "builtin", name: "内置 AI", model: "内置 AI" });
 
 export function field(value, name, max, { optional = false, preserve = false } = {}) {
   if (value == null && optional) return "";
@@ -18,36 +18,14 @@ export function field(value, name, max, { optional = false, preserve = false } =
   }
   return preserve ? value : value.trim();
 }
-function endpoint(value, name, optional = false) {
-  const raw = field(value, name, 2048, { optional });
-  if (!raw) return "";
-  let url;
-  try { url = new URL(raw); } catch { throw invalid(`${name} 不是有效的 URL`); }
-  const host = url.hostname.replace(/\.$/, "");
-  const loopback = ["127.0.0.1", "[::1]", "localhost"].includes(host);
-  if ((url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) ||
-      url.username || url.password || url.hash || url.search) {
-    throw invalid(`${name} 必须使用 HTTPS 或本机 HTTP，且不能包含凭据、查询参数或片段`);
-  }
-  return url.href.replace(/\/+$/, "");
-}
-function rate(value, name) {
-  if (value == null) return null;
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1e6) {
-    throw invalid(`${name} 必须是非负费率`);
-  }
-  return value;
-}
-const publicConfig = ({ apiKey, transcriptionApiKey, ...config }) => ({
-  ...config, apiKey: apiKey ? MASK : "", transcriptionApiKey: transcriptionApiKey ? MASK : ""
-});
-
 export class AiStore {
-  constructor(db, safeStorage) {
+  constructor(db, _safeStorage) {
     this.db = db;
-    this.safeStorage = safeStorage;
+    if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ai_configs'").get()) {
+      db.exec("PRAGMA secure_delete=ON; DROP TABLE ai_configs;");
+      db.pragma("wal_checkpoint(TRUNCATE)");
+    }
     db.exec(`
-      CREATE TABLE IF NOT EXISTS ai_configs (id TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS ai_conversations (
         id TEXT PRIMARY KEY, scope TEXT NOT NULL, config_id TEXT NOT NULL, system TEXT NOT NULL,
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -68,76 +46,10 @@ export class AiStore {
     }
   }
 
-  requireStorage() {
-    if (!this.safeStorage?.isEncryptionAvailable() ||
-        this.safeStorage.getSelectedStorageBackend?.() === "basic_text") {
-      throw new AiError(503, "AI_KEY_STORAGE_UNAVAILABLE", "系统密钥存储不可用，请先解锁钥匙串");
-    }
-  }
-  encrypt(key) {
-    if (!key) return "";
-    this.requireStorage();
-    try { return this.safeStorage.encryptString(key).toString("base64"); }
-    catch { throw new AiError(503, "AI_KEY_STORAGE_UNAVAILABLE", "无法使用系统密钥存储加密密钥"); }
-  }
-  decrypt(value) {
-    if (!value) return "";
-    this.requireStorage();
-    try { return this.safeStorage.decryptString(Buffer.from(value, "base64")); }
-    catch { throw new AiError(503, "AI_KEY_STORAGE_UNAVAILABLE", "无法解密密钥，请检查钥匙串或重新填写密钥"); }
-  }
-
-  hasConfigs() { return !!this.db.prepare("SELECT 1 FROM ai_configs LIMIT 1").get(); }
-  getConfig(id) {
-    const row = id == null ? this.db.prepare("SELECT value FROM ai_configs ORDER BY rowid LIMIT 1").get()
-      : this.db.prepare("SELECT value FROM ai_configs WHERE id=?").get(id);
-    if (!row) throw missing("找不到 AI 配置");
-    return JSON.parse(row.value);
-  }
-  listConfigs() { return this.db.prepare("SELECT value FROM ai_configs ORDER BY rowid").all().map(({ value }) => publicConfig(JSON.parse(value))); }
-  readConfig(id) { return publicConfig(this.getConfig(id)); }
-  saveConfig(id, body, editing = false) {
-    const old = editing ? this.getConfig(id) : {};
-    const value = (name) => Object.hasOwn(body, name) ? body[name] : old[name];
-    const config = {
-      id,
-      name: field(value("name"), "name", 200),
-      baseUrl: endpoint(value("baseUrl"), "baseUrl"),
-      model: field(value("model"), "model", 200),
-      visionModel: field(value("visionModel"), "visionModel", 200, { optional: true }),
-      transcriptionModel: field(value("transcriptionModel"), "transcriptionModel", 200, { optional: true }),
-      transcriptionUrl: endpoint(value("transcriptionUrl"), "transcriptionUrl", true),
-      inputPricePerMillion: rate(value("inputPricePerMillion"), "inputPricePerMillion"),
-      outputPricePerMillion: rate(value("outputPricePerMillion"), "outputPricePerMillion"),
-      currency: field(value("currency"), "currency", 12, { optional: true }) || "USD"
-    };
-    const keys = [
-      ["apiKey", config.baseUrl, old.baseUrl],
-      ["transcriptionApiKey", config.transcriptionUrl || config.baseUrl, old.transcriptionUrl || old.baseUrl]
-    ];
-    for (const [name, url, oldUrl] of keys) {
-      if (body[name] === MASK && !editing) throw invalid(`${name} 不能是掩码`);
-      if (!Object.hasOwn(body, name) || body[name] === MASK) {
-        if (old[name] && new URL(url).origin !== new URL(oldUrl).origin) {
-          throw invalid(`更换服务地址时请重新填写或清空 ${name}`);
-        }
-        config[name] = old[name] || "";
-      } else {
-        const key = field(body[name], name, 4096, { optional: true });
-        if (/[^\x21-\x7e]/.test(key)) throw invalid(`${name} 包含无效字符`);
-        config[name] = this.encrypt(key);
-      }
-    }
-    const serialized = JSON.stringify(config);
-    if (editing) this.db.prepare("UPDATE ai_configs SET value=? WHERE id=?").run(serialized, id);
-    else if (!this.db.prepare("INSERT OR IGNORE INTO ai_configs VALUES (?,?)").run(id, serialized).changes) {
-      throw new AiError(409, "AI_CONFIG_EXISTS", "AI 配置 ID 已存在");
-    }
-    return publicConfig(config);
-  }
-  deleteConfig(id) {
-    if (!this.db.prepare("DELETE FROM ai_configs WHERE id=?").run(id).changes) throw missing("找不到 AI 配置");
-  }
+  // 兼容已有对话及教练调用中的配置 ID。
+  hasConfigs() { return true; }
+  getConfig(_id) { return BUILTIN; }
+  listConfigs() { return [BUILTIN]; }
 
   conversation(id) {
     return this.db.prepare(`SELECT id, scope, config_id AS configId, system, created_at AS createdAt,

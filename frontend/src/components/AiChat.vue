@@ -2,7 +2,8 @@
 // 通用 AI 对话区（问 AI 讲题、整卷总结、单词助记/辨析）：流式输出、按 scope 续聊、停止、用量
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import Icon from "./ui/Icon.vue";
-import { ai, aiState, md, refreshAi, stream, usageText, type Usage } from "@/lib/ai";
+import AiGate from "./AiGate.vue";
+import { ai, aiErrorText, aiState, md, refreshAi, stream, usageText, type Usage } from "@/lib/ai";
 
 interface Action { label: string; path: string; body: Record<string, unknown>; prompt?: string }
 const props = defineProps<{ scope: string; context?: string; actions?: Action[]; placeholder?: string; compact?: boolean; autoAction?: Action | null }>();
@@ -26,6 +27,7 @@ async function load() {
 }
 onMounted(load);
 watch(() => props.scope, load);
+watch(() => aiState.configured, (v) => { if (v && !s.msgs.length) load(); });
 onBeforeUnmount(() => ctl?.abort());
 
 let last: [string, Record<string, unknown>, string] | null = null;
@@ -46,7 +48,7 @@ async function go(path: string, body: Record<string, unknown>, userText: string)
     msg.usage = r.done?.usage || null;
     if (r.done?.conversationId) s.convId = r.done.conversationId;
   } catch (e: any) {
-    msg.error = e.code === "ABORTED" ? "已停止" : e.code === "AI_NOT_CONFIGURED" ? "还没有配置 AI 接口" : e.message;
+    msg.error = aiErrorText(e);
   } finally { s.busy = false; ctl = null; scrollDown(); }
 }
 function run(a: Action) { go(a.path, a.body, a.prompt || a.label); }
@@ -61,12 +63,7 @@ defineExpose({ run, load });
 
 <template>
   <div class="aichat" :class="{ compact }">
-    <div v-if="aiState.checked && !aiState.configured" class="ai-empty">
-      <div class="ai-empty-ic"><Icon name="spark" size="lg" /></div>
-      <h4 class="serif">还没有配置 AI 接口</h4>
-      <p>在设置里填好 OpenAI 兼容接口（地址、密钥、模型）后就能用。不填也不影响离线练习。</p>
-      <RouterLink to="/settings?section=ai" class="btn sm">去设置 AI 接口</RouterLink>
-    </div>
+    <AiGate v-if="aiState.checked && !aiState.configured" />
     <template v-else>
       <div ref="box" class="chat-msgs selectable" @click="onClick">
         <div v-if="s.loaded && !s.msgs.length" class="chat-hint">
@@ -85,7 +82,7 @@ defineExpose({ run, load });
       <div v-if="actions?.length" class="sugg"><button v-for="a in actions" :key="a.label" :disabled="s.busy" @click="run(a)">{{ a.label }}</button></div>
       <div class="composer">
         <textarea v-model="s.input" rows="2" :placeholder="s.convId ? '继续追问，回车发送，Shift+回车换行' : '提个问题，回车发送'" @keydown="key" />
-        <div class="row"><span class="fine muted">AI 内容仅供参考 · 对话保存在本机</span>
+        <div class="row"><span class="fine muted">AI 内容仅供参考 · 对话记录保存在本机</span>
           <button v-if="s.busy" class="send stop" title="停止" @click="ctl?.abort()"><Icon name="stop" size="sm" /></button>
           <button v-else class="send" :disabled="!s.input.trim()" title="发送" @click="send"><Icon name="send" size="sm" /></button></div>
       </div>

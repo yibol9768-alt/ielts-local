@@ -7,13 +7,15 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { setTimeout as delay } from "node:timers/promises";
+import { DatabaseSync } from "node:sqlite";
+import { CoachService } from "../../coach/service.js";
 import { startLocalBackend, LOCAL_ORIGIN } from "../../localBackend.js";
 import { migrateUserData } from "../../profile.js";
 import { writingSamples } from "./writing-samples.mjs";
 
 const { app, safeStorage } = createRequire(import.meta.url)("electron");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ielts-ai-"));
-const pack = process.argv.find((arg) => arg.endsWith(".ieltspack"));
+const packs = process.argv.filter((arg) => arg.endsWith(".ieltspack"));
 app.setPath("userData", temp);
 app.whenReady().then(main).then(() => app.exit(0), (error) => {
   console.error(error.stack);
@@ -21,7 +23,7 @@ app.whenReady().then(main).then(() => app.exit(0), (error) => {
 });
 
 async function main() {
-  const fakeKey = "local-fixture-only-private-key";
+  const fixtureCode = "local-fixture-only-code";
   const observed = { scoringRequests: 0, retryRequests: 0, chat: [], summaries: [] };
   const abortTimeout = () => AbortSignal.timeout(10_000);
   let cancelUpstream;
@@ -42,17 +44,29 @@ async function main() {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const bytes = Buffer.concat(chunks);
-      if (req.url === "/whisper/audio/transcriptions") {
-        const form = await new Response(bytes, { headers: req.headers }).formData();
-        assert.equal(form.get("model"), "whisper-test");
-        assert.equal(form.get("language"), "en");
-        assert.equal(form.get("response_format"), "json");
-        assert.equal(form.get("file").name, "fixture.wav");
-        assert.equal(form.get("file").size, 4);
+      const given = req.headers["x-access-code"];
+      if (given === "slow") {
+        return res.writeHead(429, { "Content-Type": "application/json", "Retry-After": "22" })
+          .end(JSON.stringify({ error: "ai_busy" }));
+      }
+      if (given !== fixtureCode) return res.writeHead(403).end(JSON.stringify({ error: "bad_access_code" }));
+      if (req.url === "/v1/ai/status") return send(res, { capabilities: { chat: true, transcribe: true, vision: true } });
+      if (req.url === "/v1/ai/transcribe?language=en") {
+        assert.equal(req.headers["content-type"], "audio/wav");
+        assert.equal(bytes.toString(), "RIFF");
         return send(res, { text: "A sample transcription." });
       }
-      assert.equal(req.url, "/v1/chat/completions");
-      assert.ok(req.headers.authorization === `Bearer ${fakeKey}`, "上游未收到正确的认证头");
+      if (req.url === "/v1/ai/vision") {
+        assert.equal(req.headers["content-type"], "image/png");
+        if (bytes.toString() === "unavailable") return res.writeHead(503).end('{"error":"capability_unavailable"}');
+        assert.equal(bytes.toString(), "fixture");
+        return send(res, { text: "I wrote this by hand." });
+      }
+      if (req.url === "/v1/ai/grade/writing") {
+        return res.writeHead(404, { "Content-Type": "application/json" }).end(JSON.stringify({ error: "not_found" }));
+      }
+      assert.equal(req.url, "/v1/ai/chat");
+      assert.equal(req.headers.authorization, undefined);
       const body = JSON.parse(bytes);
       const last = body.messages.at(-1).content;
       if (body.messages[0].content.includes("复盘老师")) {
@@ -79,25 +93,20 @@ async function main() {
         }
         delta("解析");
         if (last === "echo test") {
-          delta(fakeKey.slice(0, 9));
-          delta(fakeKey.slice(9));
+          delta(fixtureCode.slice(0, 9));
+          delta(fixtureCode.slice(9));
         }
         delta("完成");
         frame(res, { choices: [{ delta: {}, finish_reason: "stop" }] });
         frame(res, { choices: [], usage: counters });
         return res.end("data: [DONE]\r\n\r\n");
       }
-      if (Array.isArray(last)) {
-        assert.equal(body.model, "vision-test");
-        assert.ok(last[1].image_url.url.startsWith("data:image/png;base64,"));
-        return reply(res, "I wrote this by hand.");
-      }
       if (body.messages[0].content.includes("turn") || last === "Reply OK.") return reply(res, "OK");
       if (last.includes('"task":"speaking"')) {
-        return reply(res, JSON.stringify({
-          ...gradeSample, annotations: [],
-          scores: { fluencyAndCoherence: 6, lexicalResource: 6.5, grammaticalRangeAndAccuracy: 6, pronunciation: null }
-        }));
+        return reply(res, "```json\n" + JSON.stringify({
+          ...gradeSample, annotations: [...gradeSample.annotations, { ...gradeSample.annotations[0], quote: "not in transcript" }],
+          scores: { fluencyAndCoherence: "6.0", lexicalResource: 6.5, grammaticalRangeAndAccuracy: 6, pronunciation: 8 }
+        }) + "\n```");
       }
       if (last.includes('"task":"task1"')) {
         return reply(res, JSON.stringify({ ...gradeSample, annotations: [],
@@ -119,7 +128,15 @@ async function main() {
   upstream.listen(0, "127.0.0.1");
   await once(upstream, "listening");
   const fakeOrigin = `http://127.0.0.1:${upstream.address().port}`;
+  const legacy = "old-config-fixture-value";
+  const legacyDbFile = path.join(temp, "localapp-user.db");
+  const legacyDb = new DatabaseSync(legacyDbFile);
+  legacyDb.exec("PRAGMA journal_mode=WAL; CREATE TABLE ai_configs (id TEXT PRIMARY KEY, value TEXT NOT NULL)");
+  legacyDb.prepare("INSERT INTO ai_configs VALUES (?,?)").run("old", legacy);
+  legacyDb.close();
   const backend = await startLocalBackend({ app, safeStorage });
+  const saveBank = (sourceUrl, accessCode) => fs.writeFileSync(path.join(temp, "trainer-bank.json"),
+    JSON.stringify({ sourceUrl, accessCode }), { mode: 0o600 });
   if (!backend.ok) throw new Error("本地后端启动失败");
 
   const request = (url, { body, headers, ...init } = {}) => fetch(LOCAL_ORIGIN + url, {
@@ -127,8 +144,8 @@ async function main() {
   });
   const post = (url, body, init = {}) => request(url, { method: "POST", body: JSON.stringify(body), ...init });
   async function data(response, expected = 200) {
-    assert.equal(response.status, expected, "HTTP 状态码");
     const json = await response.json();
+    assert.equal(response.status, expected, json.code || "HTTP 状态码");
     assert.equal(json.code, "200", json.msg);
     return json.data;
   }
@@ -162,40 +179,38 @@ async function main() {
   }
 
   try {
-    for (const route of ["/ai/configs", "/api/ai/conversations", "/ai/nonexistent"]) {
-      const res = await request(route);
-      assert.equal(res.status, 409);
-      assert.equal((await res.json()).code, "AI_NOT_CONFIGURED");
+    assert.equal(backend.backend.db.prepare("SELECT name FROM sqlite_master WHERE name='ai_configs'").get(), undefined);
+    for (const file of [legacyDbFile, legacyDbFile + "-wal"]) {
+      assert.ok(!fs.existsSync(file) || !fs.readFileSync(file).includes(legacy));
     }
-    const unavailable = await post("/ai/chat", { messages: [{ role: "user", content: "offline" }] });
-    assert.equal(unavailable.status, 409);
-    assert.equal((await unavailable.json()).code, "AI_NOT_CONFIGURED");
-    assert.equal((await request("/ai/configs", { headers: { Origin: "null" } })).status, 403);
-    assert.equal((await request("/ai/configs", { headers: { Origin: "http://127.0.0.1:12345" } })).status, 403);
-
-    const linuxBackend = safeStorage.getSelectedStorageBackend?.();
-    assert.ok(safeStorage.isEncryptionAvailable() && linuxBackend !== "basic_text", "测试需要可用系统钥匙串");
-    const created = await data(await post("/ai/configs", {
-      id: "fake", name: "Local fixture", baseUrl: fakeOrigin + "/v1", model: "dummy",
-      apiKey: fakeKey, visionModel: "vision-test",
-      transcriptionUrl: fakeOrigin + "/whisper/audio/transcriptions", transcriptionModel: "whisper-test",
-      inputPricePerMillion: 1, outputPricePerMillion: 2
-    }), 201);
-    assert.equal(created.apiKey, "••••••••");
-    assert.ok(!JSON.stringify(created).includes(fakeKey));
-    const stored = JSON.parse(backend.backend.db.prepare("SELECT value FROM ai_configs WHERE id='fake'").get().value);
-    assert.ok(stored.apiKey && stored.apiKey !== fakeKey);
-    assert.ok(safeStorage.decryptString(Buffer.from(stored.apiKey, "base64")) === fakeKey);
-    const updated = await data(await request("/ai/configs/fake", {
-      method: "PUT", body: JSON.stringify({ name: "Updated", apiKey: created.apiKey })
-    }));
-    assert.equal(updated.name, "Updated");
-    assert.equal((await data(await request("/ai/configs"))).configs[0].name, "Updated");
-    assert.equal((await data(await request("/ai/configs/fake"))).apiKey, created.apiKey);
-    assert.equal((await request("/ai/configs/fake", {
-      method: "PUT", body: JSON.stringify({ baseUrl: "http://127.0.0.1:1/v1" })
-    })).status, 400);
-    assert.equal((await data(await post("/ai/configs/fake/test", {}))).ok, true);
+    const missing = await request("/ai/status");
+    assert.equal(missing.status, 401);
+    assert.equal((await missing.json()).code, "AI_NEEDS_ACCESS_CODE");
+    assert.equal((await post("/ai/chat", { messages: [{ role: "user", content: "offline" }] })).status, 401);
+    assert.equal((await request("/ai/status", { headers: { Origin: "null" } })).status, 403);
+    assert.equal((await request("/ai/status", { headers: { Origin: "http://127.0.0.1:12345" } })).status, 403);
+    saveBank(fakeOrigin, "wrong");
+    const badCode = await request("/ai/status");
+    assert.equal(badCode.status, 403);
+    assert.equal((await badCode.json()).code, "ACCESS_CODE_INVALID");
+    saveBank(fakeOrigin, "slow");
+    const rate = await request("/ai/status");
+    assert.equal(rate.status, 429);
+    assert.equal(rate.headers.get("retry-after"), "22");
+    const rateError = await rate.json();
+    assert.equal(rateError.code, "AI_RATE_LIMITED");
+    assert.equal(rateError.data.retryAfter, 22);
+    saveBank("http://127.0.0.1:1", fixtureCode);
+    const unavailable = await request("/ai/status");
+    assert.equal(unavailable.status, 503);
+    assert.equal((await unavailable.json()).code, "AI_UNAVAILABLE");
+    saveBank(fakeOrigin, fixtureCode);
+    assert.deepEqual(await data(await request("/ai/status")), {
+      provider: "builtin", status: "ready", capabilities: { chat: true, transcribe: true, vision: true }
+    });
+    assert.deepEqual((await data(await request("/ai/configs"))).configs, [{ id: "builtin", name: "内置 AI", model: "内置 AI" }]);
+    assert.equal((await post("/ai/configs", {})).status, 404);
+    assert.equal((await data(await post("/ai/configs/builtin/test", {}))).ok, true);
 
     const initial = await events(await post("/ai/chat", {
       system: "Tutor", scope: "question:fixture", messages: [{ role: "user", content: "first turn" }]
@@ -203,7 +218,7 @@ async function main() {
     const cid = done(initial).conversationId;
     assert.equal(initial.filter((e) => e.event === "delta").map((e) => e.data.text).join(""), "解析完成");
     assert.equal(done(initial).usage.totalTokens, 25);
-    assert.equal(done(initial).usage.costEstimate.amount, 0.00003);
+    assert.equal(done(initial).usage.costEstimate, null);
     done(await events(await post("/ai/chat", { conversationId: cid, messages: [{ role: "user", content: "second turn" }] })));
     const sent = observed.chat.at(-1).messages;
     assert.deepEqual(sent.map((m) => m.content), ["Tutor", "first turn", "解析完成", "second turn"]);
@@ -211,9 +226,11 @@ async function main() {
     assert.equal((await data(await request("/ai/conversations/" + cid))).messages.length, 4);
 
     const echoed = await events(await post("/ai/chat", { messages: [{ role: "user", content: "echo test" }] }));
-    assert.ok(!JSON.stringify(echoed).includes(fakeKey));
+    assert.ok(!JSON.stringify(echoed).includes(fixtureCode));
     assert.match(echoed.filter((e) => e.event === "delta").map((e) => e.data.text).join(""), /\[REDACTED\]/);
-    done(await events(await post("/ai/chat", { messages: [{ role: "user", content: "retry transient" }] })));
+    const retry = () => post("/ai/chat", { messages: [{ role: "user", content: "retry transient" }] });
+    assert.equal((await events(await retry())).at(-1).data.code, "AI_UNAVAILABLE");
+    done(await events(await retry()));
     assert.equal(observed.retryRequests, 2);
 
     const stop = new AbortController();
@@ -226,9 +243,11 @@ async function main() {
     await Promise.race([cancelled, once(abortTimeout(), "abort").then(() => { throw new Error("上游未收到断开"); })]);
     assert.equal((await request("/ai/conversations/cancel-fixture")).status, 404);
 
-    assert.ok(pack, "需要真实 .ieltspack 文件");
-    const imported = await data(await post("/local/packs/import", { path: path.resolve(pack) }));
-    assert.equal(imported.active.kind, "packs");
+    assert.ok(packs.length, "需要真实 .ieltspack 文件");
+    for (const pack of packs) {
+      const imported = await data(await post("/local/packs/import", { path: path.resolve(pack) }));
+      assert.equal(imported.active.kind, "packs");
+    }
     const reading = await exam("2016734588640526338", 1, {
       startedAt: new Date(Date.now() - 20_000).toISOString(), pauseCount: 1, pausedSeconds: 7
     });
@@ -265,8 +284,8 @@ async function main() {
     assert.ok(summary[0].data.context.wrong.some((row) => row.userAnswer === "fixture response"));
     const collect = (frames) => frames.filter((row) => row.event === "delta").map((row) => row.data.text).join("");
     assert.match(collect(summary), /成绩概况[\s\S]*练习计划/);
-    assert.equal(observed.summaries[0].max_tokens, 8192);
-    assert.equal(observed.summaries[1].max_tokens, 16384);
+    assert.equal(observed.summaries[0].max_tokens, 4000);
+    assert.equal(observed.summaries[1].max_tokens, 4000);
     assert.equal(observed.summaries[1].messages.at(-2).role, "assistant");
     const plain = await events(await post("/ai/result-summary", { resultId: reading.resultId, temperature: 0.7 }));
     assert.equal(done(plain).fallback, "text");
@@ -300,6 +319,8 @@ async function main() {
     assert.equal(task1.scores.taskAchievement, 6);
     const speaking = await data(await post("/ai/grade/speaking", { transcript: gradeAnswer, question: "Tell me about sport." }));
     assert.equal(speaking.scores.pronunciation, null);
+    assert.equal(speaking.scores.fluencyAndCoherence, 6);
+    assert.equal(speaking.annotations.length, 1);
     assert.ok(speaking.limitations.length);
     const form = new FormData();
     form.append("file", new Blob(["RIFF"], { type: "audio/wav" }), "fixture.wav");
@@ -310,10 +331,13 @@ async function main() {
     }));
     assert.equal(vision.text, "I wrote this by hand.");
     assert.equal(vision.requiresConfirmation, true);
+    const noVision = await request("/ai/vision-ocr", { method: "POST", body: Buffer.from("unavailable"), headers: { "Content-Type": "image/png" } });
+    assert.equal(noVision.status, 503);
+    assert.equal((await noVision.json()).code, "AI_CAPABILITY_UNAVAILABLE");
     const logged = await data(await request("/ai/logs"));
     assert.ok(logged.logs.some((entry) => entry.operation === "grade/writing" && entry.droppedAnnotations === 1));
     const logs = JSON.stringify(logged);
-    assert.ok(!logs.includes(fakeKey) && !logs.includes(gradeAnswer) && !logs.includes("first turn"));
+    assert.ok(!logs.includes(fixtureCode) && !logs.includes(gradeAnswer) && !logs.includes("first turn"));
     assert.ok(logs.includes("AI_CANCELLED"));
     await data(await request("/ai/logs", { method: "DELETE" }));
     assert.deepEqual((await data(await request("/ai/logs"))).logs, []);
@@ -329,15 +353,8 @@ async function main() {
     migrateUserData(temp, next);
     assert.equal(fs.readFileSync(path.join(next, "training-state"), "utf8"), "migration fixture");
 
-    const live = process.env.AI_TEST_DEEPSEEK;
-    if (live === "1" || live === "summary") {
-      // localapp: 三次真实交卷覆盖三份不同题面。
-      const listening = await exam("2017124496773320706", 15, { startedAt: new Date().toISOString() });
-      await testDeepSeek([reading, raw, listening], live === "summary");
-    }
-    await data(await request("/ai/configs/fake", { method: "DELETE" }));
-    assert.equal((await request("/ai/configs")).status, 409);
-    console.log("PASS AI 集成、真实题包讲题、暂停扣时、复盘笔记与迁移");
+    console.log("PASS AI 集成、访问码迁移、能力状态、错误字段、真实题包讲题、暂停扣时、复盘笔记");
+    if (process.env.AI_TEST_BANK_CODE_FILE) await testLive([reading, raw]);
   } finally {
     backend.server.closeAllConnections();
     backend.server.close();
@@ -347,53 +364,60 @@ async function main() {
     fs.rmSync(temp, { recursive: true, force: true });
   }
 
-  async function testDeepSeek(results, summaryOnly) {
-    const file = path.join(os.homedir(), ".config/opencode/opencode.json");
-    const reference = JSON.parse(fs.readFileSync(file, "utf8")).provider.h20.options.apiKey;
-    const named = /^\{file:([^}]+)\}$/.exec(reference)?.[1];
-    assert.ok(named, "OpenCode 的 h20 配置必须引用密钥文件");
-    const keyPath = named.startsWith("~/") ? path.join(os.homedir(), named.slice(2)) : path.resolve(path.dirname(file), named);
-    const apiKey = fs.readFileSync(keyPath, "utf8").trim();
-    const cfg = await data(await post("/ai/configs", {
-      id: "deepseek-live", name: "DeepSeek live",
-      baseUrl: "http://127.0.0.1:18003/v1", model: "deepseek-v4.1-flash", apiKey
-    }), 201);
-    assert.ok(cfg.apiKey === "••••••••" && !JSON.stringify(cfg).includes(apiKey));
-    try {
-      // localapp: 两个串行测试流，上游最多同时处理两条请求。输出只含验收统计。
-      async function runCases(cases, label, test) {
-        let passed = 0;
-        for (const [index, item] of cases.entries()) {
-          try {
-            const detail = await test(item);
-            passed++;
-            console.log(`PASS DeepSeek ${label} ${index + 1} ${detail}`);
-          } catch (error) {
-            console.log(`FAIL DeepSeek ${label} ${index + 1} ${error.code ?? "验收失败"}`);
-          }
-        }
-        console.log(`DeepSeek ${label} ${passed}/${cases.length}`);
-        return passed;
-      }
-      const grades = summaryOnly ? Promise.resolve(0) : runCases(writingSamples, "写作", async (sample) => {
-        const response = await post("/ai/grade/writing", { configId: cfg.id, ...sample });
-        const body = await response.json();
-        if (body.code !== "200") throw Object.assign(new Error(), { code: body.code });
-        const grade = body.data;
+  async function testLive(results) {
+    const code = fs.readFileSync(process.env.AI_TEST_BANK_CODE_FILE, "utf8").trim();
+    assert.ok(code, "缺少真实访问码");
+    saveBank(process.env.AI_TEST_BANK_URL || "https://ielts.deepresearcharena.com", code);
+    assert.equal((await data(await request("/ai/status"))).status, "ready");
+    const coach = new CoachService(backend.backend);
+    const collect = (frames) => frames.filter((e) => e.event === "delta").map((e) => e.data.text).join("");
+    const cases = [
+      ["讲题", results, async ({ resultId, q }) => {
+        const frames = await events(await post("/ai/explain", { resultId, questionId: q.id }));
+        done(frames);
+        assert.ok(collect(frames).length >= 30);
+        return `chars=${collect(frames).length}`;
+      }],
+      ["写作", [writingSamples[0], writingSamples[2]], async (sample) => {
+        const grade = await data(await post("/ai/grade/writing", sample));
         assert.ok(Number.isFinite(grade.overallBand) && grade.rewrite.length && grade.improvementChecklist.length);
-        return `${sample.task} band=${grade.overallBand} annotations=${grade.annotations.length} dropped=${grade.droppedAnnotations} scoreIssues=${Object.keys(grade.scoreIssues).length}`;
-      });
-      const summaries = runCases(results, "整卷总结", async ({ resultId, review }) => {
-        const frames = await events(await post("/ai/result-summary", { configId: cfg.id, resultId }));
-        if (frames.at(-1).event === "error") throw Object.assign(new Error(), { code: frames.at(-1).data.code });
-        const finish = done(frames);
-        const chars = frames.filter((frame) => frame.event === "delta").reduce((sum, frame) => sum + frame.data.text.length, 0);
-        assert.ok(chars >= 100 && finish.fallback !== "evidence");
-        return `${review.attempt.channel} chars=${chars} finish=${finish.finishReason} fallback=${finish.fallback ?? "-"}`;
-      });
-      assert.deepEqual(await Promise.all([grades, summaries]), [summaryOnly ? 0 : 5, 3]);
-    } finally {
-      await data(await request("/ai/configs/deepseek-live", { method: "DELETE" }));
+        return `${sample.task} band=${grade.overallBand} annotations=${grade.annotations.length}`;
+      }],
+      ["口语", [
+        { question: "Do you often visit libraries?", transcript: "I go to the library two or three times a week. I like the quiet there, so I can focus on my work. Last week I borrowed a book about plants, and I shared it with my sister because she loves gardening." },
+        { question: "Describe a skill you recently learned.", transcript: "Last autumn my cousin taught me how to fix a flat tyre. At first I felt nervous because I did not know which tools I need. After we practised twice, I could remove and replace the tube on my own. Now I can ride further without worrying about getting stranded." }
+      ], async (sample) => {
+        const grade = await data(await post("/ai/grade/speaking", sample));
+        assert.ok(Number.isFinite(grade.overallBand) && grade.rewrite.length && grade.scores.pronunciation === null);
+        return `band=${grade.overallBand} annotations=${grade.annotations.length}`;
+      }],
+      ["教练聊天", ["给我一个今天能做完的雅思阅读练习。", "我经常写到一半就偏题，给我一个能当场自检的方法。"], async (prompt) => {
+        let chunks = 0;
+        const result = await coach.chatSend(prompt, () => chunks++);
+        assert.ok(result.text.length >= 20 && chunks > 0);
+        return `chars=${result.text.length} chunks=${chunks}`;
+      }],
+      ["整卷总结", [results[0]], async ({ resultId }) => {
+        const frames = await events(await post("/ai/result-summary", { resultId }));
+        const result = done(frames);
+        assert.ok(collect(frames).length >= 60 && result.fallback !== "evidence");
+        return `chars=${collect(frames).length} fallback=${result.fallback ?? "-"}`;
+      }],
+      ["教练每日消息", [null], async () => {
+        coach.saveProfile({ targetBand: { overall: 7 }, prepWeeks: 4, dailyMinutes: 45, studyDays: [1, 2, 3, 4, 5] });
+        await coach.generatePlan({ useAi: false });
+        const result = await coach.dailyMessage({ force: true });
+        assert.equal(result.source, "ai");
+        return `chars=${result.text.length}`;
+      }]
+    ];
+    let failed = 0;
+    for (const [label, inputs, test] of cases) {
+      for (const [index, input] of inputs.entries()) {
+        try { console.log(`PASS 真实网关 ${label} ${index + 1} ${await test(input)}`); }
+        catch (error) { failed++; console.error(`FAIL 真实网关 ${label} ${index + 1} ${error.message}`); }
+      }
     }
+    assert.equal(failed, 0, "真实网关验收失败");
   }
 }

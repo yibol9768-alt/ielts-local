@@ -12,7 +12,7 @@ export interface Entry {
   ielts?: { rank: number; level: string }; lists?: Record<string, { rank: number }>;
   collocations?: { en: string; zh: string }[]; synonyms?: WordRef[]; near?: WordRef[]; antonyms?: WordRef[]; derivatives?: WordRef[];
   morphology?: { segment: string; zh: string }[]; mnemonic?: { text: string } | null; confusables?: WordRef[];
-  distractors?: { senseIndex: number; meaningsZh: string[]; lookalikes: string[] }[]; imageRef?: { url: string } | null;
+  distractors?: { senseIndex: number; meaningsZh: string[]; lookalikes: string[] }[]; imageRef?: { url: string; senseIndex?: number; sourceId?: string; assetId?: string } | null;
 }
 export interface Book { packId: string; version: string; enabled: boolean; vocabVersion: number; book: { id: string; title: string; description?: string; kind?: string; level?: string; entryCount: number; topics?: Record<string, string> } }
 export interface Settings { book: string; newPerDay: number; reviewCap: number; accent: "en-GB" | "en-US"; autoPlay: boolean }
@@ -70,7 +70,11 @@ export async function loadBook(id: string) {
   const list = r.entries || [];
   vs.entries[id] = list;
   for (const e of list) {
-    if (!vs.byId[e.id]) vs.byId[e.id] = e;
+    const prev = vs.byId[e.id];
+    if (!prev) vs.byId[e.id] = e;
+    // 同一词条在多本词书里：配图可能只在其中一本（如只有核心册做了配图），合并到共用词条上
+    else if (!prev.imageRef && e.imageRef) prev.imageRef = e.imageRef;
+    if (!e.imageRef && vs.byId[e.id].imageRef) e.imageRef = vs.byId[e.id].imageRef;
     for (const k of [e.headword, e.lemma, ...Object.entries(e.forms || {}).filter(([f]) => !["0", "1"].includes(f)).map(([, v]) => v)]) {
       const key = String(k || "").toLowerCase().trim();
       if (key && !lookupIx.has(key)) lookupIx.set(key, e.id);

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- 雅思训练 / IELTS Trainer 应用图标（原创）。
+       macOS 图标网格：824×824 圆角方形（r=184）居中，四周留 100px 给投影。
+       图形：陶土橙对话气泡（听说）里一本打开的书（读写），象牙纸面底板。 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCFAF5"/>
+      <stop offset="1" stop-color="#EFE7D6"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#DA7B55"/>
+      <stop offset="1" stop-color="#BB5A39"/>
+    </linearGradient>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
+      <feOffset dy="12"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.26"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10"/>
+      <feOffset dy="10"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.18"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#drop)">
+    <rect x="100" y="100" width="824" height="824" rx="184" fill="url(#bg)"/>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="183.5" fill="none" stroke="#3C2D1E" stroke-opacity=".07"/>
+  </g>
+  <!-- 对话气泡 -->
+  <path filter="url(#soft)" fill="url(#bubble)" d="M330 262 H694 A110 110 0 0 1 804 372 V604 A110 110 0 0 1 694 714 H470 L366 800 C356 808 342 801 344 788 L356 714 H330 A110 110 0 0 1 220 604 V372 A110 110 0 0 1 330 262 Z"/>
+  <!-- 打开的书（象牙色线条） -->
+  <g fill="none" stroke="#FBF6EC" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M512 404 C466 372 398 364 330 372 V586 C398 578 466 586 512 618 C558 586 626 578 694 586 V372 C626 364 558 372 512 404 Z" stroke-width="30" fill="#FBF6EC" fill-opacity=".14"/>
+    <path d="M512 404 V610" stroke-width="22"/>
+  </g>
+  <g stroke="#FBF6EC" stroke-opacity=".7" stroke-width="16" stroke-linecap="round" fill="none">
+    <path d="M384 440 C414 438 442 444 466 456"/>
+    <path d="M384 500 C414 498 442 504 466 516"/>
+    <path d="M558 456 C582 444 610 438 640 440"/>
+    <path d="M558 516 C582 504 610 498 640 500"/>
+  </g>
+</svg>

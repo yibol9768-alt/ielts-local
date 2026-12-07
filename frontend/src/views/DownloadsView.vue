@@ -7,12 +7,13 @@ import { api } from "@/lib/api";
 import { bytes, shortDate } from "@/lib/format";
 import { lib, loadLibrary, loadPacks } from "@/lib/library";
 import { confirmDialog, toast } from "@/lib/overlay";
+import { refreshAi } from "@/lib/ai";
 import { loadVocab, vs } from "@/lib/vocab/store";
 
 const bridge = window.trainer?.bank;
 const route = useRoute();
 const s = reactive({
-  loading: true, ok: false, offline: false, error: "", packs: [] as BankPack[], jobs: {} as Record<string, BankJob>, cat: String(route.query.cat || "全部"), source: "", hasCode: false
+  loading: true, ok: false, offline: false, error: "", packs: [] as BankPack[], jobs: {} as Record<string, BankJob>, cat: String(route.query.cat || "全部"), source: "", hasCode: false, code: "", showCode: false, codeBusy: false, codeErr: "", codeOpen: false
 });
 async function refresh() {
   s.loading = true;
@@ -20,7 +21,7 @@ async function refresh() {
   if (!bridge) { s.loading = false; s.ok = false; s.error = "当前环境不能连接题库服务（需要在应用里打开）"; return; }
   const cfg = await bridge.getConfig(); s.source = cfg.sourceUrl; s.hasCode = !!cfg.accessCode;
   const r = await bridge.catalog();
-  s.ok = r.ok; s.offline = !!r.offline; s.error = r.error || ""; s.packs = r.packs || [];
+  s.ok = r.ok; s.offline = !!r.offline; s.error = explainErr(r.error); s.packs = r.packs || [];
   for (const j of r.jobs || []) s.jobs[j.id] = j;
   s.loading = false;
 }
@@ -53,6 +54,20 @@ const cats = computed(() => ["全部", ...new Set(s.packs.map((p) => p.category 
 const localOnly = computed(() => lib.packs.filter((p) => !s.packs.some((x) => x.id === p.packId)));
 const updates = computed(() => rows.value.filter((r) => r.state === "update").length);
 
+function explainErr(e?: string) { if (!e) return ""; if (/403/.test(e)) return "访问码不正确"; if (/429/.test(e)) return "访问码尝试次数太多，请几分钟后再试"; return e; }
+const badCode = computed(() => !s.ok && /访问码/.test(s.error));
+async function saveCode(clear = false) {
+  if (!bridge) return;
+  s.codeBusy = true; s.codeErr = "";
+  await bridge.setConfig({ accessCode: clear ? "" : s.code.trim() });
+  await refresh();
+  s.codeBusy = false;
+  if (!clear && !s.ok) { s.codeErr = s.error; await bridge.setConfig({ accessCode: "" }); await refresh(); return; }
+  if (!clear && !s.packs.some((p) => p.access === "code" && !p.locked)) { s.codeErr = "访问码没有解锁任何题包，请核对。"; return; }
+  s.codeOpen = false; s.code = "";
+  refreshAi();
+  toast(clear ? "已清除访问码" : `访问码有效，已解锁 ${s.packs.filter((p) => p.access === "code").length} 个题包`, "ok");
+}
 async function download(p: BankPack) {
   const r = await bridge!.download(JSON.parse(JSON.stringify(p)));
   if (!r.ok) toast(r.error || "无法开始下载", "error");
@@ -87,9 +102,24 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
           <div class="src-chip" :class="{ ok: s.ok, bad: !s.ok && !s.loading }">
             <Icon :name="s.ok ? 'cloud' : 'offline'" size="sm" />
             <span v-if="s.loading">正在连接…</span>
-            <span v-else-if="s.ok">已连接题库服务<template v-if="s.hasCode"> · 已填访问码</template></span>
+            <span v-else-if="s.ok">已连接题库服务<template v-if="s.hasCode"> · 已填访问码 <button class="linkish" @click="s.codeOpen = true">更换</button></template></span>
             <span v-else>{{ s.error || "无法连接" }}</span>
             <RouterLink to="/settings?section=source" class="src-set">设置</RouterLink>
+          </div>
+        </div>
+
+        <div v-if="bridge && !s.loading && (!s.hasCode || s.codeOpen || badCode)" class="card code-card" :class="{ bad: badCode }">
+          <span class="code-ic"><Icon name="key" /></span>
+          <div class="grow">
+            <b>{{ badCode ? "访问码不正确" : s.hasCode ? "更换访问码" : "有访问码？" }}</b>
+            <p class="muted-2">{{ badCode ? "已保存的访问码无法通过验证，请重新填写；清除后可以先下载公开题包。" : "填写后可以下载完整题库（阅读、听力、写作）。没有也能下载公开题包：入门模考、口语和单词书。" }}</p>
+            <div class="row gap-2 code-in">
+              <label class="input grow"><Icon name="key" size="sm" /><input v-model="s.code" :type="s.showCode ? 'text' : 'password'" placeholder="输入访问码" spellcheck="false" autocomplete="off" @keydown.enter="s.code.trim() && saveCode()" /><button class="btn ghost sm show-code" type="button" :title="s.showCode ? '隐藏访问码' : '显示访问码'" @click="s.showCode = !s.showCode"><Icon :name="s.showCode ? 'eye-off' : 'eye'" size="sm" />{{ s.showCode ? "隐藏" : "显示" }}</button></label>
+              <button class="btn primary" :disabled="!s.code.trim() || s.codeBusy" @click="saveCode()">{{ s.codeBusy ? "验证中…" : "验证并保存" }}</button>
+              <button v-if="badCode" class="btn" @click="saveCode(true)">清除访问码</button>
+              <button v-else-if="s.codeOpen" class="btn ghost" @click="s.codeOpen = false">取消</button>
+            </div>
+            <p v-if="s.codeErr" class="err-t code-msg">{{ s.codeErr }}</p>
           </div>
         </div>
 
@@ -101,12 +131,12 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
         <div v-if="s.loading && !s.packs.length" class="card dl-list">
           <div v-for="i in 3" :key="i" class="dl-row"><div class="pack-ic skel" /><div><div class="skel" style="height: 14px; width: 40%" /><div class="skel" style="height: 11px; width: 70%; margin-top: 8px" /></div><span /></div>
         </div>
-        <EmptyState v-else-if="!s.ok" icon="offline" title="暂时连不上题库服务"
+        <EmptyState v-else-if="!s.ok && !badCode" icon="offline" title="暂时连不上题库服务"
           :body="`${s.offline ? '可能没有联网，或服务地址不对。' : s.error + '。'}已安装的题包不受影响，照常可以练习。`">
           <button class="btn" @click="refresh"><Icon name="refresh" size="sm" />重试</button>
           <RouterLink to="/settings?section=source" class="btn primary">检查题库源设置</RouterLink>
         </EmptyState>
-        <div v-else class="card dl-list">
+        <div v-else-if="s.ok" class="card dl-list">
           <div v-for="r in rows" :key="r.pack.id" class="dl-row">
             <div class="pack-ic"><Icon :name="catIcon(r.pack.category)" /></div>
             <div class="dl-meta">
@@ -183,4 +213,14 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
 .installed { display: inline-flex; align-items: center; gap: 4px; color: var(--c-correct-text); font-size: var(--fs-12); font-weight: 500; margin-right: 6px; }
 .dl-sub { font-family: var(--font-display); font-weight: 500; font-size: 18px; margin: 30px 0 12px; }
 .dl-foot { font-size: var(--fs-12); margin-top: 22px; line-height: 1.7; }
+.code-card { display: flex; gap: 14px; padding: 18px 20px; margin-bottom: 16px; background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 60%); border-color: var(--c-primary-soft-2); }
+.code-card.bad { background: var(--c-wrong-soft); border-color: transparent; }
+.code-card b { font-size: var(--fs-14); font-weight: 600; }
+.code-card .muted-2 { font-size: var(--fs-13); margin-top: 2px; line-height: 1.6; }
+.code-ic { width: 38px; height: 38px; border-radius: 12px; background: var(--c-surface); color: var(--c-primary); display: grid; place-items: center; flex: none; box-shadow: var(--sh-2); }
+.code-in { margin-top: 12px; max-width: 560px; }
+.code-in .input input { font-family: var(--font-mono); letter-spacing: .03em; }
+.code-in .input .show-code { height: 26px; padding: 0 8px; margin-right: -6px; color: var(--c-text-3); font-weight: 400; }
+.code-msg { margin-top: 8px; font-size: var(--fs-13); }
+.linkish { border: 0; background: none; color: var(--c-primary); padding: 0 2px; font-size: inherit; }
 </style>

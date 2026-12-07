@@ -4,10 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
-import { importPackFromMenu } from "./localBackend.js";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { getLocalBackend, importPackFromMenu, readSpeakingTopics } from "./localBackend.js";
+import { registerCoachBridge } from "./coach/bridge.js";
+import { registerMicrophoneAccess } from "./microphone.js";
 
 const require = createRequire(import.meta.url);
-const { app, ipcMain, dialog, BrowserWindow, nativeTheme } = require("electron");
+const { app, ipcMain, dialog, BrowserWindow, nativeTheme, Notification, session, shell, systemPreferences } = require("electron");
 
 export const NEW_UI = process.env.XXGG_UI !== "legacy";
 // 截图/预览用：在非 Mac 上也按 Mac 外观绘制（前端画占位红绿灯）
@@ -34,8 +38,53 @@ function broadcast(ch, payload) { for (const w of BrowserWindow.getAllWindows())
 
 // ---------------------------------------------------------------- 下载
 const jobs = new Map(); // packId -> job
+const PACK_ID = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+const PACK_VERSION = /^\d{1,9}$/;
+class BankError extends Error {
+  constructor(code, message, status = null, retryAfterSeconds = null) {
+    super(message);
+    this.code = code;
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+function errorFields(error) {
+  return {
+    error: error?.message ?? null, code: error?.code ?? null, status: error?.status ?? null,
+    ...(error?.retryAfterSeconds == null ? {} : { retryAfterSeconds: error.retryAfterSeconds })
+  };
+}
+function bankFailure(error, fallbackCode) {
+  if (error instanceof BankError) return error;
+  const cause = error?.cause?.code ?? error?.code ?? "";
+  if (["AbortError", "TimeoutError"].includes(error?.name) ||
+      /^(?:UND_ERR_|ECONN|ENET|EHOST|ETIMEDOUT|ENOTFOUND|EAI_AGAIN)/.test(cause)) {
+    return new BankError("NETWORK", "无法连接题库服务");
+  }
+  return new BankError(fallbackCode, error?.message || "题库操作失败");
+}
+async function httpFailure(response) {
+  const { status } = response;
+  if (status === 403) {
+    const json = await response.json().catch(() => null);
+    if (json?.error === "bad_access_code") return new BankError("ACCESS_CODE_INVALID", "访问码不正确", status);
+    return new BankError("FORBIDDEN", "题库服务拒绝了请求", status);
+  }
+  await response.body?.cancel().catch(() => {});
+  if (status === 401) return new BankError("ACCESS_CODE_REQUIRED", "需要访问码", status);
+  if (status === 429) {
+    const retry = response.headers.get("retry-after");
+    const seconds = /^\d+$/.test(retry) ? Number(retry) : NaN;
+    return new BankError("RATE_LIMITED", "访问码尝试次数过多，请稍后再试", status, Number.isSafeInteger(seconds) ? seconds : null);
+  }
+  if (status === 404) return new BankError("NOT_FOUND", "找不到题库资源", status);
+  return new BankError("HTTP_ERROR", `题库服务返回 ${status}`, status);
+}
+function validPack(pack) {
+  return typeof pack?.id === "string" && PACK_ID.test(pack.id) && PACK_VERSION.test(String(pack.version));
+}
 function publicJob(j) {
-  return { id: j.id, version: j.version, state: j.state, received: j.received, total: j.total, speed: Math.round(j.speed || 0), error: j.error || null, name: j.name };
+  return { id: j.id, version: j.version, state: j.state, received: j.received, total: j.total, speed: Math.round(j.speed || 0), name: j.name, ...errorFields(j.error) };
 }
 function emit(j, force = false) {
   const now = Date.now();
@@ -43,7 +92,21 @@ function emit(j, force = false) {
   j.lastEmit = now;
   broadcast("trainer:bank-progress", publicJob(j));
 }
-function baseUrl() { return String(readCfg().sourceUrl || "").replace(/\/+$/, ""); }
+function baseUrl() {
+  const url = String(readCfg().sourceUrl || "").replace(/\/+$/, "");
+  if (!url) throw new BankError("SOURCE_NOT_CONFIGURED", "还没有设置题库源地址");
+  try {
+    if (["http:", "https:"].includes(new URL(url).protocol)) return url;
+  } catch {}
+  throw new BankError("INVALID_SOURCE_URL", "题库源地址必须使用 HTTP 或 HTTPS");
+}
+async function bankFetch(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch {
+    throw new BankError("NETWORK", "无法连接题库服务");
+  }
+}
 function headers() { const c = readCfg().accessCode; return c ? { "X-Access-Code": c } : {}; }
 function partPath(id, version) { return path.join(app.getPath("userData"), "downloads", `${id}-${version}.ieltspack.part`); }
 
@@ -53,42 +116,47 @@ async function fileSha256(file) {
   return h.digest("hex");
 }
 
-async function runJob(j) {
+async function runJob(j, url) {
   const file = partPath(j.id, j.version);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
   j.state = "downloading"; j.error = null; j.abort = new AbortController();
-  let have = fs.existsSync(file) ? fs.statSync(file).size : 0;
-  if (j.total && have > j.total) { fs.rmSync(file, { force: true }); have = 0; }
-  j.received = have; emit(j, true);
   try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    let have = fs.existsSync(file) ? fs.statSync(file).size : 0;
+    if (j.total && have > j.total) { fs.rmSync(file, { force: true }); have = 0; }
+    j.received = have; emit(j, true);
     if (!j.total || have < j.total) {
       const h = { ...headers() };
       if (have > 0) h.Range = `bytes=${have}-`;
-      const r = await fetch(`${baseUrl()}/v1/packs/${encodeURIComponent(j.id)}/${encodeURIComponent(j.version)}.ieltspack`, { headers: h, signal: j.abort.signal });
-      if (r.status === 403) throw new Error("需要访问码，或访问码不正确");
-      if (r.status === 416) { /* 已下完 */ }
-      else if (!r.ok) throw new Error(`题库服务返回 ${r.status}`);
-      else {
-        if (r.status === 200 && have > 0) { have = 0; j.received = 0; fs.truncateSync(file, 0); } // 服务端不支持续传：从头来
+      const r = await bankFetch(`${url}/v1/packs/${encodeURIComponent(j.id)}/${encodeURIComponent(j.version)}.ieltspack`, { headers: h, signal: j.abort.signal });
+      const complete = r.status === 416 && have > 0 && r.headers.get("content-range") === `bytes */${have}`;
+      if (complete) {
+        j.total = have;
+        await r.body?.cancel();
+      } else {
+        if (!r.ok) throw await httpFailure(r);
+        if (r.status === 200 && have > 0) { have = 0; j.received = 0; } // 服务端返回全包，从头写入。
         const len = Number(r.headers.get("content-length") || 0);
         if (len) j.total = have + len;
-        const out = fs.createWriteStream(file, { flags: have > 0 ? "a" : "w" });
         let lastT = Date.now(), lastB = j.received;
-        try {
-          for await (const chunk of r.body) {
-            if (!out.write(chunk)) await new Promise((res) => out.once("drain", res));
+        const progress = new Transform({
+          transform(chunk, _encoding, callback) {
             j.received += chunk.length;
             const t = Date.now();
             if (t - lastT >= 400) { j.speed = ((j.received - lastB) * 1000) / (t - lastT); lastT = t; lastB = j.received; }
             emit(j);
+            callback(null, chunk);
           }
-        } finally { await new Promise((res) => out.end(res)); }
+        });
+        await pipeline(r.body, progress, fs.createWriteStream(file, { flags: have > 0 ? "a" : "w" }), { signal: j.abort.signal });
       }
     }
     j.state = "verifying"; j.speed = 0; emit(j, true);
     if (j.sha256) {
       const got = await fileSha256(file);
-      if (got !== j.sha256) { fs.rmSync(file, { force: true }); throw new Error("文件校验失败（SHA-256 不一致），已删除，请重新下载"); }
+      if (got !== j.sha256) {
+        fs.rmSync(file, { force: true });
+        throw new BankError("CHECKSUM_MISMATCH", "文件校验失败（SHA-256 不一致），已删除，请重新下载");
+      }
     }
     j.state = "installing"; emit(j, true);
     await importPackFromMenu(file);
@@ -98,19 +166,22 @@ async function runJob(j) {
   } catch (e) {
     if (j.cancelled) return; // 已取消：取消事件已经发过
     if (j.abort.signal.aborted) { j.state = "paused"; j.speed = 0; emit(j, true); return; }
+    j.error = bankFailure(e, j.state === "installing" ? "INSTALL_FAILED" : "DOWNLOAD_FAILED");
     j.state = "error"; j.speed = 0;
-    j.error = /fetch failed|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|network/i.test(String(e?.message || e) + String(e?.cause?.code || "")) ? "无法连接题库服务（已暂停，可稍后继续）" : String(e?.message || e);
     emit(j, true);
   }
 }
 
 export function registerTrainerBridge() {
   if (!NEW_UI) return;
+  registerCoachBridge({ app, ipcMain, BrowserWindow, Notification }, getLocalBackend);
+  registerMicrophoneAccess({ ipcMain, session, shell, systemPreferences });
   cfgFile = path.join(app.getPath("userData"), "trainer-bank.json");
   ipcMain.handle("trainer:info", () => ({
     version: app.getVersion(), platform: FAKE_MAC ? "darwin" : process.platform, fakeMac: FAKE_MAC, electron: process.versions.electron,
     userData: app.getPath("userData")
   }));
+  ipcMain.handle("trainer:speaking-topics", () => readSpeakingTopics());
   ipcMain.handle("trainer:set-theme", (_e, source) => {
     nativeTheme.themeSource = ["light", "dark", "system"].includes(source) ? source : "system";
     const dark = nativeTheme.shouldUseDarkColors;
@@ -125,34 +196,43 @@ export function registerTrainerBridge() {
   ipcMain.handle("trainer:bank-get-config", () => readCfg());
   ipcMain.handle("trainer:bank-set-config", (_e, c) => { const n = { ...readCfg(), ...(c || {}) }; n.sourceUrl = String(n.sourceUrl || "").trim(); n.accessCode = String(n.accessCode || "").trim(); writeCfg(n); return n; });
   ipcMain.handle("trainer:bank-catalog", async () => {
-    const url = baseUrl();
-    if (!url) return { ok: false, error: "还没有设置题库源地址" };
     try {
-      const r = await fetch(`${url}/v1/catalog`, { headers: headers(), signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return { ok: false, error: `题库服务返回 ${r.status}` };
-      const j = await r.json();
+      const r = await bankFetch(`${baseUrl()}/v1/catalog`, { headers: headers(), signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw await httpFailure(r);
+      const catalogue = await r.json().catch((error) => {
+        if (error instanceof SyntaxError) throw new BankError("INVALID_CATALOG", "题库目录格式无效", r.status);
+        throw error;
+      });
+      if (!Array.isArray(catalogue?.packs)) throw new BankError("INVALID_CATALOG", "题库目录格式无效", r.status);
+      const packs = catalogue.packs.filter(validPack);
       // 上次没下完的临时文件（应用重启后）显示为“已暂停”，继续时从断点续传
-      for (const p of Array.isArray(j?.packs) ? j.packs : []) {
+      for (const p of packs) {
         const f = partPath(p.id, p.version);
         if (!jobs.has(p.id) && fs.existsSync(f)) jobs.set(p.id, { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, received: fs.statSync(f).size, name: p.name, state: "paused" });
       }
-      return { ok: true, packs: Array.isArray(j?.packs) ? j.packs : [], jobs: [...jobs.values()].map(publicJob) };
+      return { ok: true, packs, jobs: [...jobs.values()].map(publicJob) };
     } catch (e) {
-      return { ok: false, offline: true, error: "无法连接题库服务", jobs: [...jobs.values()].map(publicJob) };
+      const error = bankFailure(e, "CATALOG_FAILED");
+      return { ok: false, offline: error.code === "NETWORK", ...errorFields(error), jobs: [...jobs.values()].map(publicJob) };
     }
   });
   ipcMain.handle("trainer:bank-jobs", () => [...jobs.values()].map(publicJob));
   ipcMain.handle("trainer:bank-download", (_e, p) => {
-    if (!p?.id || !p?.version) return { ok: false, error: "缺少题包 id/版本" };
-    let j = jobs.get(p.id);
-    if (j && ["downloading", "verifying", "installing"].includes(j.state)) return { ok: true, job: publicJob(j) };
-    if (!j || j.version !== String(p.version)) {
-      if (j && j.version !== String(p.version)) fs.rmSync(partPath(j.id, j.version), { force: true });
-      j = { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, received: 0, name: p.name || p.id, state: "queued" };
-      jobs.set(p.id, j);
+    try {
+      if (!validPack(p)) throw new BankError("INVALID_PACK", "题包 ID 或版本无效");
+      let j = jobs.get(p.id);
+      if (j && ["downloading", "verifying", "installing"].includes(j.state)) return { ok: true, job: publicJob(j) };
+      const url = baseUrl();
+      if (!j || j.version !== String(p.version)) {
+        if (j) fs.rmSync(partPath(j.id, j.version), { force: true });
+        j = { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, received: 0, name: p.name || p.id, state: "queued" };
+        jobs.set(p.id, j);
+      }
+      runJob(j, url);
+      return { ok: true, job: publicJob(j) };
+    } catch (e) {
+      return { ok: false, ...errorFields(bankFailure(e, "DOWNLOAD_FAILED")) };
     }
-    runJob(j);
-    return { ok: true, job: publicJob(j) };
   });
   ipcMain.handle("trainer:bank-pause", (_e, id) => { const j = jobs.get(id); if (j?.abort && j.state === "downloading") j.abort.abort(); return true; });
   ipcMain.handle("trainer:bank-cancel", (_e, id) => {

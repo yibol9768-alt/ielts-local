@@ -3,7 +3,7 @@
 import { computed, ref, watch } from "vue";
 import Icon from "@/components/ui/Icon.vue";
 import Modal from "@/components/ui/Modal.vue";
-import { api } from "@/lib/api";
+import { api, mediaUrl } from "@/lib/api";
 import { parseArticle } from "@/lib/article";
 import { speak } from "@/lib/vocab/speech";
 import { posLabel } from "@/lib/vocab/quiz";
@@ -28,6 +28,9 @@ function hl(text: string, form?: string) {
   const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
   return esc(text).replace(new RegExp(`\\b(${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "i"), "<b>$1</b>");
 }
+const pic = computed(() => mediaUrl(e.value.imageRef?.url));
+const picBad = ref(false);
+watch(() => e.value.id, () => { picBad.value = false; });
 const starred = computed(() => (vs.stamp, isStarred(e.value)));
 const starTick = ref(0);
 function star() { const on = toggleStar(e.value.headword, e.value, props.source); starTick.value++; toast(on ? `已加入生词本：${e.value.headword}` : "已移出生词本", "ok"); }
@@ -65,6 +68,7 @@ const rel = computed(() => [
 <template>
   <article class="wcard" :class="{ compact }">
     <header class="wc-head">
+      <div v-if="pic && !picBad" class="wc-pic" :title="e.imageRef?.sourceId === 'openmoji' ? '插图：OpenMoji（CC BY-SA 4.0）' : '插图'"><img :src="pic" alt="" draggable="false" @error="picBad = true" /></div>
       <div class="grow">
         <h2 class="wc-word">{{ e.headword }}</h2>
         <div class="wc-pron">
@@ -144,12 +148,16 @@ const rel = computed(() => [
 
 <style>
 .wcard { display: flex; flex-direction: column; gap: 16px; }
-.wc-head { display: flex; align-items: flex-start; gap: 16px; }
+.wc-head { display: flex; align-items: flex-start; gap: 12px 16px; flex-wrap: wrap; }
+.wc-head > .grow { min-width: 230px; }
+.wc-pic { width: 92px; height: 92px; flex: none; border-radius: 22px; background: var(--c-surface-2); border: 1px solid var(--c-divider); display: grid; place-items: center; overflow: hidden; }
+.wc-pic img { width: 78%; height: 78%; object-fit: contain; }
+.wcard.compact .wc-pic { width: 64px; height: 64px; border-radius: 16px; }
 .wc-word { font-family: var(--font-display); font-weight: 500; font-size: 40px; line-height: 1.1; letter-spacing: -.01em; user-select: text; }
 .wcard.compact .wc-word { font-size: 30px; }
 .wc-pron { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--c-text-2); }
 .wc-pron .ph { font-family: var(--font-read); font-size: 16px; margin-right: 4px; }
-.wc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.wc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-left: auto; }
 .wc-sec { border-top: 1px solid var(--c-divider); padding-top: 14px; }
 .wc-sec .label { margin-bottom: 8px; }
 .senses { border-top: 0; padding-top: 0; }

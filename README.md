@@ -13,7 +13,7 @@
 | **macOS（Intel 和 Apple 芯片）** | 下载 `*-mac-universal.dmg`，打开后把「雅思训练」拖进「应用程序」，再从 Finder 启动。[Mac 安装说明](docs/INSTALL-mac.md) |
 | **Windows 11 x64** | 下载 `*-win-x64-setup.exe`，双击安装程序并按向导操作，装好后从开始菜单启动。安装程序只创建开始菜单快捷方式，需要桌面图标时把「IELTS Trainer」从开始菜单拖到桌面。出现 SmartScreen 提示时，按[Windows 安装说明](docs/INSTALL-win.md)操作。 |
 
-安装包也会放到题库站（需输入访问码）：[题库站](https://ielts.deepresearcharena.com/)
+题包发布在 GitHub Release。勾选要安装的题包后，软件的「下载中心」会自动从对应版本下载。[题包发布页](https://github.com/yibol9768-alt/ielts-local/releases/tag/packs-2026-12-07)
 
 **版本更新记录：** [版本说明](docs/RELEASE-NOTES.md) · [全部版本与安装包](https://github.com/yibol9768-alt/ielts-local/releases)
 
@@ -95,4 +95,4 @@ macOS 在「系统设置 → 隐私与安全性 → 麦克风」允许「雅思�
 
 词书题包附适用的来源、署名、许可原文及改编说明。
 
-[macOS 源码构建](docs/BUILD-mac.md) · [题包格式](pack/SCHEMA.md)
+[macOS 源码构建](docs/BUILD-mac.md) · [题包格式](pack/SCHEMA.md) · [题包发布与回滚](docs/PACKS.md)

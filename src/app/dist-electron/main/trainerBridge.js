@@ -83,10 +83,22 @@ async function httpFailure(response) {
   return new BankError("HTTP_ERROR", `题库服务返回 ${status}`, status);
 }
 function validPack(pack) {
+  // 只过滤无效题包，保留目录提供的 downloadUrl 等元数据。
   return typeof pack?.id === "string" && PACK_ID.test(pack.id) && PACK_VERSION.test(String(pack.version));
 }
+function packDownloadUrl(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch {}
+  return null;
+}
 function publicJob(j) {
-  return { id: j.id, version: j.version, state: j.state, received: j.received, total: j.total, speed: Math.round(j.speed || 0), name: j.name, ...errorFields(j.error) };
+  return {
+    id: j.id, version: j.version, state: j.state, received: j.received, total: j.total, speed: Math.round(j.speed || 0), name: j.name,
+    ...(j.state === "downloading" && j.message ? { message: j.message } : {}), ...errorFields(j.error)
+  };
 }
 function emit(j, force = false) {
   const now = Date.now();
@@ -112,49 +124,91 @@ async function bankFetch(url, options) {
 function headers(override) { const c = override == null ? readCfg().accessCode : String(override).trim(); return c ? { "X-Access-Code": c } : {}; }
 function partPath(id, version) { return path.join(app.getPath("userData"), "downloads", `${id}-${version}.ieltspack.part`); }
 
+async function fetchPack(url, options) {
+  if (!options.headers["X-Access-Code"]) return bankFetch(url, options);
+  // 题库可能 302 到镜像。只在题库的同源请求上保留访问码，Range 始终保留。
+  for (let redirects = 0; redirects <= 20; redirects++) {
+    const response = await bankFetch(url, { ...options, redirect: "manual" });
+    const location = response.headers.get("location");
+    if (![301, 302, 303, 307, 308].includes(response.status) || location === null) return response;
+    await response.body?.cancel();
+    const next = new URL(location, url);
+    if (next.origin !== new URL(url).origin) delete options.headers["X-Access-Code"];
+    url = next.href;
+  }
+  throw new BankError("NETWORK", "题包下载重定向次数过多");
+}
+
+async function downloadPack(j, file, url, requestHeaders = {}) {
+  let have = fs.existsSync(file) ? fs.statSync(file).size : 0;
+  if (j.total && have > j.total) { fs.rmSync(file, { force: true }); have = 0; }
+  j.received = have; emit(j, true);
+  if (j.total && have === j.total) return;
+
+  if (have > 0) requestHeaders.Range = `bytes=${have}-`;
+  const r = await fetchPack(url, { headers: requestHeaders, signal: j.abort.signal });
+  const range = r.headers.get("content-range");
+  if (r.status === 416 && have > 0 && range === `bytes */${have}`) {
+    j.total = have;
+    await r.body?.cancel();
+    return;
+  }
+  if (!r.ok) throw await httpFailure(r);
+  if (r.status === 206 && Number(/^bytes (\d+)-\d+\/(?:\d+|\*)$/.exec(range)?.[1]) !== have) {
+    await r.body?.cancel();
+    throw new BankError("INVALID_RANGE", "题包续传位置与本地文件不一致", r.status);
+  }
+  if (r.status === 200 && have > 0) { have = 0; j.received = 0; } // 服务端返回全包，从头写入。
+  const len = Number(r.headers.get("content-length") || 0);
+  if (len && have + len > j.limit) {
+    await r.body?.cancel();
+    throw new BankError("TOO_LARGE", "题包大小超过目录声明，已停止下载");
+  }
+  if (len) j.total = have + len;
+  let lastT = Date.now(), lastB = j.received;
+  const progress = new Transform({
+    transform(chunk, _encoding, callback) {
+      j.received += chunk.length;
+      if (j.received > j.limit) return callback(new BankError("TOO_LARGE", "题包大小超过目录声明，已停止下载"));
+      const t = Date.now();
+      if (t - lastT >= 400) { j.speed = ((j.received - lastB) * 1000) / (t - lastT); lastT = t; lastB = j.received; }
+      emit(j);
+      callback(null, chunk);
+    }
+  });
+  await pipeline(r.body, progress, fs.createWriteStream(file, { flags: have > 0 ? "a" : "w" }), { signal: j.abort.signal });
+}
+
+function downloadFromBank(j, file, url = baseUrl()) {
+  return downloadPack(j, file, `${url}/v1/packs/${encodeURIComponent(j.id)}/${encodeURIComponent(j.version)}.ieltspack`, headers());
+}
+
 async function fileSha256(file) {
   const h = crypto.createHash("sha256");
   await new Promise((res, rej) => fs.createReadStream(file).on("data", (b) => h.update(b)).on("end", res).on("error", rej));
   return h.digest("hex");
 }
 
-async function runJob(j, url) {
+async function runJob(j, downloadUrl, bankUrl) {
   const file = partPath(j.id, j.version);
-  j.state = "downloading"; j.error = null; j.abort = new AbortController();
+  j.state = "downloading"; j.error = null; j.message = null; j.abort = new AbortController();
   j.limit = (j.declared > 0 ? j.declared : 0) + DOWNLOAD_MARGIN;
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    let have = fs.existsSync(file) ? fs.statSync(file).size : 0;
     if (!(j.declared > 0)) throw new BankError("INVALID_PACK", "题库目录没有给出题包大小，无法安全下载");
-    if (j.total && have > j.total) { fs.rmSync(file, { force: true }); have = 0; }
-    j.received = have; emit(j, true);
-    if (!j.total || have < j.total) {
-      const h = { ...headers() };
-      if (have > 0) h.Range = `bytes=${have}-`;
-      const r = await bankFetch(`${url}/v1/packs/${encodeURIComponent(j.id)}/${encodeURIComponent(j.version)}.ieltspack`, { headers: h, signal: j.abort.signal });
-      const complete = r.status === 416 && have > 0 && r.headers.get("content-range") === `bytes */${have}`;
-      if (complete) {
-        j.total = have;
-        await r.body?.cancel();
-      } else {
-        if (!r.ok) throw await httpFailure(r);
-        if (r.status === 200 && have > 0) { have = 0; j.received = 0; } // 服务端返回全包，从头写入。
-        const len = Number(r.headers.get("content-length") || 0);
-        if (len && have + len > j.limit) throw new BankError("TOO_LARGE", "题包大小超过目录声明，已停止下载");
-        if (len) j.total = have + len;
-        let lastT = Date.now(), lastB = j.received;
-        const progress = new Transform({
-          transform(chunk, _encoding, callback) {
-            j.received += chunk.length;
-            if (j.received > j.limit) return callback(new BankError("TOO_LARGE", "题包大小超过目录声明，已停止下载"));
-            const t = Date.now();
-            if (t - lastT >= 400) { j.speed = ((j.received - lastB) * 1000) / (t - lastT); lastT = t; lastB = j.received; }
-            emit(j);
-            callback(null, chunk);
-          }
-        });
-        await pipeline(r.body, progress, fs.createWriteStream(file, { flags: have > 0 ? "a" : "w" }), { signal: j.abort.signal });
+    if (downloadUrl) {
+      try {
+        await downloadPack(j, file, downloadUrl);
+      } catch (e) {
+        const failure = bankFailure(e, "DOWNLOAD_FAILED");
+        const retryable = failure.code === "NETWORK" || (failure.status >= 500 && failure.status < 600);
+        if (j.abort.signal.aborted || !retryable) throw e;
+        j.message = "镜像下载失败，正在使用备用源下载";
+        j.speed = 0; j.total = j.declared;
+        await downloadFromBank(j, file);
       }
+    } else {
+      await downloadFromBank(j, file, bankUrl);
     }
     j.state = "verifying"; j.speed = 0; emit(j, true);
     if (j.sha256) {
@@ -235,13 +289,14 @@ export function registerTrainerBridge() {
       if (!validPack(p)) throw new BankError("INVALID_PACK", "题包 ID 或版本无效");
       let j = jobs.get(p.id);
       if (j && ["downloading", "verifying", "installing"].includes(j.state)) return { ok: true, job: publicJob(j) };
-      const url = baseUrl();
+      const downloadUrl = packDownloadUrl(p.downloadUrl);
+      const bankUrl = downloadUrl ? undefined : baseUrl();
       if (!j || j.version !== String(p.version)) {
         if (j) fs.rmSync(partPath(j.id, j.version), { force: true });
         j = { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, declared: Number(p.sizeBytes) || 0, received: 0, name: p.name || p.id, state: "queued" };
         jobs.set(p.id, j);
       }
-      runJob(j, url);
+      runJob(j, downloadUrl, bankUrl);
       return { ok: true, job: publicJob(j) };
     } catch (e) {
       return { ok: false, ...errorFields(bankFailure(e, "DOWNLOAD_FAILED")) };

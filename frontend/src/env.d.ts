@@ -4,8 +4,8 @@ declare module "*.vue" {
   const c: DefineComponent<object, object, any>;
   export default c;
 }
-interface BankJob { id: string; version: string; state: "queued" | "downloading" | "paused" | "verifying" | "installing" | "done" | "error" | "cancelled"; received: number; total: number; speed: number; error: string | null; name?: string }
-interface BankPack { id: string; name: string; description?: string; category?: string; version: string; sizeBytes: number; sha256: string | null; unitCount?: number | null; updatedAt?: string; access?: "public" | "code"; locked?: boolean }
+interface BankJob { id: string; version: string; state: "queued" | "downloading" | "paused" | "verifying" | "installing" | "done" | "error" | "cancelled"; received: number; total: number; speed: number; error: string | null; name?: string; message?: string }
+interface BankPack { id: string; name: string; description?: string; category?: string; version: string; sizeBytes: number; sha256: string | null; unitCount?: number | null; updatedAt?: string; access?: "public" | "code"; locked?: boolean; downloadUrl?: string }
 interface TrainerBridge {
   apiBase: string;
   info(): Promise<{ version: string; platform: string; fakeMac: boolean; electron: string; userData: string }>;

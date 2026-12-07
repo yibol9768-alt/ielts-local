@@ -1,0 +1,347 @@
+<script setup lang="ts">
+// 背单词学习页：新词（每组 10 词：看词选义 → 详情卡自评/斩 → 听音选义 → 组内回测（选词、例句填空）→ 拼写关）与 FSRS 复习（题型轮换）
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import Icon from "@/components/ui/Icon.vue";
+import EmptyState from "@/components/ui/EmptyState.vue";
+import WordCard from "@/vocab/WordCard.vue";
+import { confirmDialog } from "@/lib/overlay";
+import { speak, stopSpeech } from "@/lib/vocab/speech";
+import { clozeOf, makeQuestion, reviewType, type QType, type Question } from "@/lib/vocab/quiz";
+import { checkinIfDone, currentBook, dueCards, flush, kill, loadVocab, logEvent, newQueue, plan, rate, streak, vs, wrongIds, type Entry } from "@/lib/vocab/store";
+import type { Rating } from "@/lib/vocab/fsrs";
+
+const route = useRoute();
+const router = useRouter();
+const mode = String(route.query.mode || "new") as "new" | "review" | "wrong" | "extra";
+
+type Step = { kind: "q"; t: QType; id: string; retry?: boolean } | { kind: "card"; id: string; rate: boolean } | { kind: "groupEnd" } | { kind: "finish" };
+const s = reactive({
+  loading: true, steps: [] as Step[], i: 0, group: [] as string[], groupNo: 1, total: 0, done: 0,
+  stats: {} as Record<string, { errors: number; self?: 1 | 2 | 3; killed?: boolean }>,
+  answered: null as null | { key: string; correct: boolean }, q: null as Question | null, t0: 0,
+  spell: "", spellTries: 0, spellHints: 0, spellWrong: false, reveal: false,
+  correct: 0, wrong: 0, startedAt: Date.now(), checkedIn: false, empty: ""
+});
+const step = computed(() => s.steps[s.i]);
+const entry = computed<Entry | undefined>(() => (step.value && "id" in step.value ? vs.byId[step.value.id] : undefined));
+const accent = computed(() => vs.settings.accent);
+const title = computed(() => mode === "review" ? "复习" : mode === "wrong" ? "错词练习" : `新学 · 第 ${s.groupNo} 组`);
+const shuffle = <T,>(a: T[]) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+
+function buildNewGroup(list: Entry[]) {
+  s.group = list.map((e) => e.id);
+  for (const e of list) s.stats[e.id] = { errors: 0 };
+  const st: Step[] = [];
+  for (const e of list) st.push({ kind: "q", t: "meaning", id: e.id }, { kind: "card", id: e.id, rate: true });
+  for (const e of shuffle(list)) st.push({ kind: "q", t: "listen", id: e.id });
+  for (const e of shuffle(list)) { st.push({ kind: "q", t: "word", id: e.id }); if (clozeOf(e)) st.push({ kind: "q", t: "cloze", id: e.id }); }
+  for (const e of shuffle(list)) st.push({ kind: "q", t: "spell", id: e.id });
+  st.push({ kind: "groupEnd" });
+  return st;
+}
+function nextNewGroup() {
+  const p = plan();
+  const n = mode === "extra" ? 10 : Math.min(10, p.newLeft);
+  const list = newQueue(n);
+  if (!list.length) return false;
+  s.steps = [...s.steps.slice(0, s.i + 1), ...buildNewGroup(list)];
+  s.total += s.steps.length - s.i - 1;
+  return true;
+}
+onMounted(async () => {
+  window.addEventListener("keydown", onKey);
+  await loadVocab();
+  if (!currentBook()) { s.empty = "还没有安装词书"; s.loading = false; return; }
+  if (mode === "new" || mode === "extra") {
+    const p = plan();
+    const n = mode === "extra" ? 10 : Math.min(10, p.newLeft);
+    const list = newQueue(n);
+    if (!list.length) s.empty = mode === "extra" ? "这本词书的词都学过了" : "今天的新词已经学完";
+    else { s.steps = buildNewGroup(list); s.total = s.steps.length; }
+  } else {
+    const ids = mode === "wrong" ? wrongIds().slice(0, 30) : dueCards().slice(0, plan().reviewLeft).map((c) => c.id);
+    if (!ids.length) s.empty = mode === "wrong" ? "错词本是空的" : "今天没有要复习的词";
+    for (const id of shuffle(ids)) { const c = vs.cards[id]; const e = vs.byId[id]; s.stats[id] = { errors: 0 }; s.steps.push({ kind: "q", t: reviewType(c?.reps || 1, !!clozeOf(e)), id }); }
+    s.steps.push({ kind: "finish" }); s.total = s.steps.length - 1;
+  }
+  s.loading = false;
+  enter();
+});
+onBeforeUnmount(() => { window.removeEventListener("keydown", onKey); stopSpeech(); flush(); });
+// 验收用调试钩子（localStorage trainer.debug=1 时才有）：当前题型、词与正确选项序号
+try { if (localStorage.getItem("trainer.debug") === "1") (window as any).__vq = () => ({ kind: step.value?.kind, t: (step.value as any)?.t, word: entry.value?.headword, ok: s.q?.options.findIndex((o) => o.correct), answered: !!s.answered }); } catch { /* */ }
+
+function enter() {
+  const st = step.value;
+  s.answered = null; s.spell = ""; s.spellTries = 0; s.spellHints = 0; s.spellWrong = false; s.reveal = false; s.t0 = Date.now();
+  if (!st) return;
+  if ("id" in st && s.stats[st.id]?.killed) { s.i++; return enter(); }
+  s.q = st.kind === "q" && entry.value ? makeQuestion(st.t, entry.value) : null;
+  if (st.kind === "q" && (st.t === "meaning" || st.t === "listen") && vs.settings.autoPlay) play();
+  if (st.kind === "card" && vs.settings.autoPlay) play();
+  if (st.kind === "q" && st.t === "spell") nextTick(() => (document.querySelector(".spell-input") as HTMLInputElement | null)?.focus());
+}
+function play(slow = false) { const e = entry.value; if (!e) return; speak(e.headword, { url: e.audio?.[accent.value]?.url || e.audio?.["en-GB"]?.url || null, accent: accent.value, slow }); }
+
+function judge(correct: boolean, key = "") {
+  const st = step.value as Extract<Step, { kind: "q" }>;
+  s.answered = { key, correct };
+  const id = st.id;
+  if (correct) s.correct++; else { s.wrong++; s.stats[id].errors++; }
+  const ms = Date.now() - s.t0;
+  const reviewing = mode === "review" || mode === "wrong";
+  if (reviewing && !st.retry) {
+    const g: Rating = !correct ? 1 : s.spellHints > 0 ? 2 : 3;
+    rate(id, g, { kind: "review", mode: st.t, correct, ms });
+  } else logEvent({ id, book: vs.cards[id]?.book || currentBook()?.packId, kind: "test", mode: st.t, correct, ms });
+  if (!correct && st.t !== "meaning") {
+    // 答错：先看详情卡，再在本组/本轮末尾补考一次（补考只一次）
+    s.steps.splice(s.i + 1, 0, { kind: "card", id, rate: false });
+    if (!st.retry) {
+      const end = s.steps.findIndex((x, j) => j > s.i && (x.kind === "groupEnd" || x.kind === "finish"));
+      s.steps.splice(end >= 0 ? end : s.steps.length, 0, { kind: "q", t: st.t, id, retry: true });
+      s.total += 1;
+    }
+  }
+  if (correct) setTimeout(() => { if (s.answered?.correct && step.value === st) next(); }, st.t === "meaning" ? 650 : 750);
+}
+function choose(o: { key: string; correct: boolean }) { if (s.answered) return; judge(o.correct, o.key); }
+function next() {
+  const st = step.value;
+  if (st?.kind === "q" && !s.answered) return;
+  if (s.i < s.steps.length) { s.i++; s.done++; }
+  enter();
+}
+function selfRate(r: 1 | 2 | 3) { const st = step.value as Extract<Step, { kind: "card" }>; s.stats[st.id].self = r; next(); }
+function doKill() { const st = step.value as Extract<Step, { kind: "card" }>; kill(st.id); s.stats[st.id].killed = true; next(); }
+function submitSpell() {
+  const e = entry.value; if (!e || s.answered) return;
+  const want = e.headword.trim().toLowerCase(), got = s.spell.trim().toLowerCase();
+  if (!got) return;
+  if (got === want) return judge(true);
+  s.spellTries++; s.spellWrong = true;
+  if (s.spellTries >= 3) { s.reveal = true; judge(false); return; }
+  // 错一次：提示下一个字母
+  s.spellHints = Math.min(want.length - 1, Math.max(s.spellHints + 1, commonPrefix(got, want) + 1));
+  s.spell = e.headword.slice(0, s.spellHints);
+  setTimeout(() => (s.spellWrong = false), 500);
+}
+const commonPrefix = (a: string, b: string) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+function hint() { const e = entry.value; if (!e) return; s.spellHints = Math.min(e.headword.length - 1, s.spellHints + 1); s.spell = e.headword.slice(0, s.spellHints); (document.querySelector(".spell-input") as HTMLInputElement | null)?.focus(); }
+
+// 组结束：写入 FSRS
+const groupRows = computed(() => s.group.map((id) => ({ id, e: vs.byId[id], st: s.stats[id] })));
+function commitGroup() {
+  for (const id of s.group) {
+    const st = s.stats[id]; if (!st || st.killed) continue;
+    let g: Rating = (st.self ?? 3) === 3 ? 3 : st.self === 2 ? 2 : 1;
+    if (st.errors >= 2) g = 1; else if (st.errors === 1 && g > 2) g = 2;
+    rate(id, g, { kind: "new", mode: "group" });
+  }
+  flush();
+}
+const committed = new Set<number>();
+watch(() => [s.i, step.value?.kind], () => { if (step.value?.kind === "groupEnd") atGroupEnd(); });
+function atGroupEnd() { if (!committed.has(s.i)) { committed.add(s.i); commitGroup(); s.checkedIn = checkinIfDone(); } }
+function continueNext() { s.groupNo++; if (nextNewGroup()) next(); else finish(); }
+function finish() { s.steps.push({ kind: "finish" }); s.i = s.steps.length - 1; s.checkedIn = checkinIfDone() || s.checkedIn; flush(); }
+const isEnd = computed(() => step.value?.kind === "groupEnd" || step.value?.kind === "finish");
+const pct = computed(() => (s.total ? Math.min(100, (s.i / s.total) * 100) : 0));
+const accuracy = computed(() => (s.correct + s.wrong ? Math.round((s.correct / (s.correct + s.wrong)) * 100) : 0));
+const minutes = computed(() => Math.max(1, Math.round((Date.now() - s.startedAt) / 60000)));
+
+async function exit() {
+  if (!isEnd.value && s.i > 0 && mode !== "review" && mode !== "wrong") {
+    if (!(await confirmDialog({ title: "退出本组？", body: "这一组还没学完，已答的题不会计入记忆进度（已斩的词保留）。", ok: "退出", cancel: "继续学" }))) return;
+  }
+  router.push("/vocab");
+}
+function onKey(e: KeyboardEvent) {
+  const typing = (e.target as HTMLElement)?.closest?.("input, textarea");
+  const st = step.value; if (!st) return;
+  if (e.key === "Escape") { exit(); return; }
+  if (typing) return;
+  if (e.code === "Space") { e.preventDefault(); play(); return; }
+  if (st.kind === "q" && s.q?.options.length && !s.answered && /^[1-4]$/.test(e.key)) { const o = s.q.options[Number(e.key) - 1]; if (o) choose(o); }
+  else if (st.kind === "card" && st.rate && /^[1-3]$/.test(e.key)) selfRate((4 - Number(e.key)) as 1 | 2 | 3);
+  else if (e.key === "Enter") { if (st.kind === "card" && !st.rate) next(); else if (st.kind === "q" && s.answered && !s.answered.correct) next(); }
+}
+const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音选义", word: "看义选词", cloze: "例句填空", spell: "拼写" };
+</script>
+
+<template>
+  <div class="vstudy">
+    <header class="vs-bar drag">
+      <button class="btn ghost sm icon" title="退出（Esc）" @click="exit"><Icon name="x" /></button>
+      <b class="serif">{{ title }}</b>
+      <div class="vs-prog"><div class="bar"><i :style="{ width: pct + '%' }" /></div></div>
+      <span class="muted num">{{ Math.min(s.i, s.total) }} / {{ s.total }}</span>
+      <div class="seg sm"><button :class="{ on: vs.settings.accent === 'en-GB' }" @click="vs.settings.accent = 'en-GB'">英音</button><button :class="{ on: vs.settings.accent === 'en-US' }" @click="vs.settings.accent = 'en-US'">美音</button></div>
+    </header>
+
+    <main class="vs-main">
+      <div v-if="s.loading" class="vs-col"><div class="skel" style="height: 60px; width: 40%; margin: 80px auto 20px" /><div class="skel" style="height: 220px" /></div>
+      <EmptyState v-else-if="s.empty" icon="check" :title="s.empty" body="可以去单词本看看，或者回到首页。">
+        <RouterLink to="/vocab" class="btn primary">回到单词首页</RouterLink>
+        <RouterLink v-if="mode === 'new'" :to="{ path: '/vocab/study', query: { mode: 'extra' } }" class="btn">再学一组</RouterLink>
+      </EmptyState>
+
+      <!-- 题目 -->
+      <div v-else-if="step?.kind === 'q' && s.q && entry" class="vs-col q-col">
+        <div class="q-type"><span class="tag">{{ qLabel[step.t] }}</span><span v-if="step.retry" class="tag warn">再考一次</span></div>
+        <template v-if="step.t === 'meaning'">
+          <h1 class="q-word">{{ entry.headword }}</h1>
+          <div class="q-pron"><span v-if="entry.phonetic">/{{ entry.phonetic }}/</span><button class="btn ghost sm icon" @click="play()"><Icon name="vol" size="sm" /></button></div>
+        </template>
+        <template v-else-if="step.t === 'listen'">
+          <button class="listen-btn" title="再听一遍（空格）" @click="play()"><Icon name="vol" size="xl" /></button>
+          <p class="q-hint">听发音，选出意思<button class="btn ghost sm" @click="play(true)">慢速</button></p>
+          <p v-if="s.answered" class="q-reveal serif">{{ entry.headword }}</p>
+        </template>
+        <template v-else-if="step.t === 'word'">
+          <p class="q-zh">{{ s.q.prompt }}</p>
+        </template>
+        <template v-else-if="step.t === 'cloze' && s.q.cloze">
+          <p class="q-cloze">{{ s.q.cloze.before }}<span class="blank-w" :class="{ ok: s.answered?.correct, bad: s.answered && !s.answered.correct }">{{ s.answered ? s.q.cloze.answer : "______" }}</span>{{ s.q.cloze.after }}</p>
+          <p class="q-cloze-zh">{{ s.q.cloze.zh }}</p>
+        </template>
+        <template v-else-if="step.t === 'spell'">
+          <p class="q-zh">{{ s.q.prompt }}</p>
+          <div class="q-pron"><button class="btn ghost sm" @click="play()"><Icon name="vol" size="sm" />听发音</button></div>
+          <div class="spell" :class="{ shake: s.spellWrong }">
+            <div class="spell-slots"><span v-for="(ch, i) in entry.headword" :key="i" :class="{ filled: i < s.spell.length, sp: ch === ' ', hint: i < s.spellHints }">{{ ch === " " ? "" : s.reveal ? ch : s.spell[i] || "" }}</span></div>
+            <input v-model="s.spell" class="spell-input" :disabled="!!s.answered" spellcheck="false" autocomplete="off" autocapitalize="off" :maxlength="entry.headword.length + 4" placeholder="输入单词，回车提交" @keydown.enter.prevent="s.answered ? next() : submitSpell()" />
+            <div class="row gap-2 spell-act">
+              <button class="btn sm" :disabled="!!s.answered" @click="hint">提示一个字母</button>
+              <span class="muted">{{ s.spellTries ? `错了 ${s.spellTries} 次${s.spellTries < 3 ? "，已提示前 " + s.spellHints + " 个字母" : ""}` : "错一次会提示下一个字母" }}</span>
+              <span class="grow" />
+              <button class="btn primary sm" :disabled="!!s.answered" @click="submitSpell">确定</button>
+            </div>
+          </div>
+        </template>
+
+        <div v-if="s.q.options.length" class="opts4" :class="{ words: step.t === 'word' || step.t === 'cloze' }">
+          <button v-for="(o, k) in s.q.options" :key="o.key" class="opt4" :class="{ ok: s.answered && o.correct, bad: s.answered?.key === o.key && !o.correct, dim: s.answered && !o.correct && s.answered.key !== o.key }" :disabled="!!s.answered" @click="choose(o)">
+            <span class="k num">{{ k + 1 }}</span><span class="t">{{ o.text }}</span>
+            <Icon v-if="s.answered && o.correct" name="check" size="sm" class="mk" /><Icon v-else-if="s.answered?.key === o.key" name="x" size="sm" class="mk" />
+          </button>
+        </div>
+        <div v-if="s.answered && !s.answered.correct" class="q-next">
+          <p v-if="step.t === 'spell'" class="muted">正确拼写：<b class="serif ans-w">{{ entry.headword }}</b></p>
+          <button class="btn primary" @click="next">看详情<Icon name="chev-r" size="sm" /></button>
+        </div>
+        <p v-else-if="!s.answered" class="kb-hint muted">数字键 1–4 作答 · 空格 再听一遍 · Esc 退出</p>
+      </div>
+
+      <!-- 详情卡 -->
+      <div v-else-if="step?.kind === 'card' && entry" class="vs-col card-col">
+        <div class="card vs-card"><WordCard :entry="entry" /></div>
+        <div class="rate-bar">
+          <template v-if="step.rate">
+            <button class="rate r3" @click="selfRate(3)"><b>认识</b><span>1</span></button>
+            <button class="rate r2" @click="selfRate(2)"><b>模糊</b><span>2</span></button>
+            <button class="rate r1" @click="selfRate(1)"><b>不认识</b><span>3</span></button>
+            <button class="rate kill" title="已经熟了，以后不再出现" @click="doKill"><b>斩</b><span>太简单</span></button>
+          </template>
+          <button v-else class="btn primary lg" @click="next">继续<span class="kbd">Enter</span></button>
+        </div>
+      </div>
+
+      <!-- 一组结束 / 全部完成 -->
+      <div v-else-if="isEnd" class="vs-col end-col">
+        <div class="end-head">
+          <div class="end-ic"><Icon name="check" size="xl" /></div>
+          <h2 class="serif">{{ step?.kind === "groupEnd" ? `第 ${s.groupNo} 组完成` : "本次学习完成" }}</h2>
+          <p class="muted-2">正确率 {{ accuracy }}% · 用时约 {{ minutes }} 分钟<template v-if="s.checkedIn"> · <b class="checkin">今日已打卡，连续 {{ streak() }} 天</b></template></p>
+        </div>
+        <div v-if="step?.kind === 'groupEnd'" class="end-grid">
+          <div v-for="r in groupRows" :key="r.id" class="end-w" :class="{ k: r.st?.killed, e: (r.st?.errors || 0) > 0 }">
+            <b class="serif">{{ r.e?.headword }}</b><span>{{ r.st?.killed ? "已斩" : r.st?.errors ? `错 ${r.st.errors} 次` : "全对" }}</span>
+          </div>
+        </div>
+        <div class="row gap-2 end-act">
+          <button class="btn lg" @click="router.push('/vocab')">回到首页</button>
+          <button v-if="step?.kind === 'groupEnd'" class="btn primary lg" @click="continueNext">{{ plan().newLeft > 0 || mode === "extra" ? "下一组" : "完成" }}<Icon name="chev-r" size="sm" /></button>
+          <RouterLink v-else-if="plan().reviewLeft > 0" :to="{ path: '/vocab/study', query: { mode: 'review', t: Date.now() } }" class="btn primary lg">去复习 {{ plan().reviewLeft }} 词</RouterLink>
+        </div>
+      </div>
+    </main>
+  </div>
+</template>
+
+<style>
+.vstudy { height: 100%; display: flex; flex-direction: column; background: var(--c-bg); }
+.vs-bar { height: 58px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 18px 0 calc(16px + var(--lights-w)); border-bottom: 1px solid var(--c-divider); }
+.vs-bar b { font-weight: 500; font-size: var(--fs-15); white-space: nowrap; }
+.vs-prog { flex: 1; max-width: 520px; margin: 0 auto; }
+.vs-prog .bar { height: 6px; }
+.vs-main { flex: 1; overflow: auto; display: flex; justify-content: center; }
+.vs-col { width: 680px; max-width: calc(100% - 48px); padding: 44px 0 60px; }
+.q-col { display: flex; flex-direction: column; align-items: center; text-align: center; animation: vs-in var(--dur-slow) var(--ease); }
+@keyframes vs-in { from { opacity: 0; transform: translateY(6px); } }
+.q-type { display: flex; gap: 6px; margin-bottom: 26px; }
+.q-word { font-family: var(--font-display); font-weight: 500; font-size: 56px; line-height: 1.1; letter-spacing: -.01em; }
+.q-pron { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--c-text-2); font-family: var(--font-read); font-size: 17px; }
+.listen-btn { width: 112px; height: 112px; border-radius: 50%; border: 0; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; transition: transform var(--dur-fast); }
+.listen-btn:hover { transform: scale(1.04); }
+.listen-btn .ic { width: 40px; height: 40px; }
+.q-hint { margin-top: 14px; color: var(--c-text-2); display: flex; align-items: center; gap: 6px; }
+.q-reveal { margin-top: 8px; font-size: 26px; }
+.q-zh { font-size: 26px; line-height: 1.5; font-weight: 500; max-width: 560px; }
+.q-cloze { font-family: var(--font-read); font-size: 23px; line-height: 1.6; max-width: 620px; }
+.q-cloze-zh { margin-top: 10px; color: var(--c-text-2); }
+.blank-w { display: inline-block; min-width: 90px; border-bottom: 2px solid var(--c-text-3); margin: 0 4px; color: var(--c-text-3); }
+.blank-w.ok { color: var(--c-correct-text); border-color: var(--c-correct); } .blank-w.bad { color: var(--c-wrong-text); border-color: var(--c-wrong); }
+.opts4 { width: 100%; display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 38px; text-align: left; }
+.opts4.words { grid-template-columns: 1fr 1fr; }
+.opt4 { text-align: left; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 10px 18px; border-radius: 16px; border: 1.5px solid var(--c-border); background: var(--n-0); font-size: 17px; transition: all var(--dur-fast); cursor: default; }
+.opts4.words .opt4 { font-family: var(--font-read); font-size: 20px; }
+.opt4:hover:not(:disabled) { border-color: var(--n-300); transform: translateY(-1px); }
+.opt4 .k { width: 26px; height: 26px; border-radius: 8px; background: var(--c-surface-3); display: grid; place-items: center; font-family: var(--font-ui); font-size: 13px; color: var(--c-text-2); flex: none; }
+.opt4 .t { flex: 1; }
+.opt4 .mk { flex: none; }
+.opt4.ok { border-color: var(--c-correct); background: var(--c-correct-soft); color: var(--c-correct-text); }
+.opt4.ok .k { background: var(--c-correct); color: #fff; }
+.opt4.bad { border-color: var(--c-wrong); background: var(--c-wrong-soft); color: var(--c-wrong-text); animation: shake .32s; }
+.opt4.bad .k { background: var(--c-wrong); color: #fff; }
+.opt4.dim { opacity: .5; }
+.opt4:disabled { cursor: default; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.q-next { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ans-w { font-size: 22px; color: var(--c-text); }
+.kb-hint { margin-top: 26px; font-size: var(--fs-12); }
+.spell { width: 100%; max-width: 520px; margin-top: 28px; }
+.spell.shake { animation: shake .32s; }
+.spell-slots { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.spell-slots span { width: 30px; height: 40px; border-bottom: 2px solid var(--n-300); font-family: var(--font-read); font-size: 26px; display: grid; place-items: center; }
+.spell-slots span.filled { border-color: var(--c-text-2); }
+.spell-slots span.hint { color: var(--c-primary); border-color: var(--c-primary); }
+.spell-slots span.sp { border: 0; width: 14px; }
+.spell-input { width: 100%; height: 48px; border-radius: 14px; border: 1.5px solid var(--c-border-strong); background: var(--n-0); font-family: var(--font-read); font-size: 22px; text-align: center; outline: none; user-select: text; cursor: text; }
+.spell-input:focus { border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-focus); }
+.spell-act { margin-top: 12px; font-size: var(--fs-12); }
+.card-col { padding-top: 28px; }
+.vs-card { padding: 26px 30px; }
+.rate-bar { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: center; padding: 18px 0 6px; background: linear-gradient(transparent, var(--c-bg) 30%); }
+.rate { min-width: 120px; height: 60px; border-radius: 16px; border: 1.5px solid var(--c-border); background: var(--n-0); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: all var(--dur-fast); }
+.rate b { font-size: 16px; font-weight: 600; }
+.rate span { font-size: 11px; color: var(--c-text-3); }
+.rate:hover { transform: translateY(-1px); }
+.rate.r3:hover { border-color: var(--c-correct); background: var(--c-correct-soft); }
+.rate.r2:hover { border-color: var(--c-warn); background: var(--c-warn-soft); }
+.rate.r1:hover { border-color: var(--c-wrong); background: var(--c-wrong-soft); }
+.rate.kill { min-width: 90px; border-color: transparent; background: var(--c-primary); color: #fff; }
+.rate.kill span { color: rgba(255,255,255,.75); }
+.end-col { text-align: center; }
+.end-head { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 26px; }
+.end-ic { width: 64px; height: 64px; border-radius: 50%; background: var(--c-correct-soft); color: var(--c-correct); display: grid; place-items: center; }
+.end-head h2 { font-size: 30px; font-weight: 500; }
+.checkin { color: var(--c-primary); font-weight: 600; }
+.end-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; text-align: left; }
+.end-w { padding: 10px 14px; border-radius: 12px; background: var(--c-surface); border: 1px solid var(--c-border); display: flex; flex-direction: column; }
+.end-w b { font-size: 18px; font-weight: 500; }
+.end-w span { font-size: var(--fs-12); color: var(--c-correct-text); }
+.end-w.e span { color: var(--c-wrong-text); } .end-w.k span { color: var(--c-primary); }
+.end-act { justify-content: center; margin-top: 28px; }
+</style>

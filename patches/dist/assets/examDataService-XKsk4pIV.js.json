@@ -1,0 +1,47 @@
+{
+  "file": "dist/assets/examDataService-XKsk4pIV.js",
+  "origSha256": "7bea4ba46002fd2798d0659b7f9b47c26b1daec78f0881ddd363d0db51fe85c8",
+  "patchedSha256": "4120f5b8a75133e0cf7121eb779e8379233d8972ba676163e20a968b856299bf",
+  "edits": [
+    {
+      "start": 7774,
+      "end": 7774,
+      "replace": "&&!t.answerResult.ungraded,ungraded:t.reviewMode&&!!t.answerResult?.ungraded/*localapp:未判分*/"
+    },
+    {
+      "start": 9069,
+      "end": 9069,
+      "replace": "&&!t.answerResult?.ungraded/*localapp:未判分*/"
+    },
+    {
+      "start": 12253,
+      "end": 12253,
+      "replace": "&&!v.ungraded,ungraded:e.reviewMode&&!!v?.ungraded/*localapp:未判分*/"
+    },
+    {
+      "start": 22152,
+      "end": 22152,
+      "replace": ",\"ungraded\""
+    },
+    {
+      "start": 22384,
+      "end": 22384,
+      "replace": "L&&L.ungraded)"
+    },
+    {
+      "start": 22401,
+      "end": 22401,
+      "replace": "ungraded\")/*localapp:未判分*/;else if(b.classList.add(\""
+    },
+    {
+      "start": 42445,
+      "end": 42445,
+      "replace": "ungraded\",\""
+    },
+    {
+      "start": 42579,
+      "end": 42579,
+      "replace": ";else if(D&&D.ungraded)d.classList.add(\"ungraded\")/*localapp:未判分*/"
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, reactive } from "vue";
+import { useRoute } from "vue-router";
+import Icon from "@/components/ui/Icon.vue";
+import EmptyState from "@/components/ui/EmptyState.vue";
+import { api } from "@/lib/api";
+import { bytes, shortDate } from "@/lib/format";
+import { lib, loadLibrary, loadPacks } from "@/lib/library";
+import { confirmDialog, toast } from "@/lib/overlay";
+import { loadVocab, vs } from "@/lib/vocab/store";
+
+const bridge = window.trainer?.bank;
+const route = useRoute();
+const s = reactive({
+  loading: true, ok: false, offline: false, error: "", packs: [] as BankPack[], jobs: {} as Record<string, BankJob>, cat: String(route.query.cat || "全部"), source: "", hasCode: false
+});
+async function refresh() {
+  s.loading = true;
+  await loadPacks().catch(() => null);
+  if (!bridge) { s.loading = false; s.ok = false; s.error = "当前环境不能连接题库服务（需要在应用里打开）"; return; }
+  const cfg = await bridge.getConfig(); s.source = cfg.sourceUrl; s.hasCode = !!cfg.accessCode;
+  const r = await bridge.catalog();
+  s.ok = r.ok; s.offline = !!r.offline; s.error = r.error || ""; s.packs = r.packs || [];
+  for (const j of r.jobs || []) s.jobs[j.id] = j;
+  s.loading = false;
+}
+let off: (() => void) | undefined;
+onMounted(() => {
+  refresh();
+  off = bridge?.onProgress(async (j) => {
+    if (j.state === "cancelled") { delete s.jobs[j.id]; return; }
+    s.jobs[j.id] = j;
+    if (j.state === "done") {
+      toast(`「${j.name}」已安装，可以开始练习了`, "ok");
+      delete s.jobs[j.id];
+      await loadPacks(); loadLibrary(true); if (vs.loaded) loadVocab(true);
+    } else if (j.state === "error") toast(`「${j.name}」下载失败：${j.error}`, "error");
+  });
+});
+onBeforeUnmount(() => off?.());
+
+const installed = (id: string) => lib.packs.find((p) => p.packId === id);
+type Row = { pack: BankPack; state: "locked" | "none" | "job" | "installed" | "update"; job?: BankJob };
+const rows = computed<Row[]>(() => s.packs.filter((p) => s.cat === "全部" || p.category === s.cat).map((p) => {
+  const job = s.jobs[p.id];
+  const inst = installed(p.id);
+  if (job && job.state !== "done") return { pack: p, state: "job", job };
+  if (p.locked) return { pack: p, state: "locked" };
+  if (inst) return { pack: p, state: String(inst.version) === String(p.version) ? "installed" : "update" };
+  return { pack: p, state: "none" };
+}));
+const cats = computed(() => ["全部", ...new Set(s.packs.map((p) => p.category || "其他"))]);
+const localOnly = computed(() => lib.packs.filter((p) => !s.packs.some((x) => x.id === p.packId)));
+const updates = computed(() => rows.value.filter((r) => r.state === "update").length);
+
+async function download(p: BankPack) {
+  const r = await bridge!.download(JSON.parse(JSON.stringify(p)));
+  if (!r.ok) toast(r.error || "无法开始下载", "error");
+  else if (r.job) s.jobs[p.id] = r.job;
+}
+async function toggle(packId: string, enabled: boolean) {
+  try { await api.put(`/local/packs/${encodeURIComponent(packId)}`, { enabled }); await loadPacks(); loadLibrary(true); toast(enabled ? "已启用" : "已停用，题目暂时不会出现在题库里", "ok"); }
+  catch (e: any) { toast(e.message, "error"); }
+}
+async function remove(packId: string, name: string) {
+  if (!(await confirmDialog({ title: `删除「${name}」？`, body: "题包文件会从本机删除，做题记录和笔记保留。之后可以在下载中心重新下载。", ok: "删除", danger: true }))) return;
+  try { await api.del(`/local/packs/${encodeURIComponent(packId)}`); await loadPacks(); loadLibrary(true); toast("已删除", "ok"); }
+  catch (e: any) { toast(e.message, "error"); }
+}
+const pctOf = (j: BankJob) => (j.total ? Math.min(100, (j.received / j.total) * 100) : 0);
+const stateText: Record<string, string> = { queued: "准备中…", verifying: "正在校验 SHA-256…", installing: "正在安装…", paused: "已暂停", error: "出错了" };
+const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen" : c === "口语" ? "mic" : c === "词表" ? "words" : "book");
+</script>
+
+<template>
+  <div class="dl">
+    <div class="toolbar drag"><h1 class="serif">下载中心</h1><span class="grow" />
+      <button class="btn sm" :disabled="s.loading" @click="refresh"><Icon name="refresh" size="sm" />刷新</button>
+    </div>
+    <div class="dl-scroll">
+      <div class="dl-inner">
+        <div class="dl-hero">
+          <div class="grow">
+            <h2 class="serif">题库下载</h2>
+            <p class="muted-2">软件和题库分开。按需下载题包，下载完成后自动校验、安装，之后断网也能练。</p>
+          </div>
+          <div class="src-chip" :class="{ ok: s.ok, bad: !s.ok && !s.loading }">
+            <Icon :name="s.ok ? 'cloud' : 'offline'" size="sm" />
+            <span v-if="s.loading">正在连接…</span>
+            <span v-else-if="s.ok">已连接题库服务<template v-if="s.hasCode"> · 已填访问码</template></span>
+            <span v-else>{{ s.error || "无法连接" }}</span>
+            <RouterLink to="/settings?section=source" class="src-set">设置</RouterLink>
+          </div>
+        </div>
+
+        <div v-if="s.packs.length" class="row gap-3 dl-filter">
+          <div class="seg"><button v-for="c in cats" :key="c" :class="{ on: s.cat === c }" @click="s.cat = c">{{ c }}</button></div>
+          <span v-if="updates" class="tag primary">{{ updates }} 个题包有更新</span>
+        </div>
+
+        <div v-if="s.loading && !s.packs.length" class="card dl-list">
+          <div v-for="i in 3" :key="i" class="dl-row"><div class="pack-ic skel" /><div><div class="skel" style="height: 14px; width: 40%" /><div class="skel" style="height: 11px; width: 70%; margin-top: 8px" /></div><span /></div>
+        </div>
+        <EmptyState v-else-if="!s.ok" icon="offline" title="暂时连不上题库服务"
+          :body="`${s.offline ? '可能没有联网，或服务地址不对。' : s.error + '。'}已安装的题包不受影响，照常可以练习。`">
+          <button class="btn" @click="refresh"><Icon name="refresh" size="sm" />重试</button>
+          <RouterLink to="/settings?section=source" class="btn primary">检查题库源设置</RouterLink>
+        </EmptyState>
+        <div v-else class="card dl-list">
+          <div v-for="r in rows" :key="r.pack.id" class="dl-row">
+            <div class="pack-ic"><Icon :name="catIcon(r.pack.category)" /></div>
+            <div class="dl-meta">
+              <div class="row gap-2"><b>{{ r.pack.name }}</b><span class="tag">v{{ r.pack.version }}</span><span v-if="r.pack.access === 'code'" class="tag warn"><Icon name="key" size="xs" />访问码</span></div>
+              <p v-if="r.pack.description" class="desc">{{ r.pack.description }}</p>
+              <p class="meta num">{{ r.pack.category || "题包" }}<template v-if="r.pack.unitCount"> · {{ r.pack.unitCount }} 篇</template> · {{ bytes(r.pack.sizeBytes) }}<template v-if="r.pack.updatedAt"> · 更新于 {{ shortDate(r.pack.updatedAt) }}</template></p>
+              <div v-if="r.state === 'job' && r.job" class="job">
+                <div class="bar" :class="{ ok: r.job.state === 'verifying' || r.job.state === 'installing' }"><i :style="{ width: pctOf(r.job) + '%' }" /></div>
+                <div class="row job-line num">
+                  <span v-if="r.job.state === 'downloading'">{{ bytes(r.job.received) }} / {{ bytes(r.job.total) }} · {{ pctOf(r.job).toFixed(0) }}%<template v-if="r.job.speed"> · {{ bytes(r.job.speed) }}/s</template></span>
+                  <span v-else :class="{ err: r.job.state === 'error' }">{{ r.job.state === "error" ? r.job.error : stateText[r.job.state] }}<template v-if="r.job.state === 'paused'"> · 已下载 {{ bytes(r.job.received) }}</template></span>
+                </div>
+              </div>
+            </div>
+            <div class="dl-act">
+              <template v-if="r.state === 'none'"><button class="btn primary sm" @click="download(r.pack)"><Icon name="download" size="sm" />下载</button></template>
+              <template v-else-if="r.state === 'locked'"><RouterLink to="/settings?section=source" class="btn sm"><Icon name="lock" size="sm" />需要访问码</RouterLink></template>
+              <template v-else-if="r.state === 'update'"><button class="btn primary sm" @click="download(r.pack)"><Icon name="download" size="sm" />更新到 v{{ r.pack.version }}</button></template>
+              <template v-else-if="r.state === 'job' && r.job">
+                <button v-if="r.job.state === 'downloading'" class="btn sm" @click="bridge!.pause(r.pack.id)"><Icon name="pause" size="xs" />暂停</button>
+                <button v-else-if="r.job.state === 'paused' || r.job.state === 'error'" class="btn primary sm" @click="download(r.pack)"><Icon name="play" size="xs" />{{ r.job.state === "error" ? "重试" : "继续" }}</button>
+                <button v-if="['downloading', 'paused', 'error'].includes(r.job.state)" class="btn ghost sm icon" title="取消并删除临时文件" @click="bridge!.cancel(r.pack.id)"><Icon name="x" size="sm" /></button>
+              </template>
+              <template v-else-if="r.state === 'installed'">
+                <span class="installed"><Icon name="check" size="sm" />已安装</span>
+                <button class="switch" :class="{ on: installed(r.pack.id)?.enabled }" :title="installed(r.pack.id)?.enabled ? '停用' : '启用'" @click="toggle(r.pack.id, !installed(r.pack.id)?.enabled)" />
+                <button class="btn ghost sm icon" title="删除" @click="remove(r.pack.id, r.pack.name)"><Icon name="trash" size="sm" /></button>
+              </template>
+            </div>
+          </div>
+          <p v-if="!rows.length" class="no-rows">这个分类下还没有题包。</p>
+        </div>
+
+        <template v-if="localOnly.length">
+          <h3 class="dl-sub">本机导入的题包</h3>
+          <div class="card dl-list">
+            <div v-for="p in localOnly" :key="p.packId" class="dl-row">
+              <div class="pack-ic"><Icon name="box" /></div>
+              <div class="dl-meta"><div class="row gap-2"><b>{{ p.name }}</b><span class="tag">v{{ p.version }}</span></div><p class="meta num">{{ p.counts?.units ?? 0 }} 篇 · {{ bytes(p.mediaBytes) }} · {{ p.importedFrom || "本机文件" }}</p></div>
+              <div class="dl-act"><button class="switch" :class="{ on: p.enabled }" @click="toggle(p.packId, !p.enabled)" /><button class="btn ghost sm icon" title="删除" @click="remove(p.packId, p.name)"><Icon name="trash" size="sm" /></button></div>
+            </div>
+          </div>
+        </template>
+        <p class="dl-foot muted">每个题包下载后都会逐个文件核对 SHA-256，校验不通过不会安装，也不会影响已有内容。手动“从文件导入”在 设置 → 题包 → 高级。</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+.dl { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dl .toolbar { padding-left: 28px; }
+.dl .toolbar h1 { margin-left: 0; }
+.dl-scroll { flex: 1; overflow: auto; }
+.dl-inner { max-width: 960px; margin: 0 auto; padding: 30px 36px 60px; }
+.dl-hero { display: flex; align-items: flex-end; gap: 20px; margin-bottom: 22px; }
+.dl-hero h2 { font-size: 30px; font-weight: 500; margin-bottom: 6px; }
+.src-chip { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 12px; background: var(--c-surface-3); font-size: var(--fs-12); color: var(--c-text-2); white-space: nowrap; }
+.src-chip.ok { background: var(--c-correct-soft); color: var(--c-correct-text); }
+.src-chip.bad { background: var(--c-warn-soft); color: var(--c-warn); }
+.src-set { padding: 3px 8px; border-radius: 8px; color: inherit; font-weight: 600; }
+.src-set:hover { background: var(--c-hover); }
+.dl-filter { margin-bottom: 14px; }
+.dl-list { overflow: hidden; }
+.dl-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 16px 18px; }
+.dl-row + .dl-row { border-top: 1px solid var(--c-divider); }
+.dl-meta b { font-size: var(--fs-14); font-weight: 600; }
+.dl-meta .desc { font-size: var(--fs-13); color: var(--c-text-2); margin-top: 2px; }
+.dl-meta .meta { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 2px; }
+.job { margin-top: 10px; max-width: 460px; }
+.job-line { font-size: var(--fs-12); color: var(--c-text-2); margin-top: 6px; }
+.job-line .err { color: var(--c-wrong-text); }
+.dl-act { display: flex; align-items: center; gap: 8px; }
+.installed { display: inline-flex; align-items: center; gap: 4px; color: var(--c-correct-text); font-size: var(--fs-12); font-weight: 500; margin-right: 6px; }
+.dl-sub { font-family: var(--font-display); font-weight: 500; font-size: 18px; margin: 30px 0 12px; }
+.dl-foot { font-size: var(--fs-12); margin-top: 22px; line-height: 1.7; }
+</style>

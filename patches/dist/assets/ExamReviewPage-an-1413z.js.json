@@ -1,0 +1,127 @@
+{
+  "file": "dist/assets/ExamReviewPage-an-1413z.js",
+  "origSha256": "d6e916dc6ecf96c17d728552eb21fd95f73b6182c11de57bd45d29ffadbfb905",
+  "patchedSha256": "2df616e1518168e36b74ff03e7a6d05015f95431307c0cbd18d0c73584d90f6e",
+  "edits": [
+    {
+      "start": 5251,
+      "end": 5251,
+      "replace": "ungraded&&!M."
+    },
+    {
+      "start": 5260,
+      "end": 5260,
+      "replace": "/*localapp:未判分*/"
+    },
+    {
+      "start": 5803,
+      "end": 5803,
+      "replace": "s(I,p?.value)?.ungraded?"
+    },
+    {
+      "start": 5804,
+      "end": 5804,
+      "replace": "ungraded"
+    },
+    {
+      "start": 5805,
+      "end": 5805,
+      "replace": ":\"\"/*localapp:未判分*/"
+    },
+    {
+      "start": 6970,
+      "end": 6970,
+      "replace": ",ungraded:!!s(M,T?.value)?.ungraded/*localapp:未判分*/"
+    },
+    {
+      "start": 43566,
+      "end": 43566,
+      "replace": "("
+    },
+    {
+      "start": 43592,
+      "end": 43592,
+      "replace": "||e.answerResult.ungraded)/*localapp:未判分*/"
+    },
+    {
+      "start": 43747,
+      "end": 43747,
+      "replace": "||\"未判分（暂无标准答案）\"/*localapp:未判分*/"
+    },
+    {
+      "start": 84994,
+      "end": 84994,
+      "replace": "/* localapp: 本地后端也开启解析页查词 */if(n?.apiMode===\"local\")"
+    },
+    {
+      "start": 85000,
+      "end": 85000,
+      "replace": "!0;return"
+    },
+    {
+      "start": 131971,
+      "end": 131971,
+      "replace": "/*localapp:未判分*/ungraded:(s.state??s.correct??s."
+    },
+    {
+      "start": 131980,
+      "end": 131980,
+      "replace": ")==null||(s.state??s.correct??s.isCorrect)===\"\",isCorrect"
+    },
+    {
+      "start": 132445,
+      "end": 132445,
+      "replace": "/*localapp:未判分*/ungraded:(m.state??m.correct??m."
+    },
+    {
+      "start": 132454,
+      "end": 132454,
+      "replace": ")==null||(m.state??m.correct??m.isCorrect)===\"\",isCorrect"
+    },
+    {
+      "start": 132904,
+      "end": 132904,
+      "replace": ",localappU=0"
+    },
+    {
+      "start": 133003,
+      "end": 133003,
+      "replace": "ungraded?localappU+=1:s?."
+    },
+    {
+      "start": 133047,
+      "end": 133047,
+      "replace": ",ungraded:localappU"
+    },
+    {
+      "start": 133048,
+      "end": 133048,
+      "replace": "/*localapp:未判分*/"
+    },
+    {
+      "start": 174810,
+      "end": 174810,
+      "replace": "ungraded||(k?."
+    },
+    {
+      "start": 174829,
+      "end": 174829,
+      "replace": ")"
+    },
+    {
+      "start": 174855,
+      "end": 174855,
+      "replace": "/*localapp:未判分*/"
+    },
+    {
+      "start": 207593,
+      "end": 207593,
+      "replace": "${ss(z.value).ungraded?"
+    },
+    {
+      "start": 207594,
+      "end": 207594,
+      "replace": "（${ss(z.value).ungraded} 题未判分）`:\"\"}`/*localapp:未判分*/"
+    }
+  ]
+}

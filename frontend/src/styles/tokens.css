@@ -1,0 +1,90 @@
+/* 雅思训练 · 设计变量（来自 design/tokens.css 的 A2 定稿：象牙纸面 + 陶土橙）
+   <html data-theme="light|dark" data-read-font="serif|sans" data-text-scale="regular|large|xl" data-platform="darwin|…"> */
+
+@font-face { font-family: "Trainer Punct"; src: local("SF Pro Text"), local("Helvetica Neue"), local("Ubuntu Sans"), local("Ubuntu"), local("DejaVu Sans"); unicode-range: U+00B7, U+2010-2013, U+2018-201F, U+2022, U+2026; }
+@font-face { font-family: "Trainer Punct Serif"; src: local("Charter"), local("Georgia"), local("DejaVu Serif"); unicode-range: U+00B7, U+2010-2013, U+2018-201F, U+2022, U+2026; }
+
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Trainer Punct", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Tiempos Text", "Charter", "Bitstream Charter", "Georgia", "Trainer Punct Serif", "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  --font-display: "Tiempos Headline", "Tiempos Text", "Charter", "Bitstream Charter", "Georgia", "Trainer Punct Serif", "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  --font-read: var(--font-serif);
+  --font-mono: "SF Mono", ui-monospace, Menlo, "Noto Sans Mono", monospace;
+
+  --fs-11: 11px; --fs-12: 12.5px; --fs-13: 14px; --fs-14: 15px; --fs-15: 16px; --fs-17: 18px; --fs-20: 21px; --fs-24: 28px; --fs-32: 32px;
+  --lh-tight: 1.3; --lh-ui: 1.55; --lh-read: 1.8;
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  --text-scale: 1;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+  --r-xs: 6px; --r-sm: 8px; --r-md: 10px; --r-lg: 14px; --r-xl: 18px; --r-full: 999px;
+
+  --sh-1: none;
+  --sh-2: 0 1px 3px rgba(60, 45, 30, .05);
+  --sh-3: 0 4px 20px rgba(60, 45, 30, .10), 0 0 0 .5px rgba(60, 45, 30, .08);
+  --sh-pop: 0 10px 36px rgba(60, 45, 30, .14), 0 0 0 .5px rgba(60, 45, 30, .10);
+
+  --dur-fast: 120ms; --dur: 200ms; --dur-slow: 320ms;
+  --ease: cubic-bezier(.2, 0, 0, 1); --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+
+  --titlebar-h: 56px;
+  --lights-w: 0px; /* Mac 红绿灯留位，由 data-platform 打开 */
+}
+:root[data-platform="darwin"] { --lights-w: 84px; }
+:root[data-text-scale="large"] { --text-scale: 1.12; }
+:root[data-text-scale="xl"] { --text-scale: 1.25; }
+:root[data-read-font="sans"] { --font-read: var(--font-ui); }
+
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --c-primary: #C96442; --c-primary-hover: #B5583A; --c-primary-press: #A04E33;
+  --c-primary-soft: #F5E6DE; --c-primary-soft-2: #ECCFC1; --c-on-primary: #FFFFFF;
+  --c-focus: rgba(201, 100, 66, .22);
+
+  --n-0: #FDFCF9; --n-25: #FAF9F5; --n-50: #F5F4ED; --n-100: #F0EEE6; --n-150: #E8E5DB;
+  --n-200: #DEDAD0; --n-300: #C9C5BA; --n-400: #A8A49A; --n-500: #87847B; --n-600: #66635C;
+  --n-700: #4A4843; --n-800: #33322F; --n-900: #1F1E1D;
+
+  --c-bg: #F5F4ED; --c-sidebar: #F0EEE6; --c-surface: #FAF9F5; --c-surface-2: #F5F4ED; --c-surface-3: #EAE7DD;
+  --c-hover: rgba(31, 30, 29, .045); --c-selected: rgba(31, 30, 29, .07);
+  --c-border: #E6E2D8; --c-border-strong: #D9D4C8; --c-divider: #ECE9E0;
+  --c-text: #1F1E1D; --c-text-2: #5E5D59; --c-text-3: #8C8981; --c-text-4: #B9B5AB;
+
+  --c-correct: #6A8D5B; --c-correct-soft: #E8EDDF; --c-correct-text: #4E7043;
+  --c-wrong: #B9574A; --c-wrong-soft: #F4E1DB; --c-wrong-text: #9C4337;
+  --c-ungraded: #9C988E; --c-ungraded-soft: #ECE9E1;
+  --c-warn: #B5862E; --c-warn-soft: #F3EAD4;
+  --c-hl: #F2E0A0; --c-hl-answer: #F4E4D8;
+  --c-note: #5D7C96; --c-note-soft: #E3E9EE;
+
+  --c-exam-bar: #FAF9F5; --c-exam-bar-text: #1F1E1D; --c-exam-bar-border: #E6E2D8;
+  --c-exam-paper: #FDFCF9; --c-exam-split: #E6E2D8;
+  --c-scrim: rgba(40, 32, 24, .28);
+  --c-selection: #ECCFC1;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-primary: #D97757; --c-primary-hover: #E08A6D; --c-primary-press: #C96442;
+  --c-primary-soft: rgba(217, 119, 87, .15); --c-primary-soft-2: rgba(217, 119, 87, .28); --c-on-primary: #FFFFFF;
+  --c-focus: rgba(217, 119, 87, .32);
+  --n-0: #30302E; --n-25: #2B2A28; --n-50: #262624; --n-100: #2F2E2B; --n-150: #383733;
+  --n-200: #42413C; --n-300: #55534D; --n-400: #75726A; --n-500: #95918A; --n-600: #B3AFA6;
+  --n-700: #CFCBC2; --n-800: #E3E0D8; --n-900: #F2F0EA;
+  --c-bg: #262624; --c-sidebar: #1F1E1D; --c-surface: #2B2A28; --c-surface-2: #262624; --c-surface-3: #3A3936;
+  --c-hover: rgba(255, 250, 240, .05); --c-selected: rgba(255, 250, 240, .08);
+  --c-border: #3A3935; --c-border-strong: #4A4843; --c-divider: #33322F;
+  --c-text: #ECEAE3; --c-text-2: #B8B4AB; --c-text-3: #8D8A82; --c-text-4: #625F59;
+  --c-correct: #8DB07D; --c-correct-soft: rgba(141, 176, 125, .14); --c-correct-text: #A3C394;
+  --c-wrong: #DB7F72; --c-wrong-soft: rgba(219, 127, 114, .14); --c-wrong-text: #E59A8F;
+  --c-ungraded: #95918A; --c-ungraded-soft: rgba(255, 250, 240, .06);
+  --c-warn: #D8AA55; --c-warn-soft: rgba(216, 170, 85, .14);
+  --c-hl: rgba(232, 200, 100, .28); --c-hl-answer: rgba(217, 119, 87, .16);
+  --c-note: #8FADC6; --c-note-soft: rgba(143, 173, 198, .15);
+  --c-exam-bar: #1F1E1D; --c-exam-bar-text: #ECEAE3; --c-exam-bar-border: #33322F;
+  --c-exam-paper: #262624; --c-exam-split: #33322F;
+  --c-scrim: rgba(0, 0, 0, .45);
+  --c-selection: rgba(217, 119, 87, .35);
+  --sh-2: 0 0 0 .5px rgba(255,255,255,.05);
+  --sh-3: 0 6px 24px rgba(0,0,0,.4), 0 0 0 .5px rgba(255,255,255,.07);
+  --sh-pop: 0 12px 40px rgba(0,0,0,.5), 0 0 0 .5px rgba(255,255,255,.08);
+}

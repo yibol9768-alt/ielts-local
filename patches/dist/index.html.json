@@ -1,0 +1,22 @@
+{
+  "file": "dist/index.html",
+  "origSha256": "82b32a790e52f8ee72ff8931bf1f32541eb4eea8cda8af94a0d25820b1c8c7ee",
+  "patchedSha256": "e036744f71f0439e8be8286bfbd0bbbce28c12af78d885b5d94859c89fca899d",
+  "edits": [
+    {
+      "start": 226,
+      "end": 227,
+      "replace": ""
+    },
+    {
+      "start": 228,
+      "end": 232,
+      "replace": "思·本地版"
+    },
+    {
+      "start": 390,
+      "end": 390,
+      "replace": ".css\">\n    <!-- localapp: 本地版附加样式（未判分灰色等） -->\n    <link rel=\"stylesheet\" href=\"./localapp"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "file": "dist/assets/TextPanel-1hy-oO4e.js",
+  "origSha256": "c5af3af96f81f99fcff9c581dd452841b5fd4b62ba9ad72af040610eb761eaf8",
+  "patchedSha256": "78ddd92ad4a75b8b81f65555d557ee503d39bb884435693c5255552b5dfe93e3",
+  "edits": [
+    {
+      "start": 16403,
+      "end": 16403,
+      "replace": "a.target.result.ungraded/*localapp:未判分*/&&"
+    },
+    {
+      "start": 16404,
+      "end": 16404,
+      "replace": "!"
+    },
+    {
+      "start": 18462,
+      "end": 18462,
+      "replace": "&&!o.target.result.ungraded"
+    },
+    {
+      "start": 18463,
+      "end": 18463,
+      "replace": ",\"heading-dropzone-row--ungraded\":o.reviewMode&&!!o.target.result?.ungraded/*localapp:未判分*/"
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "file": "dist-electron/main/index.js",
+  "origSha256": "8fdf8df6ab8df58a188725d43ef410f4c2480c6d5aff3706f6f2dc5e35dae164",
+  "patchedSha256": "30c5be36c9ab1a422e8708f84ee389b4a658b6ef5cf1146b9310e55ffccb138d",
+  "edits": [
+    {
+      "start": 415,
+      "end": 415,
+      "replace": "import { registerTrainerBridge as localappRegisterTrainer, NEW_UI as localappNewUI, newUiWindowOptions as localappNewUiWindow, newUiIndexHtml as localappNewUiHtml } from \"./trainerBridge.js\"; // localapp: 默认使用新前端，XXGG_UI=legacy 可切回。\nimport { startLocalBackend as localappStartBackend, LOCAL_ORIGIN as localappOrigin, importPackFromMenu as localappImportPack } from \"./localBackend.js\"; // localapp: 本地后端\nimport { registerAiRendererAccess } from \"./ai/routes.js\"; // localapp: 限制浏览器访问 AI 接口\nimport { migrateUserData } from \"./profile.js\"; // localapp: 迁移本地用户资料\n"
+    },
+    {
+      "start": 13072,
+      "end": 13072,
+      "replace": "throw new Error(\"localapp: 本地版不支持导入 .xxpack 资源包（已去掉 powershell 依赖）\"); // localapp: 不再调用 powershell.exe\n  "
+    },
+    {
+      "start": 44557,
+      "end": 44557,
+      "replace": "localappUpdaterEnabled = !1; // localapp: 关闭 electron-updater 自动更新与更新策略请求\nconst "
+    },
+    {
+      "start": 45059,
+      "end": 45071,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 45209,
+      "end": 45221,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 45331,
+      "end": 45343,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 45372,
+      "end": 45384,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 47208,
+      "end": 47220,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 47250,
+      "end": 47262,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 48204,
+      "end": 48216,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 51101,
+      "end": 51113,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 53595,
+      "end": 53607,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 54752,
+      "end": 54764,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 55773,
+      "end": 55785,
+      "replace": "localappUpdaterEnabled"
+    },
+    {
+      "start": 67140,
+      "end": 67140,
+      "replace": "// localapp: 权益证明上传（阿里云 OSS）整体关闭\n  const localappDisabled = async () => ({ ok: !1, code: \"LOCALAPP_DISABLED\", message: \"本地版不上传权益证明\" });\n  "
+    },
+    {
+      "start": 67153,
+      "end": 67153,
+      "replace": "localappDisabled), e.handle(uo, localappDisabled), e.handle(po, "
+    },
+    {
+      "start": 67160,
+      "end": 67160,
+      "replace": ") => ({ ok: !0, aborted: !1 }));\n  return;\n  e.handle(co, async ("
+    },
+    {
+      "start": 68210,
+      "end": 68254,
+      "replace": ""
+    },
+    {
+      "start": 68437,
+      "end": 68437,
+      "replace": ","
+    },
+    {
+      "start": 68438,
+      "end": 68438,
+      "replace": "safeStorage: localappSafeStorage, session: localappSession "
+    },
+    {
+      "start": 68544,
+      "end": 68544,
+      "replace": "localappNewUI ? localappNewUiHtml(ge) /* localapp: 默认加载 ui/ */ : "
+    },
+    {
+      "start": 68722,
+      "end": 68722,
+      "replace": "Po("
+    },
+    {
+      "start": 68723,
+      "end": 68733,
+      "replace": "../../package.json"
+    },
+    {
+      "start": 68734,
+      "end": 68734,
+      "replace": ").productName /* localapp: 应用名称 */"
+    },
+    {
+      "start": 68741,
+      "end": 68743,
+      "replace": "Po(\""
+    },
+    {
+      "start": 68744,
+      "end": 68744,
+      "replace": "./../package.json\")."
+    },
+    {
+      "start": 69392,
+      "end": 69396,
+      "replace": "ielts"
+    },
+    {
+      "start": 69397,
+      "end": 69405,
+      "replace": "trainer"
+    },
+    {
+      "start": 69407,
+      "end": 69407,
+      "replace": " /* localapp: 独立 userData */"
+    },
+    {
+      "start": 69593,
+      "end": 69593,
+      "replace": "const localappProfile = le.overrideApplied ? le.userData : migrateUserData("
+    },
+    {
+      "start": 69595,
+      "end": 69602,
+      "replace": "getPath"
+    },
+    {
+      "start": 69604,
+      "end": 69612,
+      "replace": "appData"
+    },
+    {
+      "start": 69613,
+      "end": 69613,
+      "replace": ")"
+    },
+    {
+      "start": 69615,
+      "end": 69615,
+      "replace": "No) ?? "
+    },
+    {
+      "start": 69626,
+      "end": 69626,
+      "replace": "; // localapp: 保留旧目录资料\nk.setPath(\"userData\", localappProfile"
+    },
+    {
+      "start": 72940,
+      "end": 72940,
+      "replace": "return localappApiConfig(); // localapp: 始终走本地后端，忽略 XXGG_API_MODE=online/test\n  "
+    },
+    {
+      "start": 73105,
+      "end": 73105,
+      "replace": "localappApiConfig() {\n  // localapp: 本地后端地址（127.0.0.1，避免 localhost 解析到 ::1）\n  return { apiMode: \"local\", practiceApiBaseUrl: `${localappOrigin}/api`, userAuthApiBaseUrl: `${localappOrigin}/api`, apiBaseUrl: `${localappOrigin}/api/listen` };\n}\nfunction "
+    },
+    {
+      "start": 73158,
+      "end": 73158,
+      "replace": "= e.apiMode, process.env.XXGG_PRACTICE_API_BASE_URL = e.practiceApiBaseUrl, process.env.XXGG_USER_AUTH_API_BASE_URL = e.userAuthApiBaseUrl, process.env.XXGG_API_BASE_URL = e.apiBaseUrl; // localapp: 强制覆盖\n  return;\n  process.env.XXGG_API_MODE "
+    },
+    {
+      "start": 74016,
+      "end": 74016,
+      "replace": "return; // localapp: 不注册 xxgg:// 深链（微信登录不用；避免抢原版的协议）\n  "
+    },
+    {
+      "start": 74702,
+      "end": 74702,
+      "replace": "localappNewUI ? 56 : "
+    },
+    {
+      "start": 74711,
+      "end": 74711,
+      "replace": "localappNewUI ? "
+    },
+    {
+      "start": 74720,
+      "end": 74720,
+      "replace": "1280, height: 820 } : { width: "
+    },
+    {
+      "start": 74744,
+      "end": 74744,
+      "replace": "localappNewUI ? "
+    },
+    {
+      "start": 74753,
+      "end": 74753,
+      "replace": "1024, height: 700 } : { width: "
+    },
+    {
+      "start": 74771,
+      "end": 74771,
+      "replace": " /* localapp: 新前端默认 1280×820、最小 1024×700 */"
+    },
+    {
+      "start": 77957,
+      "end": 77957,
+      "replace": "// localapp: 导入题包（.ieltspack）→ 校验安装 → 刷新窗口\n        "
+    },
+    {
+      "start": 77958,
+      "end": 77958,
+      "replace": " label: \"导入题包…\", accelerator: \"CmdOrCtrl+O\", click: () => localappImportPackDialog() },\n        { type: \"separator\" },\n        {"
+    },
+    {
+      "start": 79121,
+      "end": 79121,
+      "replace": "localappNewUI ? "
+    },
+    {
+      "start": 79122,
+      "end": 79122,
+      "replace": "] : [ // localapp: 新前端不带外链"
+    },
+    {
+      "start": 79286,
+      "end": 79286,
+      "replace": "// localapp: 菜单“文件 → 导入题包…”\nasync "
+    },
+    {
+      "start": 79295,
+      "end": 79295,
+      "replace": "localappImportPackDialog() {\n  const r = await Tt.showOpenDialog(D ?? void 0, { title: \"导入题包\", buttonLabel: \"导入\", properties: [\"openFile\"], filters: [{ name: \"雅思题包\", extensions: [\"ieltspack\"] }] });\n  if (r.canceled || !r.filePaths?.[0]) return;\n  try {\n    const p = await localappImportPack(r.filePaths[0]);\n    await Tt.showMessageBox(D ?? void 0, { type: \"info\", title: \"导入题包\", message: \"题包已导入\", detail: `${p.name}（${p.packId}，${p.counts?.units ?? 0} 套卷面）`, buttons: [\"确定\"] });\n    D && !D.isDestroyed() && D.webContents.reload();\n  } catch (e) {\n    await Tt.showMessageBox(D ?? void 0, { type: \"error\", title: \"导入题包\", message: \"题包导入失败，没有安装\", detail: String(e?.message || e), buttons: [\"确定\"] });\n  }\n}\nfunction "
+    },
+    {
+      "start": 79928,
+      "end": 79928,
+      "replace": "...localappNewUI ? localappNewUiWindow() : {}, // localapp: 新前端底色与红绿灯位置\n    "
+    },
+    {
+      "start": 80051,
+      "end": 80051,
+      "replace": "r.on(\"page-title-updated\", (event) => event.preventDefault()); // localapp: 保留原生窗口品牌标题\n  "
+    },
+    {
+      "start": 81180,
+      "end": 81192,
+      "replace": "Jt"
+    },
+    {
+      "start": 81193,
+      "end": 81193,
+      "replace": " // localapp: 关于面板显示产品名"
+    },
+    {
+      "start": 82914,
+      "end": 82914,
+      "replace": "async "
+    },
+    {
+      "start": 82974,
+      "end": 82974,
+      "replace": ", localappRegisterTrainer()"
+    },
+    {
+      "start": 82975,
+      "end": 82975,
+      "replace": " // localapp: 新前端主进程桥"
+    },
+    {
+      "start": 82978,
+      "end": 82978,
+      "replace": "k.setAboutPanelOptions({ applicationName: Jt, applicationVersion: Qt }); // localapp: 系统关于面板\n  registerAiRendererAccess(localappSession.defaultSession, localappOrigin, [un(It).href, Se]); // localapp: 只授权应用页面\n  try { // localapp: 启动本地后端，失败也继续开窗口\n    "
+    },
+    {
+      "start": 82984,
+      "end": 82984,
+      "replace": "r = await localappStartBackend({ app: k, safeStorage: localappSafeStorage });\n    U(\"localapp-backend\", { ok: r.ok, error: r.error ? String(r.error.message || r.error) : void 0 });\n  } catch (localappErr) {\n    U(\"localapp-backend\", { ok: !1, error: String(localappErr?.message || localappErr) });\n  }\n  const "
+    },
+    {
+      "start": 83244,
+      "end": 83245,
+      "replace": ""
+    },
+    {
+      "start": 83250,
+      "end": 83258,
+      "replace": "null);"
+    },
+    {
+      "start": 83259,
+      "end": 83262,
+      "replace": "//"
+    },
+    {
+      "start": 83263,
+      "end": 83277,
+      "replace": "localapp:"
+    },
+    {
+      "start": 83278,
+      "end": 83280,
+      "replace": "不做维护检查（原来会请求"
+    },
+    {
+      "start": 83281,
+      "end": 83282,
+      "replace": "xxgg-maintenance"
+    },
+    {
+      "start": 83283,
+      "end": 83300,
+      "replace": "jingying"
+    },
+    {
+      "start": 83301,
+      "end": 83332,
+      "replace": "vip）"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "ielts-local",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build a fully offline (local-content) variant of the IELTS practice app from your own copy of the original installer. Contains only our own patches and code.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4"
+  }
+}

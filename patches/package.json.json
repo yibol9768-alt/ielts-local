@@ -1,0 +1,52 @@
+{
+  "file": "package.json",
+  "origSha256": "e20cf85b8ee350d0ce627f87b3c431fd1f54db3e59143da8c1ab05e845395cc7",
+  "patchedSha256": "7f6c75987da1da898f5b9a8cc52315b0d03c2f27d8644a4e251a91c481c40c30",
+  "edits": [
+    {
+      "start": 13,
+      "end": 18,
+      "replace": ""
+    },
+    {
+      "start": 23,
+      "end": 23,
+      "replace": "-trainer"
+    },
+    {
+      "start": 42,
+      "end": 43,
+      "replace": "1"
+    },
+    {
+      "start": 44,
+      "end": 51,
+      "replace": "0"
+    },
+    {
+      "start": 152,
+      "end": 157,
+      "replace": ""
+    },
+    {
+      "start": 158,
+      "end": 162,
+      "replace": "思训练 / IELTS Trainer"
+    },
+    {
+      "start": 183,
+      "end": 188,
+      "replace": ""
+    },
+    {
+      "start": 189,
+      "end": 193,
+      "replace": "思训练 / IELTS Trainer（断网可练习）"
+    },
+    {
+      "start": 494,
+      "end": 494,
+      "replace": "\n"
+    }
+  ]
+}

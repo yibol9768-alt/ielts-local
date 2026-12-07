@@ -1,0 +1,42 @@
+{
+  "file": "dist/assets/IntensiveListeningPage-COd_Sl6d.js",
+  "origSha256": "b26490f0c77fb012017a3dcdb416de50e85371f4513f1ae5bce384c9bc252089",
+  "patchedSha256": "dfd9e2099b296fa00a76102925366d3dd8e022bba895813fd120b66fe5c8f51f",
+  "edits": [
+    {
+      "start": 4247,
+      "end": 4252,
+      "replace": "http"
+    },
+    {
+      "start": 4255,
+      "end": 4260,
+      "replace": "127"
+    },
+    {
+      "start": 4261,
+      "end": 4264,
+      "replace": "0.0.1:28080"
+    },
+    {
+      "start": 4265,
+      "end": 4268,
+      "replace": "media"
+    },
+    {
+      "start": 4269,
+      "end": 4275,
+      "replace": "_mock"
+    },
+    {
+      "start": 4276,
+      "end": 4282,
+      "replace": ""
+    },
+    {
+      "start": 4303,
+      "end": 4303,
+      "replace": "/* localapp: 原为 xx-gg.com 的示例音频 */"
+    }
+  ]
+}

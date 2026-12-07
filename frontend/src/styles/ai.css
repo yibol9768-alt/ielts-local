@@ -1,0 +1,48 @@
+/* AI 改卷 / 口语评分 / 写作复盘共用 */
+.wreview .w-left { flex: 1 1 55%; }
+.wreview .w-right { flex: 1 1 45%; min-width: 420px; }
+.w-q { font-family: var(--font-read); font-size: 16px; line-height: 1.7; color: var(--c-text-2); margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--c-divider); }
+.w-q p { margin: 0 0 8px; }
+.wreview .label { margin-bottom: 8px; }
+.essay-view { font-family: var(--font-read); font-size: calc(17px * var(--text-scale)); line-height: 1.85; white-space: pre-wrap; }
+.essay-view mark.ann { background: transparent; color: inherit; border-bottom: 2px solid var(--c-warn); cursor: pointer; border-radius: 2px; }
+.essay-view mark.ann.grammar, .essay-view mark.ann.spelling { border-color: var(--c-wrong); }
+.essay-view mark.ann.vocabulary, .essay-view mark.ann.lexical { border-color: var(--c-note); }
+.essay-view mark.ann.on { background: var(--c-hl); }
+.g-empty { padding: 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.g-empty .ai-empty-ic { width: 48px; height: 48px; border-radius: 16px; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; }
+.g-empty h3 { font-size: 22px; font-weight: 500; }
+.g-empty p { color: var(--c-text-2); line-height: 1.7; }
+.err-t { color: var(--c-wrong-text); }
+.disc { font-size: var(--fs-11); color: var(--c-text-3); text-align: center; padding: 4px; }
+.g-band { display: flex; gap: 22px; padding: 18px 20px; align-items: center; }
+.band-big { display: flex; flex-direction: column; align-items: center; min-width: 90px; }
+.band-big b { font-size: 52px; font-weight: 500; line-height: 1; color: var(--c-primary); }
+.band-big span { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 4px; }
+.crits { flex: 1; }
+.crit { display: grid; grid-template-columns: 1fr 110px 32px; gap: 10px; align-items: center; font-size: var(--fs-13); padding: 4px 0; }
+.crit b { text-align: right; }
+.crit .bar { height: 6px; }
+.g-sec { padding: 14px 16px; }
+.ann-row { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 8px; border-radius: 10px; font-size: var(--fs-13); line-height: 1.6; }
+.ann-row:hover, .ann-row.on { background: var(--c-hover); }
+.ann-row .tag { flex: none; margin-top: 2px; }
+.ann-row .tag.grammar, .ann-row .tag.spelling { background: var(--c-wrong-soft); color: var(--c-wrong-text); }
+.ann-row .tag.vocabulary, .ann-row .tag.lexical { background: var(--c-note-soft); color: var(--c-note); }
+.q-src { font-family: var(--font-read); font-style: italic; color: var(--c-text-2); }
+.sugg-t { color: var(--c-correct-text); }
+.check { margin: 0; padding-left: 20px; font-size: var(--fs-13); line-height: 1.75; }
+.rewrite { font-family: var(--font-read); font-size: 15.5px; line-height: 1.8; white-space: pre-wrap; }
+.hist-row3 { display: flex; gap: 12px; width: 100%; border: 0; background: transparent; padding: 7px 8px; border-radius: 8px; font-size: var(--fs-13); }
+.hist-row3.on { background: var(--c-surface-3); }
+.hist-row3 b { color: var(--c-primary); }
+.typing { display: inline-flex; gap: 5px; padding: 8px 0; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-text-4); animation: typing 1.2s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes typing { 30% { transform: translateY(-4px); background: var(--c-primary); } }
+.hist-row2 { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 18px; border: 0; border-bottom: 1px solid var(--c-divider); background: transparent; text-align: left; }
+.hist-row2:hover { background: var(--c-hover); }
+.hist-row2 b { font-size: 16px; font-weight: 500; }
+.hist-row2 .muted { font-size: var(--fs-12); white-space: nowrap; }
+.band { font-family: var(--font-display); font-size: 20px; color: var(--c-primary); min-width: 40px; text-align: right; }
+.band.none { font-family: var(--font-ui); font-size: var(--fs-12); color: var(--c-text-3); }

@@ -1,0 +1,36 @@
+{
+  "app": "原版 macOS 应用",
+  "version": "0.9.23-rc.2",
+  "asarSha256": "9ea21695d431daf681e793d0daedba0e71242927bda7e753a747d00638d6f142",
+  "unpackDir": "node_modules/better-sqlite3-multiple-ciphers",
+  "origTreeSha256": "a08b600322467fc473d9102c5e0faea5c39c14bcb6f86f6e2a7787f7ab26cdba",
+  "patched": [
+    "dist-electron/main/index.js",
+    "dist-electron/preload/index.cjs",
+    "dist/assets/ExamReviewPage-an-1413z.js",
+    "dist/assets/IntensiveListeningPage-COd_Sl6d.js",
+    "dist/assets/TextPanel-1hy-oO4e.js",
+    "dist/assets/examDataService-XKsk4pIV.js",
+    "dist/index.html",
+    "package.json"
+  ],
+  "added": [
+    "dist-electron/main/ai/API.md",
+    "dist-electron/main/ai/prompts.js",
+    "dist-electron/main/ai/routes.js",
+    "dist-electron/main/ai/store.js",
+    "dist-electron/main/ai/test/integration.mjs",
+    "dist-electron/main/ai/test/writing-samples.mjs",
+    "dist-electron/main/ai/upstream.js",
+    "dist-electron/main/localBackend.js",
+    "dist-electron/main/pack/format.js",
+    "dist-electron/main/pack/store.js",
+    "dist-electron/main/pack/zip.js",
+    "dist-electron/main/profile.js",
+    "dist-electron/main/trainerBridge.js",
+    "dist-electron/main/vocabStore.js",
+    "dist/localapp.css"
+  ],
+  "deleted": [],
+  "modTreeSha256": "b6eff29fdf0215ddc9c6c54ce20aa631cff0aa8d72a2d37a79114805234ef3ec"
+}

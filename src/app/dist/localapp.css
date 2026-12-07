@@ -1,0 +1,7 @@
+/* localapp: 没有标准答案的题显示为“未判分”（灰色），不算对也不算错 */
+.answer-indicator.ungraded { background: #b0b7bf !important; }
+.question-number.ungraded { background: #eef0f2 !important; color: #6b7480 !important; border-color: #c9ced4 !important; }
+.answer-input.ungraded { border-color: #b0b7bf !important; background: #f4f5f6 !important; color: #4a525c !important; }
+.ungraded[data-qnumber], .ungraded.question-number-badge { border-color: #b0b7bf !important; background: #f4f5f6 !important; }
+.heading-dropzone-row--ungraded { border-color: #b0b7bf !important; background: #f4f5f6 !important; }
+.ungraded:not(.question-number):not(.answer-indicator):not(.answer-input) { --localapp-ungraded: 1; }

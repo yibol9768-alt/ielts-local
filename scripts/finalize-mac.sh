@@ -126,6 +126,13 @@ plutil -replace CFBundleIconFile -string icon.icns "$PL"
 # 5. 去掉原签名与公证票据，ad-hoc 重签（不加 --options runtime，就不需要 JIT entitlements）
 rm -rf "$APP/Contents/_CodeSignature" "$APP/Contents/CodeResources"
 xattr -cr "$APP"
+# 同时去掉 Mach-O 两个架构切片里的旧签名数据，再由 codesign 写入当前标识。
+codesign --remove-signature "$APP/Contents/MacOS/$NEW_NAME"
+for helper in "$APP/Contents/Frameworks/$NEW_NAME Helper"*.app; do
+  [ -d "$helper" ] || continue
+  helper_exec=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$helper/Contents/Info.plist")
+  codesign --remove-signature "$helper/Contents/MacOS/$helper_exec"
+done
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 

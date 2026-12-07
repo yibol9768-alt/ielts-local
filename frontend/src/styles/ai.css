@@ -5,14 +5,20 @@
 .w-q p { margin: 0 0 8px; }
 .wreview .label { margin-bottom: 8px; }
 .essay-view { font-family: var(--font-read); font-size: calc(17px * var(--text-scale)); line-height: 1.85; white-space: pre-wrap; }
-.essay-view mark.ann { background: transparent; color: inherit; border-bottom: 2px solid var(--c-warn); cursor: pointer; border-radius: 2px; }
-.essay-view mark.ann.k-grammar, .essay-view mark.ann.k-spelling { border-color: var(--c-wrong); }
-.essay-view mark.ann.k-vocabulary, .essay-view mark.ann.k-lexical { border-color: var(--c-note); }
+/* 批注下划线：用 text-decoration 代替 border，线和文字留出间距，换行处也连贯；颜色与右侧类型标签一致 */
+.essay-view mark.ann { --ann: var(--c-warn); background: transparent; color: inherit; text-decoration: underline; text-decoration-color: var(--ann); text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-skip-ink: none; cursor: pointer; border-radius: 3px; transition: background var(--dur-fast) var(--ease); }
+.essay-view mark.ann:hover { background: color-mix(in srgb, var(--ann) 10%, transparent); }
+.essay-view mark.ann.k-grammar, .essay-view mark.ann.k-spelling { --ann: var(--c-wrong); }
+.essay-view mark.ann.k-vocabulary, .essay-view mark.ann.k-lexical { --ann: var(--c-note); }
+.essay-view mark.ann.k-task { --ann: var(--c-primary); text-decoration-style: dashed; } /* 切题是整句层面的问题：虚线，和语法的实线红区分开（两种颜色太接近） */
+.essay-view mark.ann.k-punctuation { --ann: var(--n-400); }
 .essay-view mark.ann.on { background: var(--c-hl); }
-.g-empty { padding: 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.g-empty { padding: 32px 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 .g-empty .ai-empty-ic { width: 48px; height: 48px; border-radius: 16px; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; }
 .g-empty h3 { font-size: 22px; font-weight: 500; }
-.g-empty p { color: var(--c-text-2); line-height: 1.7; }
+.g-empty p { color: var(--c-text-2); line-height: 1.7; max-width: 30em; }
+.g-empty h3 + p { margin-top: -2px; }
+.g-empty .btn.primary { margin-top: 4px; }
 .err-t { color: var(--c-wrong-text); }
 .disc { font-size: var(--fs-11); color: var(--c-text-3); text-align: center; padding: 4px; }
 .g-band { display: flex; gap: 22px; padding: 18px 20px; align-items: center; }
@@ -21,23 +27,35 @@
 .band-big span { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 4px; }
 .crits { flex: 1; }
 .crit { display: grid; grid-template-columns: 1fr 110px 32px; gap: 10px; align-items: center; font-size: var(--fs-13); padding: 4px 0; }
+.g-band .crit { grid-template-columns: minmax(0, 1fr) minmax(80px, 140px) 48px; gap: 14px; padding: 5px 0; }
+.g-band .crit > span { color: var(--c-text-2); }
 .crit b { text-align: right; }
 .crit .bar { height: 6px; }
-.g-sec { padding: 14px 16px; }
+.g-sec { padding: 16px 18px; }
+.g-sec > .label { color: var(--c-text-2); font-weight: var(--fw-semibold); margin-bottom: 10px; letter-spacing: .01em; }
 .ann-row { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 8px; border-radius: 10px; font-size: var(--fs-13); line-height: 1.6; }
-.ann-row:hover, .ann-row.on { background: var(--c-hover); }
+.ann-row { transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.ann-row:hover { background: var(--c-hover); }
+.ann-row.on { background: color-mix(in srgb, var(--c-primary) 8%, transparent); }
 .ann-row .tag { flex: none; margin-top: 2px; }
 .ann-row > div { min-width: 0; overflow-wrap: anywhere; }
 .essay-view mark.ann.multi { border-bottom-style: double; border-bottom-width: 3px; }
 .ann-row .tag.k-grammar, .ann-row .tag.k-spelling { background: var(--c-wrong-soft); color: var(--c-wrong-text); }
-.ann-row .tag.k-vocabulary, .ann-row .tag.k-lexical { background: var(--c-note-soft); color: var(--c-note); }
-.q-src { font-family: var(--font-read); font-style: italic; color: var(--c-text-2); }
+.ann-row .tag.k-vocabulary, .ann-row .tag.k-lexical { background: var(--c-note-soft); color: var(--c-note-text); }
+.ann-row .tag.k-task { background: transparent; box-shadow: inset 0 0 0 1px var(--c-primary-soft-2); color: var(--c-primary-text); }
+.ann-row .tag.k-coherence, .ann-row .tag.k-logic { background: var(--c-warn-soft); color: var(--c-warn-text); }
+.ann-row .tag { min-width: 38px; justify-content: center; }
+.q-src { font-family: var(--font-read); font-style: italic; color: var(--c-text-2); margin-bottom: 2px; }
 .sugg-t { color: var(--c-correct-text); }
-.check { margin: 0; padding-left: 20px; font-size: var(--fs-13); line-height: 1.75; }
+ol.check { margin: 0; padding-left: 20px; font-size: var(--fs-13); line-height: 1.75; }
+.g-sec ol.check li + li, .fb-card ol.check li + li { margin-top: 4px; }
+.g-sec ol.check li::marker, .fb-card ol.check li::marker { color: var(--c-text-3); font-variant-numeric: tabular-nums; }
 .rewrite { font-family: var(--font-read); font-size: 15.5px; line-height: 1.8; white-space: pre-wrap; }
-.hist-row3 { display: flex; gap: 12px; width: 100%; border: 0; background: transparent; padding: 7px 8px; border-radius: 8px; font-size: var(--fs-13); }
+.hist-row3 { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; padding: 7px 8px; border-radius: 8px; font-size: var(--fs-13); }
+button.hist-row3 { transition: background var(--dur-fast) var(--ease); }
+button.hist-row3:hover { background: var(--c-hover); }
 .hist-row3.on { background: var(--c-surface-3); }
-.hist-row3 b { color: var(--c-primary); }
+.hist-row3 b { color: var(--c-primary-text); }
 .typing { display: inline-flex; gap: 5px; padding: 8px 0; }
 .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-text-4); animation: typing 1.2s infinite; }
 .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
@@ -46,11 +64,11 @@
 .hist-row2:hover { background: var(--c-hover); }
 .hist-row2 b { font-size: 16px; font-weight: 500; }
 .hist-row2 .muted { font-size: var(--fs-12); white-space: nowrap; }
-.band { font-family: var(--font-display); font-size: 20px; color: var(--c-primary); min-width: 40px; text-align: right; }
+.band { font-family: var(--font-display); font-size: 20px; color: var(--c-primary-text); min-width: 40px; text-align: right; }
 .band.none { font-family: var(--font-ui); font-size: var(--fs-12); color: var(--c-text-3); }
-.wr-tabs { align-self: flex-start; margin: 10px 0 6px; flex: none; }
+.wr-tabs { align-self: flex-start; margin: 8px 0 4px; flex: none; }
 .wr-tabs button { display: inline-flex; align-items: center; gap: 6px; }
-.wr-tabs em { font-style: normal; color: var(--c-primary); font-weight: 600; margin-left: 2px; }
+.wr-tabs em { font-style: normal; color: var(--c-primary-text); font-weight: 600; margin-left: 2px; }
 .wreview .cards > .wref { flex: none; }
 /* 估分 + 大致范围（不显示得过分精确） */
 .band-big .bb-k { font-size: var(--fs-12); color: var(--c-text-3); margin: 0 0 2px; }
@@ -59,7 +77,11 @@
 .crit.fuzzy .bar i { background: linear-gradient(90deg, var(--c-primary) calc(100% - 18px), color-mix(in srgb, var(--c-primary) 35%, transparent)); }
 .crit.fuzzy b { font-weight: 500; color: var(--c-text-2); font-size: var(--fs-12); }
 .band-note { display: flex; align-items: center; gap: 6px; font-size: var(--fs-11); color: var(--c-text-3); padding: 2px 4px; }
-.cf-row { padding: 8px 2px; font-size: var(--fs-13); line-height: 1.65; }
+.cf-row { padding: 10px 2px; font-size: var(--fs-13); line-height: 1.7; }
+.cf-row:first-of-type { padding-top: 2px; }
+.cf-row p { color: var(--c-text-2); }
+.cf-row b + p { margin-top: 2px; }
+.cf-row .sugg-t { color: var(--c-correct-text); margin-top: 4px; }
 .cf-row + .cf-row { border-top: 1px solid var(--c-divider); }
 .cf-row b { display: flex; gap: 8px; align-items: baseline; font-weight: 600; }
 .cf-row b .muted { font-weight: 400; font-size: var(--fs-12); }

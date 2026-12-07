@@ -73,11 +73,12 @@ const items = [
 .nav-item.sub { height: 32px; padding-left: 36px; font-size: var(--fs-12); }
 .nav-item.sub .ic { width: 14px; height: 14px; }
 .nav-item .cnt { margin-left: auto; font-size: var(--fs-11); color: var(--c-text-3); font-weight: 400; }
-.nav-item .cnt.badge { min-width: 18px; height: 18px; border-radius: 9px; background: var(--c-primary); color: #fff; display: grid; place-items: center; padding: 0 5px; }
+.nav-item .cnt.badge { min-width: 18px; height: 18px; border-radius: 9px; background: var(--c-primary-fill); color: #fff; display: grid; place-items: center; padding: 0 5px; }
 .side-sec { margin-top: 26px; padding: 0 10px; min-height: 0; flex: 0 1 auto; display: flex; flex-direction: column; }
 .side-sec .label { margin-bottom: 6px; flex: none; }
 .side-list { min-height: 0; overflow-y: auto; margin: 0 -10px; padding: 0 10px; }
 .pack-mini { display: flex; align-items: center; gap: 8px; font-size: var(--fs-12); color: var(--c-text-2); padding: 4px 0; cursor: default; }
+.pack-mini:hover { color: var(--c-text); }
 .pack-mini .dot { color: var(--c-correct); }
 .sidebar .foot { margin-top: auto; flex: none; padding-top: 8px; }
 .brand, .nav, .side-top { flex: none; }

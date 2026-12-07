@@ -39,9 +39,9 @@ const caps = computed(() => [
 .ai-row { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px 10px; }
 .ai-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--c-surface-3); color: var(--c-text-3); }
 .ai-dot.ok { background: var(--c-correct-soft); color: var(--c-correct-text); }
-.ai-dot.warn { background: var(--c-warn-soft); color: var(--c-warn); }
+.ai-dot.warn { background: var(--c-warn-soft); color: var(--c-warn-text); }
 .ai-dot.bad { background: var(--c-wrong-soft); color: var(--c-wrong-text); }
-.ai-row b { font-size: var(--fs-14); font-weight: 600; }
+.ai-row b { font-size: var(--fs-14); font-weight: 600; line-height: 1.4; }
 .ai-row p { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 2px; line-height: 1.55; }
 .ai-caps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .ai-foot { font-size: var(--fs-11); color: var(--c-text-3); padding: 0 18px 14px 60px; line-height: 1.6; }

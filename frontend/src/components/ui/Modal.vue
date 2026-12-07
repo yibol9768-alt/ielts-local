@@ -36,7 +36,7 @@ onBeforeUnmount(() => { const i = stack.indexOf(me); if (i >= 0) stack.splice(i,
 :root[data-theme="dark"] .modal { background: var(--n-100); }
 .modal-head { display: flex; align-items: flex-start; gap: 12px; padding: 22px 22px 6px 26px; }
 .modal-head h3 { font-family: var(--font-display); font-size: 21px; font-weight: 500; line-height: 1.3; }
-.modal-head p { margin-top: 4px; font-size: var(--fs-13); color: var(--c-text-3); }
+.modal-head p { margin-top: 4px; font-size: var(--fs-13); color: var(--c-text-3); text-wrap: balance; }
 .modal-body { padding: 12px 26px 8px; overflow: auto; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 22px 22px; }
 @keyframes scrim-in { from { opacity: 0; } }

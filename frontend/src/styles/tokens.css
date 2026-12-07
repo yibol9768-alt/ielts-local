@@ -24,7 +24,7 @@
   --sh-3: 0 4px 20px rgba(60, 45, 30, .10), 0 0 0 .5px rgba(60, 45, 30, .08);
   --sh-pop: 0 10px 36px rgba(60, 45, 30, .14), 0 0 0 .5px rgba(60, 45, 30, .10);
 
-  --dur-fast: 120ms; --dur: 200ms; --dur-slow: 320ms;
+  --dur-fast: 120ms; --dur: 180ms; --dur-slow: 200ms; /* 动效上限 200ms */
   --ease: cubic-bezier(.2, 0, 0, 1); --ease-in-out: cubic-bezier(.4, 0, .2, 1);
 
   --titlebar-h: 56px;
@@ -37,9 +37,12 @@
 
 :root, :root[data-theme="light"] {
   color-scheme: light;
-  --c-primary: #C96442; --c-primary-hover: #B5583A; --c-primary-press: #A04E33;
+  /* 主色从 #C96442 略加深：白字压在上面 4.8:1、作文字放在纸面上 ≥4.3:1（WCAG AA） */
+  --c-primary: #B5573A; --c-primary-hover: #A64F33; --c-primary-press: #94462D;
   --c-primary-soft: #F5E6DE; --c-primary-soft-2: #ECCFC1; --c-on-primary: #FFFFFF;
-  --c-focus: rgba(201, 100, 66, .22);
+  --c-primary-text: #A04A2D;  /* 小号主色文字、soft 底上的主色字：≥4.9:1 */
+  --c-primary-fill: var(--c-primary); --c-primary-fill-hover: var(--c-primary-hover); --c-primary-fill-press: var(--c-primary-press); /* 压白字的主色实底 */
+  --c-focus: rgba(181, 87, 58, .24);
 
   --n-0: #FDFCF9; --n-25: #FAF9F5; --n-50: #F5F4ED; --n-100: #F0EEE6; --n-150: #E8E5DB;
   --n-200: #DEDAD0; --n-300: #C9C5BA; --n-400: #A8A49A; --n-500: #87847B; --n-600: #66635C;
@@ -48,14 +51,15 @@
   --c-bg: #F5F4ED; --c-sidebar: #F0EEE6; --c-surface: #FAF9F5; --c-surface-2: #F5F4ED; --c-surface-3: #EAE7DD;
   --c-hover: rgba(31, 30, 29, .045); --c-selected: rgba(31, 30, 29, .07);
   --c-border: #E6E2D8; --c-border-strong: #D9D4C8; --c-divider: #ECE9E0;
-  --c-text: #1F1E1D; --c-text-2: #5E5D59; --c-text-3: #8C8981; --c-text-4: #B9B5AB;
+  --c-text: #1F1E1D; --c-text-2: #53524E; --c-text-3: #6E6B64; --c-text-4: #B9B5AB; /* text-3 ≥4.5:1；text-4 只用于占位/禁用/装饰 */
 
   --c-correct: #6A8D5B; --c-correct-soft: #E8EDDF; --c-correct-text: #4E7043;
   --c-wrong: #B9574A; --c-wrong-soft: #F4E1DB; --c-wrong-text: #9C4337;
+  --c-correct-fill: #587A4A; --c-wrong-fill: #B9574A; /* 压白字的对/错实底（≥4.6:1） */
   --c-ungraded: #9C988E; --c-ungraded-soft: #ECE9E1;
-  --c-warn: #B5862E; --c-warn-soft: #F3EAD4;
+  --c-warn: #B5862E; --c-warn-soft: #F3EAD4; --c-warn-text: #866720;
   --c-hl: #F2E0A0; --c-hl-answer: #F4E4D8;
-  --c-note: #5D7C96; --c-note-soft: #E3E9EE;
+  --c-note: #5D7C96; --c-note-soft: #E3E9EE; --c-note-text: #4A6880;
 
   --c-exam-bar: #FAF9F5; --c-exam-bar-text: #1F1E1D; --c-exam-bar-border: #E6E2D8;
   --c-exam-paper: #FDFCF9; --c-exam-split: #E6E2D8;
@@ -66,6 +70,7 @@
   color-scheme: dark;
   --c-primary: #D97757; --c-primary-hover: #E08A6D; --c-primary-press: #C96442;
   --c-primary-soft: rgba(217, 119, 87, .15); --c-primary-soft-2: rgba(217, 119, 87, .28); --c-on-primary: #FFFFFF;
+  --c-primary-text: #E59A80; --c-primary-fill: #B3573A; --c-primary-fill-hover: #BE5E3F; --c-primary-fill-press: #A34E33; /* 深色主色压白字只有 3.1:1，实底改用较深的一档 */
   --c-focus: rgba(217, 119, 87, .32);
   --n-0: #30302E; --n-25: #2B2A28; --n-50: #262624; --n-100: #2F2E2B; --n-150: #383733;
   --n-200: #42413C; --n-300: #55534D; --n-400: #75726A; --n-500: #95918A; --n-600: #B3AFA6;
@@ -73,13 +78,14 @@
   --c-bg: #262624; --c-sidebar: #1F1E1D; --c-surface: #2B2A28; --c-surface-2: #262624; --c-surface-3: #3A3936;
   --c-hover: rgba(255, 250, 240, .05); --c-selected: rgba(255, 250, 240, .08);
   --c-border: #3A3935; --c-border-strong: #4A4843; --c-divider: #33322F;
-  --c-text: #ECEAE3; --c-text-2: #B8B4AB; --c-text-3: #8D8A82; --c-text-4: #625F59;
+  --c-text: #ECEAE3; --c-text-2: #B8B4AB; --c-text-3: #9A968D; --c-text-4: #625F59;
   --c-correct: #8DB07D; --c-correct-soft: rgba(141, 176, 125, .14); --c-correct-text: #A3C394;
   --c-wrong: #DB7F72; --c-wrong-soft: rgba(219, 127, 114, .14); --c-wrong-text: #E59A8F;
+  --c-correct-fill: #587A4A; --c-wrong-fill: #A8493D; /* 深色对/错色压白字只有 2.4/2.9:1，实底用深一档 */
   --c-ungraded: #95918A; --c-ungraded-soft: rgba(255, 250, 240, .06);
-  --c-warn: #D8AA55; --c-warn-soft: rgba(216, 170, 85, .14);
+  --c-warn: #D8AA55; --c-warn-soft: rgba(216, 170, 85, .14); --c-warn-text: #D8AA55;
   --c-hl: rgba(232, 200, 100, .28); --c-hl-answer: rgba(217, 119, 87, .16);
-  --c-note: #8FADC6; --c-note-soft: rgba(143, 173, 198, .15);
+  --c-note: #8FADC6; --c-note-soft: rgba(143, 173, 198, .15); --c-note-text: #8FADC6;
   --c-exam-bar: #1F1E1D; --c-exam-bar-text: #ECEAE3; --c-exam-bar-border: #33322F;
   --c-exam-paper: #262624; --c-exam-split: #33322F;
   --c-scrim: rgba(0, 0, 0, .45);

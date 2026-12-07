@@ -208,10 +208,10 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
             <button v-if="resume" class="btn primary lg cta" @click="start(resume)"><Icon name="play" size="sm" /><span class="ellipsis">继续：{{ resume.title }}</span></button>
             <button v-else-if="nextTodo" class="btn primary lg cta" @click="start(nextTodo)"><Icon name="play" size="sm" /><span class="ellipsis">开始：{{ nextTodo.title }}</span></button>
           </div>
-          <div v-else-if="searching" class="hero slim"><p class="muted-2">“{{ st.q }}” 共 {{ visible.length }} 篇（标题、中文名）</p></div>
 
-          <div class="list-head">
-            <div v-if="!searching && tabs.length" class="seg">
+          <div class="list-head" :class="{ searching }">
+            <p v-if="searching" class="search-sum muted-2">“<b>{{ st.q.trim() }}</b>” 共 <span class="num">{{ visible.length }}</span> 篇<span class="muted">（按标题、中文名匹配）</span></p>
+            <div v-else-if="tabs.length" class="seg">
               <button :class="{ on: st.tab === 'all' }" @click="st.tab = 'all'">全部<em>{{ rows.length }}</em></button>
               <button v-for="t in tabs" :key="t.key" :class="{ on: st.tab === t.key }" @click="st.tab = t.key">{{ t.label }}<em>{{ t.count }}</em></button>
             </div>
@@ -290,7 +290,7 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
 .album:hover { background: var(--c-hover); }
 .album.on { background: var(--c-surface-3); }
 .album-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--c-hover); color: var(--c-text-2); flex: none; font-family: var(--font-display); font-size: 15px; font-weight: 500; }
-.album.on .album-ic { background: var(--c-primary); color: #fff; }
+.album.on .album-ic { background: var(--c-primary-fill, var(--c-primary)); color: var(--c-on-primary); }
 .album-meta { flex: 1; min-width: 0; }
 .album-meta b { display: block; font-size: var(--fs-13); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .album-meta .bar { margin-top: 6px; height: 4px; }
@@ -299,14 +299,13 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
 .album-foot .btn { width: 100%; height: 38px; border-radius: 12px; }
 .album-foot .more-dl { height: 30px; margin-top: 4px; font-size: var(--fs-12); }
 
-.lib-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--c-surface); }
+.lib-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--c-surface); container: libmain / inline-size; }
 .toolbar .search { margin-left: auto; width: 272px; height: 34px; }
 .toolbar .search .clear { border: 0; background: var(--c-hover); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: var(--c-text-3); padding: 0; }
 .lib-empty .toolbar { padding-left: 28px; }
-.lib-scroll { flex: 1; overflow: auto; }
+.lib-scroll { flex: 1; overflow: hidden auto; }
 .hero, .list-head, .unit-table { width: 100%; max-width: 1040px; margin: 0 auto; padding-left: 36px; padding-right: 36px; }
 .hero { padding-top: 34px; padding-bottom: 24px; display: flex; align-items: flex-end; gap: 28px; }
-.hero.slim { padding-top: 22px; padding-bottom: 12px; }
 .hero h2 { font-family: var(--font-display); font-size: 30px; font-weight: 500; line-height: 1.25; margin-bottom: 6px; }
 .hero p { font-size: var(--fs-13); }
 .stat { white-space: nowrap; }
@@ -315,6 +314,10 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
 .stat span { font-size: var(--fs-12); color: var(--c-text-3); }
 .hero .cta { max-width: 300px; }
 .list-head { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; }
+.list-head.searching { padding-top: 26px; }
+.search-sum { font-size: var(--fs-13); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.search-sum b { color: var(--c-text); font-weight: var(--fw-semibold); }
+.search-sum .muted { margin-left: 4px; font-size: var(--fs-12); }
 .types-toggle { font-size: var(--fs-12); }
 .sort-wrap { position: relative; }
 .sort-menu { position: absolute; right: 0; top: 36px; width: 220px; }
@@ -328,7 +331,8 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
 .unit.sel { background: var(--c-bg); box-shadow: 0 0 0 1px var(--c-border); }
 .unit.sel + .unit { box-shadow: none; }
 .unit .t b { display: block; font-family: var(--font-display); font-size: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
-.unit .t span { font-size: var(--fs-12); color: var(--c-text-3); }
+.unit .t span { display: block; font-size: var(--fs-12); color: var(--c-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit:focus-visible { outline-offset: -2px; }
 .unit .types { display: flex; gap: 4px; flex-wrap: wrap; }
 .unit .last { font-size: var(--fs-13); color: var(--c-text-2); white-space: nowrap; }
 .unit .chev { color: var(--c-text-4); }
@@ -345,16 +349,20 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
 .row-menu { grid-column: 2 / -1; display: flex; gap: 8px; align-items: center; padding-top: 4px; }
 .row-note { font-size: var(--fs-12); }
 .no-rows { padding: 40px 12px; text-align: center; color: var(--c-text-3); }
-.hero .grow { min-width: 260px; }
-@media (max-width: 1260px) {
-  .albums { width: 216px; }
-  .hero { flex-wrap: wrap; gap: 14px 24px; padding-left: 28px; padding-right: 28px; }
+.hero .grow { min-width: 0; }
+.hero .grow p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 窗口变窄时按题库主区的实际宽度收（侧栏、专辑栏宽度不变，按视口算会在 1280 左右溢出） */
+@media (max-width: 1320px) {
+  .albums { width: 224px; }
+  .toolbar .search { width: 232px; }
+}
+@container libmain (max-width: 900px) {
+  .hero { flex-wrap: wrap; gap: 14px 28px; padding-left: 28px; padding-right: 28px; padding-top: 28px; }
   .hero .grow { flex: 1 0 100%; }
-  .hero .cta { margin-left: auto; }
+  .hero .cta { margin-left: auto; max-width: 340px; }
   .list-head { flex-wrap: wrap; padding-left: 28px; padding-right: 28px; }
   .unit-table { padding-left: 16px; padding-right: 16px; }
   .th, .unit { grid-template-columns: 26px minmax(0, 1fr) 140px 52px 16px; }
   .th > :nth-child(3), .unit .types { display: none; }
-  .toolbar .search { width: 220px; }
 }
 </style>

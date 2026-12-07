@@ -61,16 +61,17 @@ const manualReady = computed(() => slots.value.every((sl) => s.picks[sl]));
         <div class="seg"><button :class="{ on: s.channel === 'reading' }" :disabled="s.busy" @click="selectChannel('reading')">阅读 P1–P3</button><button :class="{ on: s.channel === 'listening' }" :disabled="s.busy" @click="selectChannel('listening')">听力 P1–P4</button></div>
       </div>
       <template v-if="s.mode === 'random' && !s.comp">
-        <div class="cmp-row"><span>只拼没做过的</span><button class="switch" :class="{ on: s.onlyUndone }" @click="s.onlyUndone = !s.onlyUndone" /></div>
-        <div class="cmp-row"><span>难度</span><div class="seg sm"><button v-for="d in [['random', '随机'], ['easy', '简单'], ['medium', '中等'], ['hard', '难']]" :key="d[0]" :class="{ on: s.difficulty === d[0] }" @click="s.difficulty = d[0]">{{ d[1] }}</button></div></div>
-        <p class="muted cmp-note">难度按全站平均正确率分三档。</p>
+        <div class="cmp-opts">
+          <div class="cmp-row"><span>只拼没做过的</span><button class="switch" role="switch" :aria-checked="s.onlyUndone" aria-label="只拼没做过的" :class="{ on: s.onlyUndone }" @click="s.onlyUndone = !s.onlyUndone" /></div>
+          <div class="cmp-row"><span>难度<small class="muted">按全站平均正确率分三档</small></span><div class="seg sm"><button v-for="d in [['random', '随机'], ['easy', '简单'], ['medium', '中等'], ['hard', '难']]" :key="d[0]" :class="{ on: s.difficulty === d[0] }" @click="s.difficulty = d[0]">{{ d[1] }}</button></div></div>
+        </div>
       </template>
-      <template v-if="s.mode === 'manual' && !s.comp">
+      <div v-if="s.mode === 'manual' && !s.comp" class="cmp-opts">
         <div v-for="sl in slots" :key="sl" class="cmp-row">
           <span class="tag cmp-tag">{{ sl.replace("P", "Part ") }}</span>
           <select :value="s.picks[sl] ?? ''" class="cmp-sel" @change="s.picks[sl] = ($event.target as HTMLSelectElement).value"><option value="">选一篇（{{ cands(sl).length }} 篇可选）</option><option v-for="u in cands(sl)" :key="u.id" :value="u.id">{{ u.title }}{{ u.titleZh ? " · " + u.titleZh : "" }}</option></select>
         </div>
-      </template>
+      </div>
       <div v-if="s.comp" class="cmp-list">
         <div class="label">本套题目</div>
         <div v-for="x in s.comp.slots" :key="x.partId" class="cmp-item"><span class="tag">{{ x.slot.replace("P", "Part ") }}</span><div class="grow"><b class="serif">{{ x.title }}</b><span class="muted">{{ x.titleZh }}</span></div><span class="muted num">平均 {{ pct(x.avgAccuracy) }}</span></div>
@@ -91,13 +92,22 @@ const manualReady = computed(() => slots.value.every((sl) => s.picks[sl]));
 </template>
 
 <style>
-.cmp { display: flex; flex-direction: column; gap: 14px; padding-bottom: 4px; }
-.cmp-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; font-size: var(--fs-13); }
-.cmp-sel { flex: 1 1 0; min-width: 0; width: 0; max-width: 100%; text-overflow: ellipsis; height: 34px; border-radius: 10px; border: 1px solid var(--c-border-strong); background: var(--n-0); padding: 0 10px; font-size: var(--fs-13); }
-.cmp-tag { flex: none; }
+.cmp { display: flex; flex-direction: column; gap: 16px; padding-bottom: 4px; }
+/* 选项分组成一块（同设置页的列表），行之间细分隔线 */
+.cmp-opts { border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface-2); padding: 0 14px; }
+.cmp-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; min-height: 52px; font-size: var(--fs-13); }
+.cmp-row + .cmp-row { border-top: 1px solid var(--c-divider); }
+.cmp-row small { display: block; font-size: var(--fs-12); line-height: 1.4; }
+.cmp-sel { flex: 1 1 0; min-width: 0; width: 0; max-width: 100%; text-overflow: ellipsis; height: 34px; border-radius: var(--r-md); border: 1px solid var(--c-border-strong); background: var(--n-0) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23908C84' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center; padding: 0 32px 0 11px; font-size: var(--fs-13); appearance: none; transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
+.cmp-sel:hover { border-color: var(--n-400); }
+.cmp-sel:focus-visible { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-focus); }
+.cmp-tag { flex: none; min-width: 52px; justify-content: center; }
 .cmp-note { font-size: var(--fs-12); }
 .cmp-list { display: flex; flex-direction: column; gap: 6px; }
-.cmp-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--c-bg); }
-.cmp-item b { display: block; font-size: 16px; font-weight: 500; }
+.cmp-list .label { margin: 0 0 2px 2px; }
+.cmp-item { display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-radius: var(--r-lg); background: var(--c-surface-2); border: 1px solid var(--c-border); }
+.cmp-item .grow { min-width: 0; }
+.cmp-item b { display: block; font-size: 16px; font-weight: 500; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmp-item .muted { font-size: var(--fs-12); }
+.cmp-item > .num { flex: none; }
 </style>

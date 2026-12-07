@@ -77,7 +77,7 @@ const practiceType = (t: TypeStat): Finding => ({ key: `${t.channel}:${t.key}`, 
 
         <!-- 估分 -->
         <div class="dx-bands">
-          <div class="card dx-band overall"><span class="label">总分估计</span><b class="serif num">{{ bandTxt(a.overall.band) }}</b><em v-if="a.overall.low != null && a.overall.high != null && a.overall.low !== a.overall.high">{{ bandTxt(a.overall.low) }} – {{ bandTxt(a.overall.high) }}</em><p>{{ a.overall.band == null ? `${missingSkills ? `还缺${missingSkills}的估分，` : ""}四科都有估分后才算总分` : a.overall.partial ? `缺${missingSkills}数据，仅按已有科目平均` : "四科平均，按 0.5 取整" }}</p></div>
+          <div class="card dx-band overall" :class="{ nob: a.overall.band == null }"><span class="label">总分估计</span><b class="serif num">{{ bandTxt(a.overall.band) }}</b><em v-if="a.overall.low != null && a.overall.high != null && a.overall.low !== a.overall.high">{{ bandTxt(a.overall.low) }} – {{ bandTxt(a.overall.high) }}</em><p>{{ a.overall.band == null ? `${missingSkills ? `还缺${missingSkills}的估分，` : ""}四科都有估分后才算总分` : a.overall.partial ? `缺${missingSkills}数据，仅按已有科目平均` : "四科平均，按 0.5 取整" }}</p></div>
           <div v-for="b in a.bands" :key="b.skill" class="card dx-band" :class="{ nob: b.band == null }">
             <span class="label">{{ CH_LABEL[b.skill] }}</span><b class="serif num">{{ bandTxt(b.band) }}</b>
             <em v-if="b.low != null && b.high != null && b.low !== b.high">{{ bandTxt(b.low) }} – {{ bandTxt(b.high) }}</em>
@@ -99,7 +99,7 @@ const practiceType = (t: TypeStat): Finding => ({ key: `${t.channel}:${t.key}`, 
             <div v-for="(x, i) in a.weaknesses" :key="x.key" class="dx-f bad">
               <span class="dx-rank">{{ i + 1 }}</span>
               <div class="grow"><b>{{ x.labelZh }}</b><p>{{ x.evidenceZh }}</p>
-                <p v-if="x.refs?.length" class="dx-refs">典型错题：<RouterLink v-for="q in x.refs" :key="q.resultId + q.qNumber" :to="{ name: 'review', params: { resultId: q.resultId }, query: { from: 'diagnosis', ...(q.questionId ? { questionId: q.questionId } : { q: q.qNumber }) } }"><span class="ref-t" :title="refTitle(q)">{{ refTitle(q) }}</span><span v-if="q.qNumber">第 {{ q.qNumber }} 题</span></RouterLink></p>
+                <p v-if="x.refs?.length" class="dx-refs"><span class="dx-refs-l">典型错题</span><span class="dx-refs-list"><RouterLink v-for="q in x.refs" :key="q.resultId + q.qNumber" :to="{ name: 'review', params: { resultId: q.resultId }, query: { from: 'diagnosis', ...(q.questionId ? { questionId: q.questionId } : { q: q.qNumber }) } }"><span class="ref-t" :title="refTitle(q)">{{ refTitle(q) }}</span><span v-if="q.qNumber">第 {{ q.qNumber }} 题</span></RouterLink></span></p>
               </div>
               <button class="btn sm soft" @click="s.practice = x"><Icon name="target" size="sm" />去专项练习</button>
             </div>
@@ -133,7 +133,7 @@ const practiceType = (t: TypeStat): Finding => ({ key: `${t.channel}:${t.key}`, 
                 <div class="dx-tbar"><i :style="{ width: Math.max(2, t.acc * 100) + '%' }" /><span class="dx-mark" /></div>
                 <b class="num">{{ Math.round(t.acc * 100) }}%</b>
                 <span class="muted num dx-tn">{{ t.correct }}/{{ t.n }}<em v-if="t.lowSample">样本少</em></span>
-                <button class="btn ghost sm" title="练这类题" @click="s.practice = practiceType(t)">练</button>
+                <button class="btn soft sm dx-go" title="练这类题" @click="s.practice = practiceType(t)">练</button>
               </div>
             </template>
             <div class="dx-legend"><span><i class="ok" />≥ 75%</span><span><i class="mid" />55–75%</span><span><i class="bad" />&lt; 55%</span><span><i class="low" />样本少</span><span><i class="mk" />70% 参考线（约 6.5 分）</span></div>

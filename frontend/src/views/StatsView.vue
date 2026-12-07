@@ -49,7 +49,7 @@ const trend = computed(() => {
   const line = (ch: string) => days.map((d) => acc(graded.value.filter((x) => x.ch === ch && x.day === d)));
   return { days, r: line("reading"), l: line("listening") };
 });
-const W = 560, H = 160;
+const W = 860, H = 160; // 只决定图的长宽比：卡片约 950px 宽时正好铺满
 function path(vals: (number | null)[]) {
   const n = Math.max(1, trend.value.days.length - 1);
   const pts = vals.map((v, i) => (v == null ? null : [(i / n) * W, H - (v / 100) * H] as const)).filter(Boolean) as (readonly [number, number])[];
@@ -103,7 +103,7 @@ const lvl = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 :
     <div class="st-scroll">
       <div class="st-inner">
         <div class="tiles6">
-          <div v-for="t in tiles" :key="t.k" class="card tile6"><span class="label">{{ t.k }}</span><b class="serif num">{{ t.v }}</b><span class="muted">{{ t.sub }}</span></div>
+          <div v-for="t in tiles" :key="t.k" class="card tile6"><span class="label">{{ t.k }}</span><b class="serif num">{{ t.v }}</b><span class="muted" :title="t.sub">{{ t.sub }}</span></div>
         </div>
         <EmptyState v-if="!s.loading && !s.recs.length" icon="chart" title="还没有做题记录" body="做完一篇阅读或听力，这里会出现正确率走势、题型和错因分析。"><RouterLink to="/library" class="btn primary">去题库</RouterLink></EmptyState>
         <div v-else class="st-grid">
@@ -117,7 +117,7 @@ const lvl = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 :
               <text v-for="(d, i) in trend.days" :key="d" :x="(i / Math.max(1, trend.days.length - 1)) * W" :y="H + 20" text-anchor="middle" class="tk">{{ d.slice(5) }}</text>
             </svg>
           </section>
-          <section class="card st-card">
+          <section class="card st-card types-card">
             <header><h3 class="serif">题型正确率</h3></header>
             <div v-for="t in types" :key="t.k" class="trow"><span class="tk2">{{ t.k }}</span><div class="bar" :class="{ ok: t.acc >= 70 }"><i :style="{ width: t.acc + '%' }" /></div><b class="num">{{ t.acc.toFixed(0) }}%</b><span class="muted num">{{ t.n }} 题</span></div>
           </section>
@@ -127,9 +127,10 @@ const lvl = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 :
             <div v-for="c in causes" :key="c.k" class="crow"><i :class="c.cls" /><span>{{ c.k }}</span><span class="grow" /><b class="num">{{ c.n }}</b><span class="muted num">{{ c.p.toFixed(0) }}%</span></div>
             <p class="muted fine2">按作答与标准答案自动归类，只作参考。</p>
           </section>
-          <section class="card st-card wide">
-            <header><h3 class="serif">练习日历</h3><span class="grow" /><span class="muted">近 18 周有 {{ activeDays }} 天在练习（做题、写作、背单词）</span></header>
+          <section class="card st-card">
+            <header><h3 class="serif">练习日历</h3><span class="grow" /><span class="muted num">近 18 周练了 {{ activeDays }} 天</span></header>
             <div class="heat big"><i v-for="d in heat" :key="d.k" :class="[`l${lvl(d.n)}`, { t: d.today, f: d.future }]" :title="`${d.k}`" /></div>
+            <p class="muted fine2">做题、写作、背单词都算一次练习，颜色越深当天练得越多。</p>
           </section>
           <section class="card st-card wide">
             <header><h3 class="serif">最近练习</h3></header>
@@ -150,10 +151,11 @@ const lvl = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 :
 .st-scroll { flex: 1; overflow: auto; }
 .st-inner { max-width: 1080px; margin: 0 auto; padding: 28px 36px 60px; display: flex; flex-direction: column; gap: 18px; }
 .tiles6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
-.tile6 { padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
-.tile6 b { font-size: 28px; font-weight: 500; line-height: 1.2; }
-.tile6 .muted { font-size: var(--fs-11); }
-.st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.tile6 { padding: 14px 16px 13px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tile6 b { font-size: 28px; font-weight: 500; line-height: 1.2; margin: 2px 0 1px; }
+.tile6 .muted { font-size: var(--fs-11); line-height: 1.45; word-break: keep-all; }
+.st-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.st-grid .types-card { grid-row: span 2; }
 .st-card { padding: 4px 18px 16px; overflow: hidden; }
 .st-card.wide { grid-column: 1 / -1; }
 .st-card > header { display: flex; align-items: center; gap: 10px; padding: 14px 0 10px; font-size: var(--fs-12); }
@@ -162,7 +164,7 @@ const lvl = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 :
 .lg-i i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
 .lg-i .r, .ln.r, .dt.r { background: var(--c-primary); stroke: var(--c-primary); }
 .lg-i .l, .ln.l, .dt.l { background: var(--c-note); stroke: var(--c-note); }
-.trend { width: 100%; height: 210px; }
+.trend { width: 100%; height: auto; max-height: 230px; display: block; margin-bottom: 4px; }
 .trend .grid { stroke: var(--c-divider); }
 .trend .tk { font-size: 11px; fill: var(--c-text-3); font-family: var(--font-ui); }
 .trend .ln { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
@@ -172,14 +174,16 @@ const lvl = (n: number) => (n === 0 ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 :
 .trow b { text-align: right; }
 .trow .muted { font-size: var(--fs-11); text-align: right; }
 .trow .bar { height: 7px; }
+.trow b { font-weight: 600; }
 .stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--c-hover); margin-bottom: 12px; }
 .stack i { display: block; height: 100%; }
 .c1 { background: var(--n-400); } .c2 { background: var(--c-warn); } .c3 { background: var(--c-note); } .c4 { background: var(--c-wrong); } .c5 { background: var(--c-primary); }
 .crow { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: var(--fs-13); }
 .crow i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .crow .muted { min-width: 36px; text-align: right; font-size: var(--fs-12); }
-.fine2 { font-size: var(--fs-11); margin-top: 8px; }
-.heat.big { display: grid; grid-template-rows: repeat(7, 14px); grid-auto-flow: column; grid-auto-columns: 14px; gap: 4px; }
+.fine2 { font-size: var(--fs-11); margin-top: 10px; line-height: 1.6; }
+.heat.big { display: grid; grid-template-rows: repeat(7, 14px); grid-auto-flow: column; grid-auto-columns: 14px; gap: 4px; margin-top: 2px; }
+.heat.big i { width: 14px; height: 14px; }
 .heat.big i { border-radius: 3px; background: var(--c-hover); display: block; }
 .heat.big i.l1 { background: color-mix(in srgb, var(--c-primary) 25%, transparent); } .heat.big i.l2 { background: color-mix(in srgb, var(--c-primary) 45%, transparent); }
 .heat.big i.l3 { background: color-mix(in srgb, var(--c-primary) 70%, transparent); } .heat.big i.l4 { background: var(--c-primary); }

@@ -55,18 +55,20 @@ const starred = (en: string) => { void Object.keys(vs.stars).length; return isSt
 .wref { display: flex; flex-direction: column; gap: 10px; font-family: var(--font-ui); font-size: var(--fs-13); line-height: var(--lh-ui); color: var(--c-text); }
 .wref-sec { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); overflow: hidden; }
 .wref-h { width: 100%; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px 0 16px; border: 0; background: transparent; text-align: left; color: var(--c-text); font-size: var(--fs-13); }
+.wref-h { transition: background var(--dur-fast) var(--ease); }
 .wref-h:hover { background: var(--c-hover); }
+.wref-h > .ic:last-child { color: var(--c-text-3); }
 .wref-h > .ic:first-child { color: var(--c-primary); }
 .wref-h > b { font-weight: 600; }
 .wref-h .muted { font-size: var(--fs-12); }
-.band-chip.sm { height: 22px; line-height: 22px; padding: 0 8px; font-size: var(--fs-11); display: inline-flex; align-items: baseline; gap: 2px; border-radius: var(--r-full); background: var(--c-primary-soft); color: var(--c-primary); }
+.band-chip.sm { height: 22px; line-height: 22px; padding: 0 8px; font-size: var(--fs-11); display: inline-flex; align-items: baseline; gap: 2px; border-radius: var(--r-full); background: var(--c-primary-soft); color: var(--c-primary-text); }
 .band-chip.sm b { font-size: 14px; font-weight: 600; }
 .wref-chart { margin: 0 16px 14px; padding: 12px 14px; border-radius: var(--r-md); background: var(--c-surface-2); font-size: var(--fs-13); line-height: 1.75; color: var(--c-text-2); }
 .wref-chart p + p { margin-top: 2px; }
 .wref-outline { margin: 0 16px 14px; padding-left: 20px; font-size: var(--fs-14); line-height: 1.8; }
 .wref-essay { padding: 2px 18px 16px; font-family: var(--font-read); font-size: calc(16px * var(--text-scale)); line-height: 1.85; }
 .wref-essay p { margin: 0 0 10px; }
-.wref-peek { padding: 0 18px 14px; font-family: var(--font-read); font-size: 14.5px; line-height: 1.6; color: var(--c-text-3); }
+.wref-peek { padding: 0 18px 14px; font-family: var(--font-read); font-size: 14.5px; line-height: 1.6; color: var(--c-text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wref-ana { padding: 0 18px 14px; font-size: var(--fs-14); line-height: 1.8; color: var(--c-text-2); }
 .wref-ana p + p { margin-top: 6px; }
 .wref-expr { padding: 0 8px 8px; display: grid; grid-template-columns: 1fr; }

@@ -32,6 +32,6 @@ function answer(id: number, v: boolean) {
 :root[data-theme="dark"] .toast { background: var(--n-200); color: var(--c-text); }
 .toast.ok .ic { color: #A9C79B; } .toast.error .ic { color: #F0A496; }
 .toast-act { border: 0; background: transparent; color: #F0B49E; font-weight: 600; padding: 0 2px; }
-.toast-enter-active, .toast-leave-active { transition: all var(--dur-slow) var(--ease); }
+.toast-enter-active, .toast-leave-active { transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(10px); }
 </style>

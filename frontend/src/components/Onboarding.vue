@@ -13,7 +13,7 @@ const emit = defineEmits<{ started: []; finish: [] }>();
 const bridge = window.trainer?.bank;
 const s = reactive({
   step: 1 as 1 | 2 | 3, code: "", showCode: false, checking: false, codeErr: "", codeOk: false, hadCode: false, savedCodeBad: false,
-  loading: true, ok: false, error: "", packs: [] as BankPack[], pick: {} as Record<string, boolean>, jobs: {} as Record<string, BankJob>, started: [] as string[]
+  loading: true, ok: false, error: "", packs: [] as BankPack[], pick: {} as Record<string, boolean>, open: {} as Record<string, boolean>, jobs: {} as Record<string, BankJob>, started: [] as string[]
 });
 // 主进程返回结构化错误码（ACCESS_CODE_INVALID 等）；旧版只有文字，保留按文字兜底
 function explain(err?: string, code?: string | null) {
@@ -75,17 +75,16 @@ async function skipCode() { if (bridge && (!s.hadCode || s.savedCodeBad)) await 
 
 const installed = (id: string) => lib.packs.some((p) => p.packId === id);
 const avail = computed(() => s.packs.filter((p) => !p.locked));
-/** 推荐：阅读、写作、口语全部；听力最多 2 个包（单包几百 MB）；词书只推荐核心册 */
+/** 默认只勾一个体积小的入门包（没有就都不勾）；其余按需在每行单独“下载”，一次只下一个也行。
+ *  类别默认折叠，只展开放着默认勾选项的那一类（都没有就展开第一类） */
 function recommend() {
-  const pick: Record<string, boolean> = {}; let listening = 0;
-  for (const p of avail.value) {
-    if (installed(p.id)) continue;
-    const c = p.category || "";
-    if (c === "听力") pick[p.id] = listening++ < 2;
-    else if (c === "词表") pick[p.id] = /core/.test(p.id) || (!avail.value.some((x) => /core/.test(x.id)) && !Object.keys(pick).some((k) => avail.value.find((x) => x.id === k)?.category === "词表"));
-    else pick[p.id] = true;
-  }
+  const cand = avail.value.filter((p) => !installed(p.id) && !s.started.includes(p.id));
+  const starters = cand.filter((p) => /starter|入门/i.test(`${p.id} ${p.name}`)).sort((a, b) => (a.sizeBytes || 0) - (b.sizeBytes || 0));
+  const pick: Record<string, boolean> = {};
+  if (starters[0]) pick[starters[0].id] = true;
   s.pick = pick;
+  const first = starters[0]?.category || groups.value[0]?.[0];
+  s.open = first ? { [first]: true } : {};
 }
 const ORDER = ["阅读", "听力", "写作", "口语", "词表"];
 const groups = computed(() => {
@@ -93,12 +92,24 @@ const groups = computed(() => {
   for (const p of avail.value) { const c = p.category || "其他"; if (!m.has(c)) m.set(c, []); m.get(c)!.push(p); }
   return [...m.entries()].sort((a, b) => (ORDER.indexOf(a[0]) + 99) % 99 - (ORDER.indexOf(b[0]) + 99) % 99);
 });
-const chosen = computed(() => avail.value.filter((p) => s.pick[p.id] && !installed(p.id)));
+const chosen = computed(() => avail.value.filter((p) => s.pick[p.id] && !installed(p.id) && !s.started.includes(p.id)));
+const sizeOf = (ps: BankPack[]) => ps.reduce((a, p) => a + (p.sizeBytes || 0), 0);
 const total = computed(() => chosen.value.reduce((a, p) => a + (p.sizeBytes || 0), 0));
 const lockedCount = computed(() => s.packs.filter((p) => p.locked).length);
+/** 单独下载一个题包：留在本步，可以接着挑别的；行内显示进度 */
+async function startOne(p: BankPack) {
+  const r = await bridge!.download(JSON.parse(JSON.stringify(p)));
+  if (!r.ok) { toast(`「${p.name}」无法开始：${r.error}`, "error"); return false; }
+  if (!s.started.includes(p.id)) s.started.push(p.id);
+  if (r.job) s.jobs[p.id] = r.job;
+  s.pick[p.id] = false;
+  try { sessionStorage.setItem("trainer.onb.ids", JSON.stringify(s.started)); } catch { /* */ }
+  emit("started");
+  return true;
+}
 async function startAll() {
-  for (const p of chosen.value) { const r = await bridge!.download(JSON.parse(JSON.stringify(p))); if (r.ok) { s.started.push(p.id); if (r.job) s.jobs[p.id] = r.job; } else toast(`「${p.name}」无法开始：${r.error}`, "error"); }
-  s.step = 3; if (s.started.length) { try { sessionStorage.setItem("trainer.onb.ids", JSON.stringify(s.started)); } catch { /* */ } emit("started"); }
+  for (const p of chosen.value) await startOne(p);
+  if (s.started.length) s.step = 3;
 }
 const prog = computed(() => {
   let rec = 0, tot = 0, done = 0, err = 0;
@@ -115,7 +126,7 @@ const jobText = (id: string) => { const j = s.jobs[id]; if (!j) return installed
       <div class="onb-logo"><img :src="iconUrl" alt="" /></div>
       <h1 class="serif">欢迎使用雅思训练</h1>
       <p class="muted-2">软件本身不带题目。按下面两步把题库装到本机，之后断网也能练习。</p>
-      <div class="onb-steps"><span :class="{ on: s.step === 1, done: s.step > 1 }"><i>1</i>访问码</span><em /><span :class="{ on: s.step === 2, done: s.step > 2 }"><i>2</i>选择题包</span><em /><span :class="{ on: s.step === 3 }"><i>3</i>下载安装</span></div>
+      <div class="onb-steps"><span :class="{ on: s.step === 1, done: s.step > 1 }"><i><Icon v-if="s.step > 1" name="check" size="xs" /><template v-else>1</template></i>访问码</span><em /><span :class="{ on: s.step === 2, done: s.step > 2 }"><i><Icon v-if="s.step > 2" name="check" size="xs" /><template v-else>2</template></i>选择题包</span><em /><span :class="{ on: s.step === 3 }"><i>3</i>下载安装</span></div>
     </div>
 
     <!-- 1 访问码 -->
@@ -134,19 +145,31 @@ const jobText = (id: string) => { const j = s.jobs[id]; if (!j) return installed
     <!-- 2 选择 -->
     <section v-else-if="s.step === 2" class="card onb-card">
       <div class="row gap-2"><h3 class="serif grow">选择要下载的题包</h3><span v-if="s.codeOk" class="tag ok"><Icon name="check" size="xs" />访问码有效</span><span v-else-if="lockedCount" class="tag">另有 {{ lockedCount }} 个题包需要访问码</span></div>
-      <p class="muted-2">已按常用程度勾好推荐项；听力包较大，可以以后再下。</p>
+      <p class="muted-2">点每一行的「下载」，一次只装一个；也可以勾选几个一起下。默认只勾了体积小的入门包，听力包每个几百 MB，用到再下。</p>
       <div class="onb-groups">
-        <div v-for="[cat, ps] in groups" :key="cat" class="onb-group">
-          <div class="label"><Icon :name="catIcon(cat)" size="sm" />{{ cat }}</div>
-          <label v-for="p in ps" :key="p.id" class="onb-pack" :class="{ on: s.pick[p.id] || installed(p.id), dis: installed(p.id) }">
-            <input type="checkbox" :checked="s.pick[p.id] || installed(p.id)" :disabled="installed(p.id)" @change="s.pick[p.id] = ($event.target as HTMLInputElement).checked" />
-            <span class="ck"><Icon name="check" size="xs" /></span>
-            <span class="grow"><b>{{ p.name }}</b><small v-if="p.description">{{ p.description }}</small></span>
-            <span class="muted num">{{ installed(p.id) ? "已安装" : bytes(p.sizeBytes) }}</span>
-          </label>
+        <div v-for="[cat, ps] in groups" :key="cat" class="onb-group" :class="{ open: s.open[cat] }">
+          <button class="onb-gh" type="button" :aria-expanded="!!s.open[cat]" @click="s.open[cat] = !s.open[cat]">
+            <Icon :name="s.open[cat] ? 'chev-d' : 'chev-r'" size="sm" class="chev" /><Icon :name="catIcon(cat)" size="sm" /><b>{{ cat }}</b>
+            <span class="muted num">{{ ps.length }} 个 · 共 {{ bytes(sizeOf(ps)) }}</span><span class="grow" />
+            <span v-if="ps.some((p) => s.pick[p.id] && !installed(p.id) && !s.started.includes(p.id))" class="tag primary num">已选 {{ ps.filter((p) => s.pick[p.id] && !installed(p.id) && !s.started.includes(p.id)).length }}</span>
+            <span v-if="ps.some((p) => installed(p.id))" class="muted num">已装 {{ ps.filter((p) => installed(p.id)).length }}</span>
+          </button>
+          <div v-if="s.open[cat]" class="onb-gbody">
+            <label v-for="p in ps" :key="p.id" class="onb-pack" :class="{ on: s.pick[p.id] && !installed(p.id) && !s.started.includes(p.id), dis: installed(p.id) || s.started.includes(p.id) }">
+              <input type="checkbox" :checked="s.pick[p.id] || installed(p.id) || s.started.includes(p.id)" :disabled="installed(p.id) || s.started.includes(p.id)" @change="s.pick[p.id] = ($event.target as HTMLInputElement).checked" />
+              <span class="ck"><Icon name="check" size="xs" /></span>
+              <span class="grow"><b>{{ p.name }}</b><small v-if="p.description">{{ p.description }}</small></span>
+              <span class="size num" :class="{ big: (p.sizeBytes || 0) >= 100e6 }">{{ bytes(p.sizeBytes) }}</span>
+              <span v-if="installed(p.id)" class="inst"><Icon name="check" size="xs" />已安装</span>
+              <span v-else-if="s.started.includes(p.id)" class="prog num" :class="{ err: s.jobs[p.id]?.state === 'error' }">{{ jobText(p.id) }}</span>
+              <button v-else class="btn sm one-dl" type="button" :title="`只下载「${p.name}」`" @click.stop.prevent="startOne(p)"><Icon name="download" size="xs" />下载</button>
+            </label>
+          </div>
         </div>
       </div>
-      <div class="onb-foot"><button class="btn ghost" @click="s.step = 1"><Icon name="chev-l" size="sm" />改访问码</button><span class="grow" /><span class="muted num">{{ chosen.length }} 个 · {{ bytes(total) }}</span>
+      <div class="onb-foot"><button class="btn ghost" @click="s.step = 1"><Icon name="chev-l" size="sm" />改访问码</button><span class="grow" />
+        <button v-if="s.started.length" class="btn" @click="s.step = 3">下载进度 · {{ s.started.length }} 个</button>
+        <span v-if="chosen.length" class="muted num">已选 {{ chosen.length }} 个 · {{ bytes(total) }}</span>
         <button class="btn primary lg" :disabled="!chosen.length" @click="startAll"><Icon name="download" size="sm" />下载选中的题包</button></div>
     </section>
 
@@ -159,24 +182,24 @@ const jobText = (id: string) => { const j = s.jobs[id]; if (!j) return installed
         <div v-for="id in s.started" :key="id" class="onb-job"><Icon :name="catIcon(s.packs.find((p) => p.id === id)?.category)" size="sm" /><span class="grow ellipsis">{{ s.packs.find((p) => p.id === id)?.name }}</span><span class="num" :class="{ ok: jobText(id) === '已安装', err: jobText(id) === '出错' }">{{ jobText(id) }}</span></div>
       </div>
       <p class="muted-2 onb-tip">下载在后台进行，离开这一页也不会中断。装好的题包马上就能练。</p>
-      <div class="onb-foot"><RouterLink to="/downloads" class="btn">打开下载中心</RouterLink><span class="grow" /><RouterLink to="/speaking" class="btn">先练口语</RouterLink><button class="btn primary" :disabled="prog.done === 0" @click="emit('finish')">{{ prog.done === prog.n ? "开始练习" : "先用已装好的" }}<Icon name="chev-r" size="sm" /></button></div>
+      <div class="onb-foot"><button class="btn ghost" @click="s.step = 2"><Icon name="chev-l" size="sm" />再选题包</button><RouterLink to="/downloads" class="btn">打开下载中心</RouterLink><span class="grow" /><RouterLink to="/speaking" class="btn">先练口语</RouterLink><button class="btn primary" :disabled="prog.done === 0" @click="emit('finish')">{{ prog.done === prog.n ? "开始练习" : "先用已装好的" }}<Icon name="chev-r" size="sm" /></button></div>
     </section>
   </div>
 </template>
 
 <style>
-.onb { max-width: 720px; width: 100%; margin: 0 auto; padding: clamp(20px, 5vh, 48px) 32px 56px; display: flex; flex-direction: column; gap: 22px; }
+.onb { max-width: 720px; width: 100%; margin: 0 auto; padding: clamp(20px, 5vh, 48px) 32px clamp(20px, 5vh, 56px); display: flex; flex-direction: column; gap: clamp(16px, 2.6vh, 22px); }
 .onb-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .onb-logo { width: clamp(52px, 8vh, 76px); height: clamp(52px, 8vh, 76px); margin-bottom: 4px; filter: drop-shadow(0 8px 18px rgba(120, 60, 30, .18)); }
 .onb-logo img { width: 100%; height: 100%; }
 .onb-head h1 { font-size: clamp(26px, 4vh, 34px); font-weight: 500; }
-.onb-steps { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: var(--fs-12); color: var(--c-text-3); }
+.onb-steps { display: flex; align-items: center; gap: 10px; margin-top: clamp(6px, 1.4vh, 14px); font-size: var(--fs-12); color: var(--c-text-3); }
 .onb-steps span { display: inline-flex; align-items: center; gap: 6px; }
-.onb-steps i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: var(--c-surface-3); font-size: 11px; }
-.onb-steps span.on { color: var(--c-text); font-weight: 500; } .onb-steps span.on i { background: var(--c-primary); color: #fff; }
-.onb-steps span.done i { background: var(--c-correct); color: #fff; }
+.onb-steps i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: var(--c-surface-3); color: var(--c-text-2); font-size: 11px; font-variant-numeric: tabular-nums; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.onb-steps span.on { color: var(--c-text); font-weight: 500; } .onb-steps span.on i { background: var(--c-primary-fill); color: var(--c-on-primary); }
+.onb-steps span.done { color: var(--c-text-2); } .onb-steps span.done i { background: var(--c-correct-soft); color: var(--c-correct-text); }
 .onb-steps em { width: 28px; height: 1px; background: var(--c-border-strong); }
-.onb-card { padding: 26px 28px; display: flex; flex-direction: column; gap: 10px; animation: onb-in var(--dur-slow) var(--ease); }
+.onb-card { padding: 26px 28px 22px; display: flex; flex-direction: column; gap: 10px; animation: onb-in var(--dur-slow) var(--ease); box-shadow: var(--sh-2); }
 @keyframes onb-in { from { opacity: 0; transform: translateY(6px); } }
 .onb-card h3 { font-size: 22px; font-weight: 500; }
 .onb-card > .muted-2 { line-height: 1.7; }
@@ -186,21 +209,36 @@ const jobText = (id: string) => { const j = s.jobs[id]; if (!j) return installed
 .code-row .input .show-code, .code-in .input .show-code { height: 26px; padding: 0 8px; margin-right: -6px; color: var(--c-text-3); font-weight: 400; }
 .code-row .input.bad { border-color: var(--c-wrong); }
 .code-row .btn { height: 42px; }
-.code-err { display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); }
+.code-err { display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); line-height: 1.5; }
 .onb-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--c-divider); }
 .small-link { font-size: var(--fs-12); }
-.onb-groups { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; max-height: max(180px, calc(100vh - 500px)); overflow: auto; padding-right: 4px; }
-.onb-group .label { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.onb-pack { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--c-border); background: var(--n-0); margin-bottom: 6px; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.onb-groups { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; max-height: max(140px, calc(78vh - 410px)); overflow: auto; /* 实测：窗口 720–1000 高时卡片和底部说明正好不出滚动条 */ padding-right: 4px; margin-right: -4px; }
+.onb-group { flex: none; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-surface); overflow: hidden; }
+.onb-gh { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 14px 0 10px; border: 0; background: transparent; text-align: left; font-size: var(--fs-13); color: var(--c-text-2); transition: background var(--dur-fast) var(--ease); }
+.onb-gh:hover { background: var(--c-hover); }
+.onb-gh b { font-weight: 600; color: var(--c-text); }
+.onb-gh .chev { color: var(--c-text-3); }
+.onb-gh .muted { font-size: var(--fs-12); }
+.onb-gbody { padding: 2px 10px 8px; border-top: 1px solid var(--c-divider); padding-top: 8px; }
+.onb-pack .size { font-size: var(--fs-12); color: var(--c-text-3); white-space: nowrap; min-width: 56px; text-align: right; }
+.onb-pack .size.big { color: var(--c-warn-text); font-weight: 500; }
+.onb-pack .one-dl { flex: none; }
+.onb-pack .prog { font-size: var(--fs-12); color: var(--c-text-2); min-width: 52px; text-align: right; white-space: nowrap; }
+.onb-pack .prog.err { color: var(--c-wrong-text); }
+.onb-pack { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--c-border); background: var(--n-0); margin-bottom: 6px; transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.onb-pack:has(input:focus-visible) { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 .onb-pack:hover { border-color: var(--c-border-strong); }
 .onb-pack.on { border-color: var(--c-primary-soft-2); background: var(--c-primary-soft); }
-.onb-pack.dis { opacity: .6; }
+.onb .onb-pack.dis { background: transparent; border-color: var(--c-divider); }
+.onb .onb-pack.dis b { color: var(--c-text-2); }
+.onb .onb-pack.dis .ck { background: var(--c-correct-soft); border-color: transparent; color: var(--c-correct-text); }
+.onb-pack .inst { min-width: 52px; justify-content: flex-end; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-12); color: var(--c-correct-text); white-space: nowrap; }
 .onb-pack input { position: absolute; opacity: 0; pointer-events: none; }
 .onb-pack .ck { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--c-border-strong); display: grid; place-items: center; color: transparent; flex: none; background: var(--n-0); }
-.onb-pack.on .ck { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+.onb-pack.on .ck { background: var(--c-primary-fill); border-color: var(--c-primary-fill); color: var(--c-on-primary); }
 .onb-pack b { display: block; font-weight: 500; font-size: var(--fs-13); }
 .onb-pack small { display: block; color: var(--c-text-3); font-size: var(--fs-12); }
-.onb-pack .muted { font-size: var(--fs-12); }
+.onb-pack .muted { font-size: var(--fs-12); white-space: nowrap; }
 .onb-bar { height: 8px; margin-top: 6px; }
 .onb-bytes { font-size: var(--fs-12); }
 .onb-jobs { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }

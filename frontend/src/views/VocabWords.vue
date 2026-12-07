@@ -66,6 +66,7 @@ const tabs = [{ k: "book", l: "词书" }, { k: "star", l: "生词本" }, { k: "w
           <div v-if="vs.cards[cur.e.id]?.mastered" class="row gap-2 unkill"><span class="muted">这个词已斩，不会出现在复习里。</span><button class="btn sm" @click="unkill(cur.e.id)">恢复复习</button></div>
         </div>
         <EmptyState v-else-if="cur" icon="words" :title="cur.word" body="已安装的词书里没有这个词。装上更大的词书（如基础词 NGSL）后会自动出现释义。" />
+        <div v-else-if="vs.loaded" class="vw-blank"><Icon name="words" size="xl" /><p>左边选一个词，这里显示释义、例句和真题出处。</p></div>
       </section>
     </div>
   </div>
@@ -75,20 +76,23 @@ const tabs = [{ k: "book", l: "词书" }, { k: "star", l: "生词本" }, { k: "w
 .vw { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .vw .toolbar { gap: 8px; } .vw .toolbar h1 { margin-left: 4px; }
 .vw .toolbar .search { margin-left: auto; width: 300px; height: 34px; }
-.vw .toolbar .search .clear { border: 0; background: var(--c-hover); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; padding: 0; }
+.vw .toolbar .search .clear { border: 0; background: var(--c-selected); color: var(--c-text-2); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; padding: 0; flex: none; }
+.vw .toolbar .search .clear:hover { color: var(--c-text); }
 .vw-body { flex: 1; min-height: 0; display: flex; }
 .vw-list { width: 380px; flex: none; border-right: 1px solid var(--c-divider); display: flex; flex-direction: column; background: var(--c-bg); }
-.vw-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-size: var(--fs-12); }
+.vw-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; font-size: var(--fs-12); }
 .vw-rows { flex: 1; overflow: auto; padding: 0 8px 20px; }
-.vw-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; background: transparent; border-radius: 12px; text-align: left; }
+.vw-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; background: transparent; border-radius: 12px; text-align: left; transition: background var(--dur-fast) var(--ease); }
 .vw-row:hover { background: var(--c-hover); }
 .vw-row.on { background: var(--c-surface-3); }
 .vw-row .grow { display: flex; flex-direction: column; min-width: 0; }
-.vw-row b { font-size: 17px; font-weight: 500; }
+.vw-row b { font-size: 17px; font-weight: 500; line-height: 1.35; }
 .vw-row .ellipsis { font-size: var(--fs-12); color: var(--c-text-3); }
-.vw-row .ex2 { font-size: var(--fs-11); white-space: nowrap; }
+.vw-row .ex2 { font-size: var(--fs-11); white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 .vw-rows .more { width: 100%; margin-top: 6px; }
 .vw-detail { flex: 1; min-width: 0; overflow: auto; padding: 28px 36px 60px; background: var(--c-surface); }
 .vw-card { max-width: 760px; margin: 0 auto; padding: 28px 32px; }
 .unkill { margin-top: 16px; font-size: var(--fs-12); }
+.vw-blank { height: 100%; min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--c-text-4); text-align: center; }
+.vw-blank p { font-size: var(--fs-13); color: var(--c-text-3); }
 </style>

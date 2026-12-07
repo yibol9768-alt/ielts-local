@@ -129,7 +129,7 @@ function fmt(t?: number) { if (t == null) return ""; const m = Math.floor(t / 60
 .ts.ans .tx { text-decoration: underline; text-decoration-color: var(--c-primary-soft-2); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .ts.focus .tx { background: var(--c-hl-answer); box-shadow: 0 0 0 3px var(--c-hl-answer); border-radius: 4px; text-decoration: none; }
 .w { border-radius: 3px; transition: background 80ms, color 80ms; }
-.w.on { background: var(--c-primary); color: #fff; box-shadow: 0 0 0 2px var(--c-primary); }
+.w.on { background: var(--c-primary-fill, var(--c-primary)); color: var(--c-on-primary); box-shadow: 0 0 0 2px var(--c-primary-fill, var(--c-primary)); }
 .transcript .zh { display: inline-block; width: 100%; text-decoration: none; }
 .transcript.blind .tx .w, .transcript.blind .tx { color: transparent; text-shadow: 0 0 9px var(--n-400); }
 .transcript.blind .ts.cur .w.on { color: transparent; }

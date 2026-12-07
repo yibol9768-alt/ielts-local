@@ -165,10 +165,10 @@ const rel = computed(() => [
 .sense-row { display: flex; gap: 12px; align-items: baseline; padding: 3px 0; font-size: 17px; }
 .sense-row .pos { font-family: var(--font-read); font-style: italic; color: var(--c-text-3); min-width: 38px; font-size: 15px; }
 .zh-list { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.zh-item em { font-style: normal; font-size: 11px; color: var(--c-primary); background: var(--c-primary-soft); border-radius: 5px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+.zh-item em { font-style: normal; font-size: 11px; font-weight: 500; color: var(--c-primary-text); background: var(--c-primary-soft); border-radius: 5px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
 .zh-item.common { font-weight: 500; }
 .mnemo { display: flex; gap: 10px; align-items: flex-start; background: var(--c-warn-soft); border: 0; border-radius: 12px; padding: 12px 14px; color: var(--c-text); }
-.mnemo .ic { color: var(--c-warn); margin-top: 3px; }
+.mnemo .ic { color: var(--c-warn-text); margin-top: 4px; }
 .mnemo p { font-size: var(--fs-14); line-height: 1.7; }
 .morph-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .mseg { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 10px; background: var(--c-surface-3); }
@@ -177,12 +177,13 @@ const rel = computed(() => [
 .ex { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; width: 100%; text-align: left; border: 0; background: transparent; font: inherit; }
 .ex .play { margin-top: 2px; flex: none; }
 .ex .en { font-family: var(--font-read); font-size: 16.5px; line-height: 1.6; user-select: text; }
-.ex .en b { color: var(--c-primary); font-weight: 600; }
+.ex .en b { color: var(--c-primary-text); font-weight: 600; }
 .ex .zh2 { font-size: var(--fs-13); color: var(--c-text-2); line-height: 1.6; }
-.ex.real { border-radius: 10px; padding: 8px; margin: 0 -8px; cursor: pointer; }
+.ex.real { border-radius: 10px; padding: 8px; margin: 0 -8px; width: calc(100% + 16px); cursor: pointer; transition: background var(--dur-fast) var(--ease); }
 .ex.real:hover { background: var(--c-hover); }
 .ex.real .tag { margin-top: 3px; flex: none; }
-.zh2.src { color: var(--c-text-3); font-size: var(--fs-12); }
+.zh2.src { color: var(--c-text-3); font-size: var(--fs-12); margin-top: 2px; }
+.ex.real:hover .zh2.src { color: var(--c-text-2); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip2 { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 9px; background: var(--c-surface-3); font-size: var(--fs-13); color: var(--c-text-2); }
 .chip2 b { color: var(--c-text); font-weight: 600; font-family: var(--font-read); font-size: 15px; }
@@ -191,10 +192,11 @@ const rel = computed(() => [
 .rel-row .label { margin: 0; min-width: 30px; }
 .conf { font-size: var(--fs-13); line-height: 1.7; color: var(--c-text-2); padding: 2px 0; }
 .conf b { font-family: var(--font-read); font-size: 15px; color: var(--c-text); margin-right: 10px; }
-.wc-ai .adv-toggle { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--c-text-2); font-size: var(--fs-13); padding: 4px 6px; margin-left: -6px; border-radius: 8px; }
-.wc-ai .adv-toggle:hover { background: var(--c-hover); }
+.wc-ai .adv-toggle { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--c-text-2); font-size: var(--fs-13); padding: 4px 6px; margin-left: -6px; border-radius: 8px; transition: background var(--dur-fast), color var(--dur-fast); }
+.wc-ai .adv-toggle:hover { background: var(--c-hover); color: var(--c-text); }
 .wc-ai-box { height: 380px; display: flex; flex-direction: column; margin-top: 8px; border: 1px solid var(--c-divider); border-radius: 16px; background: var(--c-bg); overflow: hidden; }
 .forms { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-12); }
+.forms b { margin-left: 2px; }
 .forms b { color: var(--c-text); font-weight: 600; }
 .src-modal { font-family: var(--font-read); font-size: 16px; line-height: 1.8; max-height: 60vh; overflow: auto; user-select: text; }
 .src-modal p { margin-bottom: 12px; }

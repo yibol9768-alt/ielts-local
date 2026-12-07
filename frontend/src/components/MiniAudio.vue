@@ -47,7 +47,7 @@ defineExpose({ play: () => { if (!s.playing) toggle(); }, stop: () => { a?.pause
 <style>
 .mini-audio { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px 0 4px; border-radius: var(--r-full); background: var(--c-surface-3); color: var(--c-text-2); font-size: var(--fs-12); min-width: 0; }
 .mini-audio.compact { padding-right: 10px; }
-.ma-btn { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--c-primary); color: #fff; display: grid; place-items: center; flex: none; transition: transform var(--dur-fast); }
+.ma-btn { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--c-primary-fill); color: #fff; display: grid; place-items: center; flex: none; transition: transform var(--dur-fast); }
 .ma-btn:hover { transform: scale(1.06); }
 .ma-track { width: 120px; height: 4px; border-radius: 2px; background: var(--c-border-strong); overflow: hidden; cursor: pointer; }
 .ma-track i { display: block; height: 100%; background: var(--c-primary); transition: width 120ms linear; }

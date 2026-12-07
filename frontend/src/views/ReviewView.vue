@@ -385,7 +385,7 @@ function hsplitDown(e: PointerEvent) {
 
     <div v-else-if="part" class="rv-body" @mouseup="onPick">
       <!-- 左：原文 / 听力原文 -->
-      <section class="rv-passage" :style="{ flex: `0 0 ${s.ai ? 'calc(' + leftW + ' - 200px)' : leftW}` }">
+      <section class="rv-passage" :style="{ flex: `0 1 ${s.ai ? 'calc(' + leftW + ' - 200px)' : leftW}` }">
         <div class="rv-tools">
           <button class="toggle" :class="{ on: s.showAnswerSent && ctx.showAnswers }" :disabled="!ctx.showAnswers" @click="s.showAnswerSent = !s.showAnswerSent"><Icon name="target" size="sm" />答案句</button>
           <button class="toggle" :class="{ on: s.zhMode !== 'off' }" :disabled="!hasZh" :title="hasZh ? '' : '暂无翻译'" @click="s.zhMode = s.zhMode === 'off' ? 'sentence' : 'off'"><Icon name="translate" size="sm" />{{ hasZh ? "翻译" : "暂无翻译" }}</button>
@@ -433,7 +433,7 @@ function hsplitDown(e: PointerEvent) {
               <span class="qno" :class="verdict(r.q)">{{ r.num }}</span>
               <span class="ans-line grow">
                 <span class="muted-2">你的答案</span>
-                <b v-if="r.q.userAnswer" :class="{ strike: verdict(r.q) === 'bad' }">{{ r.q.userAnswer }}</b><span v-else class="muted">未作答</span>
+                <b v-if="r.q.userAnswer" :class="{ strike: verdict(r.q) === 'bad' }">{{ r.q.userAnswer }}</b><span v-else class="muted no-ans">未作答</span>
                 <span v-if="optLabel(r.g, r.q, r.q.userAnswer)" class="opt-t"> {{ optLabel(r.g, r.q, r.q.userAnswer) }}</span>
                 <template v-if="ctx.showAnswers && verdict(r.q) === 'bad' && r.q.rightAnswer"><span class="muted"> · 正确答案 </span><b class="right">{{ firstAnswer(r.q.rightAnswer) }}</b><span v-if="optLabel(r.g, r.q, firstAnswer(r.q.rightAnswer))" class="opt-t"> {{ optLabel(r.g, r.q, firstAnswer(r.q.rightAnswer)) }}</span></template>
               </span>

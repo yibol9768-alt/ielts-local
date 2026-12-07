@@ -30,7 +30,7 @@ const view = computed(() => {
 .ai-gate { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 26px; gap: 8px; }
 .ai-gate .ai-empty-ic { width: 46px; height: 46px; border-radius: 15px; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; margin-bottom: 4px; }
 .ai-gate h4 { font-size: 18px; font-weight: 500; }
-.ai-gate p { font-family: var(--font-read); font-size: 14.5px; line-height: 1.7; color: var(--c-text-2); margin-bottom: 6px; max-width: 380px; }
+.ai-gate p { font-family: var(--font-read); font-size: 14.5px; line-height: 1.7; color: var(--c-text-2); margin-bottom: 6px; max-width: 380px; text-wrap: balance; }
 .ai-gate.compact { padding: 12px; flex: none; }
 .ai-gate.compact h4 { font-size: 16px; }
 .ai-gate.compact p { font-size: 13.5px; }

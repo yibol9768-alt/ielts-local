@@ -101,6 +101,14 @@ async function remove(packId: string, name: string) {
 const pctOf = (j: BankJob) => (j.total ? Math.min(100, (j.received / j.total) * 100) : 0);
 const stateText: Record<string, string> = { queued: "准备中…", verifying: "正在校验 SHA-256…", installing: "正在安装…", paused: "已暂停", error: "出错了" };
 const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen" : c === "口语" ? "mic" : c === "词表" ? "words" : "book");
+// 本机题包的内容量：阅读听力按篇，写作按题，口语按话题，词书按词；没有媒体文件时不显示“0 B”（纯展示）
+const contentOf = (c: Record<string, number> = {}) => [
+  c.speakingTopics ? `${c.speakingTopics} 个话题` : c.units ? `${c.units} 篇` : "",
+  c.writingUnits ? `${c.writingUnits} 道写作题` : "", c.vocabularyWords ? `${c.vocabularyWords} 词` : ""
+].filter(Boolean);
+const localMeta = (p: { counts?: Record<string, number>; mediaBytes?: number; importedFrom?: string }) => [...contentOf(p.counts), p.mediaBytes ? bytes(p.mediaBytes) : "", sourceOf(p.importedFrom)].filter(Boolean).join(" · ");
+// 本机题包没有分类字段，按名称前缀（“听力 · …”）挑图标；纯展示
+const nameIcon = (n = "") => (/^听力/.test(n) ? "head" : /^写作/.test(n) ? "pen" : /^口语/.test(n) ? "mic" : /词/.test(n.split("·")[0]) ? "words" : /^(阅读|入门)/.test(n) ? "book" : "box");
 </script>
 
 <template>
@@ -113,7 +121,7 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
         <div class="dl-hero">
           <div class="grow">
             <h2 class="serif">题库下载</h2>
-            <p class="muted-2">软件和题库分开。按需下载题包，下载完成后自动校验、安装，之后断网也能练。</p>
+            <p class="muted-2">软件和题库分开。每个题包单独下载，用到哪个下哪个；下载完成后自动校验、安装，之后断网也能练。</p>
           </div>
           <div class="src-chip" :class="{ ok: s.ok, bad: !s.ok && !s.loading }">
             <Icon :name="s.ok ? 'cloud' : 'offline'" size="sm" />
@@ -156,7 +164,7 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
           <div v-for="r in rows" :key="r.pack.id" class="dl-row">
             <div class="pack-ic"><Icon :name="catIcon(r.pack.category)" /></div>
             <div class="dl-meta">
-              <div class="row gap-2"><b>{{ r.pack.name }}</b><span class="tag">v{{ r.pack.version }}</span><span v-if="r.pack.access === 'code'" class="tag warn"><Icon name="key" size="xs" />访问码</span></div>
+              <div class="row gap-2"><b>{{ r.pack.name }}</b><span class="tag">v{{ r.pack.version }}</span><span v-if="r.pack.access === 'code'" class="tag outline" title="需要访问码才能下载"><Icon name="key" size="xs" />访问码</span></div>
               <p v-if="r.pack.description" class="desc">{{ r.pack.description }}</p>
               <p class="meta num">{{ r.pack.category || "题包" }}<template v-if="r.pack.unitCount"> · {{ r.pack.unitCount }} 篇</template> · {{ bytes(r.pack.sizeBytes) }}<template v-if="r.pack.updatedAt"> · 更新于 {{ shortDate(r.pack.updatedAt) }}</template></p>
               <div v-if="r.state === 'job' && r.job" class="job">
@@ -168,9 +176,9 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
               </div>
             </div>
             <div class="dl-act">
-              <template v-if="r.state === 'none'"><button class="btn primary sm" @click="download(r.pack)"><Icon name="download" size="sm" />下载</button></template>
+              <template v-if="r.state === 'none'"><button class="btn primary sm" :title="`只下载「${r.pack.name}」`" @click="download(r.pack)"><Icon name="download" size="sm" />下载<span class="btn-size num">{{ bytes(r.pack.sizeBytes) }}</span></button></template>
               <template v-else-if="r.state === 'locked'"><RouterLink to="/settings?section=source" class="btn sm"><Icon name="lock" size="sm" />需要访问码</RouterLink></template>
-              <template v-else-if="r.state === 'update'"><button class="btn primary sm" @click="download(r.pack)"><Icon name="download" size="sm" />更新到 v{{ r.pack.version }}</button></template>
+              <template v-else-if="r.state === 'update'"><button class="btn primary sm" :title="`只更新「${r.pack.name}」`" @click="download(r.pack)"><Icon name="download" size="sm" />更新到 v{{ r.pack.version }}<span class="btn-size num">{{ bytes(r.pack.sizeBytes) }}</span></button></template>
               <template v-else-if="r.state === 'job' && r.job">
                 <button v-if="r.job.state === 'downloading'" class="btn sm" @click="bridge!.pause(r.pack.id)"><Icon name="pause" size="xs" />暂停</button>
                 <button v-else-if="r.job.state === 'paused' || r.job.state === 'error'" class="btn primary sm" @click="download(r.pack)"><Icon name="play" size="xs" />{{ r.job.state === "error" ? "重试" : "继续" }}</button>
@@ -190,9 +198,9 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
           <h3 class="dl-sub">{{ s.ok ? "本机导入的题包" : "已安装的题包" }}<small v-if="!s.ok" class="muted"> · 暂时连不上题库服务，无法检查更新</small></h3>
           <div class="card dl-list">
             <div v-for="p in localOnly" :key="p.packId" class="dl-row">
-              <div class="pack-ic"><Icon name="box" /></div>
-              <div class="dl-meta"><div class="row gap-2"><b>{{ p.name }}</b><span class="tag">v{{ p.version }}</span></div><p class="meta num">{{ p.counts?.units ?? 0 }} 篇 · {{ bytes(p.mediaBytes) }} · {{ sourceOf(p.importedFrom) }}</p></div>
-              <div class="dl-act"><button class="switch" :class="{ on: p.enabled }" @click="toggle(p.packId, !p.enabled)" /><button class="btn ghost sm icon" title="删除" @click="remove(p.packId, p.name)"><Icon name="trash" size="sm" /></button></div>
+              <div class="pack-ic"><Icon :name="nameIcon(p.name)" /></div>
+              <div class="dl-meta"><div class="row gap-2"><b>{{ p.name }}</b><span class="tag">v{{ p.version }}</span></div><p class="meta num">{{ localMeta(p) }}</p></div>
+              <div class="dl-act"><button class="switch" :class="{ on: p.enabled }" :title="p.enabled ? '停用' : '启用'" @click="toggle(p.packId, !p.enabled)" /><button class="btn ghost sm icon" title="删除" @click="remove(p.packId, p.name)"><Icon name="trash" size="sm" /></button></div>
             </div>
           </div>
         </template>
@@ -208,35 +216,41 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
 .dl .toolbar h1 { margin-left: 0; }
 .dl-scroll { flex: 1; overflow: auto; }
 .dl-inner { max-width: 960px; margin: 0 auto; padding: 30px 36px 60px; }
-.dl-hero { display: flex; align-items: flex-end; gap: 20px; margin-bottom: 22px; }
+.dl-hero { display: flex; align-items: flex-end; gap: 20px; margin-bottom: 24px; }
+.dl-hero .muted-2 { line-height: 1.6; }
 .dl-hero h2 { font-size: 30px; font-weight: 500; margin-bottom: 6px; }
-.src-chip { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 12px; background: var(--c-surface-3); font-size: var(--fs-12); color: var(--c-text-2); white-space: nowrap; }
+.src-chip { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px 0 12px; border-radius: var(--r-md); background: var(--c-surface-3); font-size: var(--fs-12); color: var(--c-text-2); white-space: nowrap; flex: none; }
 .src-chip.ok { background: var(--c-correct-soft); color: var(--c-correct-text); }
-.src-chip.bad { background: var(--c-warn-soft); color: var(--c-warn); }
-.src-set { padding: 3px 8px; border-radius: 8px; color: inherit; font-weight: 600; }
+.src-chip.bad { background: var(--c-warn-soft); color: var(--c-warn-text); }
+.src-set { padding: 3px 8px; border-radius: 7px; color: inherit; font-weight: 600; margin-left: 2px; border-left: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 0 7px 7px 0; transition: background var(--dur-fast); }
 .src-set:hover { background: var(--c-hover); }
 .dl-filter { margin-bottom: 14px; }
 .dl-list { overflow: hidden; }
-.dl-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 16px 18px; }
+.dl-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px; transition: background var(--dur-fast) var(--ease); }
+.dl-row:hover { background: color-mix(in srgb, var(--c-hover) 60%, transparent); }
 .dl-row + .dl-row { border-top: 1px solid var(--c-divider); }
 .dl-meta b { font-size: var(--fs-14); font-weight: 600; }
-.dl-meta .desc { font-size: var(--fs-13); color: var(--c-text-2); margin-top: 2px; }
-.dl-meta .meta { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 2px; }
+.dl-meta .desc { font-size: var(--fs-13); color: var(--c-text-2); margin-top: 3px; line-height: 1.5; }
+.dl-meta .meta { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 3px; }
 .job { margin-top: 10px; max-width: 460px; }
 .job-line { font-size: var(--fs-12); color: var(--c-text-2); margin-top: 6px; }
 .job-line .err { color: var(--c-wrong-text); }
-.dl-act { display: flex; align-items: center; gap: 8px; }
-.installed { display: inline-flex; align-items: center; gap: 4px; color: var(--c-correct-text); font-size: var(--fs-12); font-weight: 500; margin-right: 6px; }
-.dl-sub { font-family: var(--font-display); font-weight: 500; font-size: 18px; margin: 30px 0 12px; }
+.dl-act { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 150px; }
+.dl-act .btn-size { font-weight: 400; opacity: .85; padding-left: 7px; margin-left: 1px; border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+.installed { display: inline-flex; align-items: center; gap: 4px; color: var(--c-correct-text); font-size: var(--fs-12); font-weight: 500; margin-right: 4px; }
+.dl-sub { font-family: var(--font-display); font-weight: 500; font-size: 18px; margin: 32px 0 12px; }
+.dl-sub small { font-family: var(--font-ui); font-size: var(--fs-12); font-weight: 400; }
 .dl-foot { font-size: var(--fs-12); margin-top: 22px; line-height: 1.7; }
 .code-card { display: flex; gap: 14px; padding: 18px 20px; margin-bottom: 16px; background: linear-gradient(135deg, var(--c-primary-soft), var(--c-surface) 60%); border-color: var(--c-primary-soft-2); }
 .code-card.bad { background: var(--c-wrong-soft); border-color: transparent; }
 .code-card b { font-size: var(--fs-14); font-weight: 600; }
 .code-card .muted-2 { font-size: var(--fs-13); margin-top: 2px; line-height: 1.6; }
-.code-ic { width: 38px; height: 38px; border-radius: 12px; background: var(--c-surface); color: var(--c-primary); display: grid; place-items: center; flex: none; box-shadow: var(--sh-2); }
+.code-ic { width: 38px; height: 38px; border-radius: 12px; background: var(--c-surface); color: var(--c-primary); display: grid; place-items: center; flex: none; box-shadow: var(--sh-2); border: 1px solid var(--c-border); }
 .code-in { margin-top: 12px; max-width: 560px; }
 .code-in .input input { font-family: var(--font-mono); letter-spacing: .03em; }
 .code-in .input .show-code { height: 26px; padding: 0 8px; margin-right: -6px; color: var(--c-text-3); font-weight: 400; }
 .code-msg { margin-top: 8px; font-size: var(--fs-13); }
-.linkish { border: 0; background: none; color: var(--c-primary); padding: 0 2px; font-size: inherit; }
+.linkish { border: 0; background: none; color: var(--c-primary-text); padding: 0 2px; font-size: inherit; font-weight: 500; }
+.linkish:hover { text-decoration: underline; }
+.dl-list .no-rows { padding: 28px 18px; text-align: center; color: var(--c-text-3); font-size: var(--fs-13); }
 </style>

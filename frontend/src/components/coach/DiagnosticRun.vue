@@ -120,7 +120,7 @@ const bandTxt = (b: number | null) => (b == null ? "—" : b.toFixed(1));
           <div v-for="(st, i) in s.steps" :key="st.key" class="dg-step" :class="[{ done: st.done }, k(st)?.cls]">
             <span class="dg-no">{{ st.done ? "✓" : i + 1 }}</span>
             <span class="kind-ic"><Icon :name="k(st)?.icon || 'book'" /></span>
-            <div class="grow"><b>{{ st.titleZh }}<span v-if="st.optional" class="tag">可选</span></b><span>约 {{ st.minutes }} 分钟 · {{ st.kind === "writing" ? "交卷后点 AI 改卷才计入写作估分" : st.kind === "speaking" ? "随机一套 Part 1–3，AI 评分后计入" : st.kind === "listening" ? "开始前建议选「仿真」：音频连续播放、按考试时长计时；交卷后自动计入" : "开始前建议选按考试时长计时（60 分钟）；交卷后自动计入" }}<template v-if="st.blankAt && !st.done"> · <b class="blank-warn">上次交的是空卷（没作答），没有计入诊断，请重做</b></template></span></div>
+            <div class="grow"><b>{{ st.titleZh }}<span v-if="st.optional" class="tag">可选</span></b><span>约 {{ st.minutes }} 分钟 · {{ st.kind === "writing" ? "交卷后点 AI 改卷才计入写作估分" : st.kind === "speaking" ? "随机一套 Part 1–3，AI 评分后计入" : st.kind === "listening" ? "开始前建议选「自动播放」：音频连续播放、按考试时长计时；交卷后自动计入" : "开始前建议选按考试时长计时（60 分钟）；交卷后自动计入" }}<template v-if="st.blankAt && !st.done"> · <b class="blank-warn">上次交的是空卷（没作答），没有计入诊断，请重做</b></template></span></div>
             <span v-if="st.done" class="tag ok">已完成</span>
             <button v-else class="btn sm" :class="{ primary: !st.optional }" :disabled="!!s.busy" @click="go(st)">{{ s.busy === st.key ? "打开中…" : "开始" }}</button>
           </div>
@@ -150,7 +150,7 @@ const bandTxt = (b: number | null) => (b == null ? "—" : b.toFixed(1));
 .dg-step .grow > span { display: block; font-size: var(--fs-12); color: var(--c-text-3); margin-top: 2px; }
 .dg-no { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--c-surface-3); color: var(--c-text-2); flex: none; }
 .blank-warn { display: inline; color: var(--c-wrong-text); font-weight: 500; font-size: inherit; }
-.dg-step.done .dg-no { background: var(--c-correct); color: #fff; }
+.dg-step.done .dg-no { background: var(--c-correct-fill); color: #fff; }
 .dg-step.done b { color: var(--c-text-2); }
 .dg-bands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 10px 22px 4px; }
 .dg-bands div { background: var(--c-bg); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; }

@@ -129,7 +129,7 @@ function splitDown(e: PointerEvent) {
       <div class="splitter" @pointerdown="splitDown" />
       <div class="questions w-answer">
         <textarea v-model="s.text" class="essay" spellcheck="false" autocomplete="off" autocorrect="off" data-gramm="false" placeholder="在这里写作文…" @focus="!s.started && start()" />
-        <div class="wc-bar"><span class="num" :class="{ low: words < minWords }">Word count: {{ words }}</span><span class="muted">至少 {{ minWords }} 词</span><span class="grow" /><span class="muted">草稿自动保存在本机</span></div>
+        <div class="wc-bar"><span class="wc-n num" :class="{ low: words < minWords, ok: words >= minWords }"><Icon v-if="words >= minWords" name="check" size="xs" />Word count: <b>{{ words }}</b></span><span class="muted">至少 {{ minWords }} 词</span><span class="grow" /><span class="muted row gap-1"><Icon name="check" size="xs" />草稿自动保存在本机</span></div>
       </div>
     </div>
     <footer v-if="s.u" class="exam-nav" :inert="paused"><span class="grow" /><button class="btn primary lg finish" :disabled="!canSubmit" @click="askSubmit">{{ s.submitting ? "提交中…" : "交卷" }}</button></footer>
@@ -156,15 +156,22 @@ function splitDown(e: PointerEvent) {
 
 <style>
 .write .w-prompt .para { font-size: calc(17px * var(--text-scale)); }
+.write .w-prompt .p-title { margin-bottom: 14px; }
 .w-img { display: block; margin: 8px 0 16px; }
 .w-ltabs { position: sticky; top: -1px; z-index: 2; display: flex; justify-content: flex-start; padding: 0 0 14px; margin-bottom: 4px; background: linear-gradient(var(--c-exam-paper) 75%, transparent); }
-.w-refnote { display: flex; gap: 6px; align-items: center; font-size: var(--fs-12); color: var(--c-text-3); margin-bottom: 12px; }
-.bar-btn.ref-toggle.on { color: var(--c-primary); background: var(--c-primary-soft); }
-.w-answer { display: flex; flex-direction: column; padding: 20px 28px 16px; }
-.essay { flex: 1; width: 100%; resize: none; border: 1px solid var(--c-border); border-radius: 16px; background: var(--n-0); padding: 18px 20px; font-family: var(--font-read); font-size: calc(17px * var(--text-scale)); line-height: 1.75; outline: none; user-select: text; cursor: text; }
+.w-refnote { display: flex; gap: 6px; align-items: center; font-size: var(--fs-12); color: var(--c-text-2); margin-bottom: 12px; line-height: 1.5; }
+.w-refnote .ic { color: var(--c-text-3); flex: none; }
+.bar-btn.ref-toggle.on { color: var(--c-primary-text); background: var(--c-primary-soft); }
+.w-answer { display: flex; flex-direction: column; padding: 20px 28px 14px; }
+.essay { flex: 1; width: 100%; resize: none; border: 1px solid var(--c-border); border-radius: var(--r-xl); background: var(--n-0); padding: 20px 24px; font-family: var(--font-read); font-size: calc(17px * var(--text-scale)); line-height: 1.8; color: var(--c-text); outline: none; user-select: text; cursor: text; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.essay::placeholder { color: var(--c-text-4); }
 .essay:focus { border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-focus); }
-.wc-bar { display: flex; gap: 12px; align-items: center; padding: 10px 4px 0; font-size: var(--fs-13); }
-.wc-bar .low { color: var(--c-warn); }
+.wc-bar { display: flex; gap: 12px; align-items: center; padding: 10px 6px 0; font-size: var(--fs-12); color: var(--c-text-3); }
+.wc-bar .wc-n { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-13); color: var(--c-text-2); }
+.wc-bar .wc-n b { font-weight: 600; min-width: 2ch; }
+/* 不足字数：暖黄的深色版本（原 warn 色在浅底上对比度不足 4.5:1） */
+.wc-bar .wc-n.low { color: var(--c-warn-text); }
+.wc-bar .wc-n.ok { color: var(--c-correct-text); }
 .ocr-busy { display: flex; align-items: center; gap: 12px; padding: 30px 0; justify-content: center; }
 .ocr-text { font-family: var(--font-read); font-size: 15px; }
 </style>

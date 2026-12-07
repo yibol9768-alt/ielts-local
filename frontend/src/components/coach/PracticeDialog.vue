@@ -49,5 +49,5 @@ function open(it: PracticeItem) {
 .pr-item b { display: block; font-weight: 500; font-size: var(--fs-13); }
 .pr-item .grow > span { font-size: var(--fs-12); color: var(--c-text-3); }
 .pr-no { width: 24px; height: 24px; border-radius: 8px; background: var(--c-surface-3); display: grid; place-items: center; font-size: 11px; font-weight: 600; flex: none; }
-.pr-item .t-go { color: var(--c-primary); font-size: var(--fs-12); font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
+.pr-item .t-go { color: var(--c-primary-text); font-size: var(--fs-12); font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
 </style>

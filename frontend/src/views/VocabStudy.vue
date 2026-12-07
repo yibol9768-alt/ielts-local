@@ -204,11 +204,11 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
 <template>
   <div class="vstudy">
     <header class="vs-bar drag">
-      <button class="btn ghost sm icon" title="退出（Esc）" @click="exit"><Icon name="x" /></button>
-      <b class="serif">{{ title }}</b>
+      <div class="vs-bar-l"><button class="btn ghost sm icon" title="退出（Esc）" @click="exit"><Icon name="x" /></button>
+      <b class="serif">{{ title }}</b></div>
       <div class="vs-prog"><div class="bar"><i :style="{ width: pct + '%' }" /></div></div>
-      <span class="muted num">{{ doneSteps }} / {{ total }}</span>
-      <div class="seg sm" title="与学习设置里的发音偏好同步保存"><button :class="{ on: vs.settings.accent === 'en-GB' }" @click="setAccent('en-GB')">英音</button><button :class="{ on: vs.settings.accent === 'en-US' }" @click="setAccent('en-US')">美音</button></div>
+      <div class="vs-bar-r"><span class="muted num">{{ doneSteps }} / {{ total }}</span>
+      <div class="seg sm" title="与学习设置里的发音偏好同步保存"><button :class="{ on: vs.settings.accent === 'en-GB' }" @click="setAccent('en-GB')">英音</button><button :class="{ on: vs.settings.accent === 'en-US' }" @click="setAccent('en-US')">美音</button></div></div>
     </header>
 
     <main class="vs-main">
@@ -261,7 +261,7 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
         </div>
         <div v-if="s.answered && !s.answered.correct" class="q-next">
           <p v-if="step.t === 'spell'" class="muted">正确拼写：<b class="serif ans-w">{{ entry.headword }}</b></p>
-          <button class="btn primary" @click="next">看详情<Icon name="chev-r" size="sm" /></button>
+          <button class="btn primary lg" @click="next">看详情<Icon name="chev-r" size="sm" /></button>
         </div>
         <p v-else-if="!s.answered" class="kb-hint muted">数字键 1–4 作答 · 空格 再听一遍 · Esc 退出</p>
       </div>
@@ -271,9 +271,10 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
         <div class="card vs-card"><WordCard :entry="entry" /></div>
         <div class="rate-bar">
           <template v-if="step.rate">
-            <button class="rate r3" @click="selfRate(3)"><b>认识</b><span>1</span></button>
-            <button class="rate r2" @click="selfRate(2)"><b>模糊</b><span>2</span></button>
-            <button class="rate r1" @click="selfRate(1)"><b>不认识</b><span>3</span></button>
+            <button class="rate r3" @click="selfRate(3)"><b>认识</b><span class="kbd">1</span></button>
+            <button class="rate r2" @click="selfRate(2)"><b>模糊</b><span class="kbd">2</span></button>
+            <button class="rate r1" @click="selfRate(1)"><b>不认识</b><span class="kbd">3</span></button>
+            <span class="rate-sep" />
             <button class="rate kill" title="已经熟了，以后不再出现" @click="doKill"><b>斩</b><span>太简单</span></button>
           </template>
           <button v-else class="btn primary lg" @click="next">继续<span class="kbd">Enter</span></button>
@@ -304,21 +305,25 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
 
 <style>
 .vstudy { height: 100%; display: flex; flex-direction: column; background: var(--c-bg); }
-.vs-bar { height: 58px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 18px 0 calc(16px + var(--lights-w)); border-bottom: 1px solid var(--c-divider); }
-.vs-bar b { font-weight: 500; font-size: var(--fs-15); white-space: nowrap; }
-.vs-prog { flex: 1; max-width: 520px; margin: 0 auto; }
+.vs-bar { height: 58px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 520px) minmax(0, 1fr); align-items: center; gap: 20px; padding: 0 calc(16px + var(--lights-w)); border-bottom: 1px solid var(--c-divider); }
+.vs-bar-l, .vs-bar-r { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vs-bar-r { justify-content: flex-end; gap: 14px; }
+.vs-bar-r .muted { font-size: var(--fs-12); }
+.vs-bar b { font-weight: 500; font-size: var(--fs-15); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-prog { width: 100%; }
 .vs-prog .bar { height: 6px; }
 .vs-main { flex: 1; overflow: auto; display: flex; justify-content: center; }
 .vs-col { width: 680px; max-width: calc(100% - 48px); padding: 44px 0 60px; }
 .q-col { display: flex; flex-direction: column; align-items: center; text-align: center; animation: vs-in var(--dur-slow) var(--ease); }
 @keyframes vs-in { from { opacity: 0; transform: translateY(6px); } }
 .q-type { display: flex; gap: 6px; margin-bottom: 26px; }
-.q-pic { width: 168px; height: 168px; border-radius: 36px; background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: var(--sh-2); display: grid; place-items: center; margin: -8px 0 22px; opacity: 0; transform: scale(.96); transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
+.q-pic { width: 160px; height: 160px; border-radius: 36px; background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: var(--sh-2); display: grid; place-items: center; margin: -8px 0 24px; opacity: 0; transform: scale(.96); transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease); }
 .q-pic.show { opacity: 1; transform: none; }
 .q-pic img { width: 74%; height: 74%; object-fit: contain; }
 .q-word { font-family: var(--font-display); font-weight: 500; font-size: 56px; line-height: 1.1; letter-spacing: -.01em; }
 .q-pron { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--c-text-2); font-family: var(--font-read); font-size: 17px; }
-.listen-btn { width: 112px; height: 112px; border-radius: 50%; border: 0; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; transition: transform var(--dur-fast); }
+.listen-btn { width: 112px; height: 112px; border-radius: 50%; border: 0; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.listen-btn:hover { background: var(--c-primary-soft-2); }
 .listen-btn:hover { transform: scale(1.04); }
 .listen-btn .ic { width: 40px; height: 40px; }
 .q-hint { margin-top: 14px; color: var(--c-text-2); display: flex; align-items: center; gap: 6px; }
@@ -330,53 +335,58 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
 .blank-w.ok { color: var(--c-correct-text); border-color: var(--c-correct); } .blank-w.bad { color: var(--c-wrong-text); border-color: var(--c-wrong); }
 .opts4 { width: 100%; display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 38px; text-align: left; }
 .opts4.words { grid-template-columns: 1fr 1fr; }
-.opt4 { text-align: left; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 10px 18px; border-radius: 16px; border: 1.5px solid var(--c-border); background: var(--n-0); font-size: 17px; transition: all var(--dur-fast); cursor: default; }
+.opt4 { text-align: left; display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 10px 18px; border-radius: 16px; border: 1.5px solid var(--c-border); background: var(--n-0); font-size: 17px; line-height: 1.5; transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease); cursor: default; }
 .opts4.words .opt4 { font-family: var(--font-read); font-size: 20px; }
-.opt4:hover:not(:disabled) { border-color: var(--n-300); transform: translateY(-1px); }
-.opt4 .k { width: 26px; height: 26px; border-radius: 8px; background: var(--c-surface-3); display: grid; place-items: center; font-family: var(--font-ui); font-size: 13px; color: var(--c-text-2); flex: none; }
+.opt4:hover:not(:disabled) { border-color: var(--n-300); transform: translateY(-1px); box-shadow: var(--sh-2); }
+.opt4 .k { width: 26px; height: 26px; border-radius: 8px; background: var(--c-surface-3); display: grid; place-items: center; font-family: var(--font-ui); font-size: 13px; color: var(--c-text-2); flex: none; transition: background var(--dur-fast), color var(--dur-fast); }
 .opt4 .t { flex: 1; }
 .opt4 .mk { flex: none; }
 .opt4.ok { border-color: var(--c-correct); background: var(--c-correct-soft); color: var(--c-correct-text); }
-.opt4.ok .k { background: var(--c-correct); color: #fff; }
+.opt4.ok .k { background: var(--c-correct-text); color: var(--c-surface); }
 .opt4.bad { border-color: var(--c-wrong); background: var(--c-wrong-soft); color: var(--c-wrong-text); animation: shake .32s; }
-.opt4.bad .k { background: var(--c-wrong); color: #fff; }
-.opt4.dim { opacity: .5; }
+.opt4.bad .k { background: var(--c-wrong-text); color: var(--c-surface); }
+.opt4.dim { opacity: .55; }
 .opt4:disabled { cursor: default; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 .q-next { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .ans-w { font-size: 22px; color: var(--c-text); }
-.kb-hint { margin-top: 26px; font-size: var(--fs-12); }
+.kb-hint { margin-top: 28px; font-size: var(--fs-12); letter-spacing: .02em; }
 .spell { width: 100%; max-width: 520px; margin-top: 28px; }
 .spell.shake { animation: shake .32s; }
 .spell-slots { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
 .spell-slots span { width: 30px; height: 40px; border-bottom: 2px solid var(--n-300); font-family: var(--font-read); font-size: 26px; display: grid; place-items: center; }
 .spell-slots span.filled { border-color: var(--c-text-2); }
-.spell-slots span.hint { color: var(--c-primary); border-color: var(--c-primary); }
+.spell-slots span.hint { color: var(--c-primary-text); border-color: var(--c-primary); }
 .spell-slots span.sp { border: 0; width: 14px; }
-.spell-input { width: 100%; height: 48px; border-radius: 14px; border: 1.5px solid var(--c-border-strong); background: var(--n-0); font-family: var(--font-read); font-size: 22px; text-align: center; outline: none; user-select: text; cursor: text; }
+.spell-input { width: 100%; height: 48px; border-radius: 14px; border: 1.5px solid var(--c-border-strong); background: var(--n-0); font-family: var(--font-read); font-size: 22px; text-align: center; outline: none; user-select: text; cursor: text; transition: border-color var(--dur-fast), box-shadow var(--dur-fast); }
+.spell-input:focus-visible { outline: none; }
 .spell-input:focus { border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-focus); }
 .spell-act { margin-top: 12px; font-size: var(--fs-12); }
+.spell-act .muted { color: var(--c-text-3); }
 .card-col { padding-top: 28px; }
 .vs-card { padding: 26px 30px; }
-.rate-bar { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: center; padding: 18px 0 6px; background: linear-gradient(transparent, var(--c-bg) 30%); }
-.rate { min-width: 120px; height: 60px; border-radius: 16px; border: 1.5px solid var(--c-border); background: var(--n-0); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: all var(--dur-fast); }
-.rate b { font-size: 16px; font-weight: 600; }
-.rate span { font-size: 11px; color: var(--c-text-3); }
-.rate:hover { transform: translateY(-1px); }
-.rate.r3:hover { border-color: var(--c-correct); background: var(--c-correct-soft); }
-.rate.r2:hover { border-color: var(--c-warn); background: var(--c-warn-soft); }
-.rate.r1:hover { border-color: var(--c-wrong); background: var(--c-wrong-soft); }
-.rate.kill { min-width: 90px; border-color: transparent; background: var(--c-primary); color: #fff; }
-.rate.kill span { color: rgba(255,255,255,.75); }
+.rate-bar { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: center; align-items: center; padding: 22px 0 14px; background: linear-gradient(color-mix(in srgb, var(--c-bg) 0%, transparent), var(--c-bg) 36%); }
+.rate-sep { width: 1px; height: 32px; background: var(--c-divider); margin: 0 4px; }
+.rate-bar .rate { min-width: 120px; height: 62px; border-radius: 16px; border: 1.5px solid var(--c-border); background: var(--n-0); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: var(--sh-2); transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.rate-bar .rate b { font-size: 16px; font-weight: 600; line-height: 1.2; }
+.rate-bar .rate span { font-size: 11px; color: var(--c-text-3); }
+.rate-bar .rate .kbd { line-height: 14px; }
+.rate-bar .rate:hover { transform: translateY(-1px); }
+.rate-bar .rate.r3:hover { border-color: var(--c-correct); background: var(--c-correct-soft); color: var(--c-correct-text); }
+.rate-bar .rate.r2:hover { border-color: var(--c-warn); background: var(--c-warn-soft); color: var(--c-warn-text); }
+.rate-bar .rate.r1:hover { border-color: var(--c-wrong); background: var(--c-wrong-soft); color: var(--c-wrong-text); }
+.rate-bar .rate.kill { min-width: 92px; border-color: transparent; background: var(--c-primary-soft); color: var(--c-primary-text); box-shadow: none; }
+.rate-bar .rate.kill:hover { background: var(--c-primary-soft-2); }
+.rate-bar .rate.kill span { color: var(--c-primary-text); opacity: .8; }
 .end-col { text-align: center; }
 .end-head { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 26px; }
 .end-ic { width: 64px; height: 64px; border-radius: 50%; background: var(--c-correct-soft); color: var(--c-correct); display: grid; place-items: center; }
 .end-head h2 { font-size: 30px; font-weight: 500; }
-.checkin { color: var(--c-primary); font-weight: 600; }
+.checkin { color: var(--c-primary-text); font-weight: 600; }
 .end-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; text-align: left; }
-.end-w { padding: 10px 14px; border-radius: 12px; background: var(--c-surface); border: 1px solid var(--c-border); display: flex; flex-direction: column; }
+.end-w { padding: 10px 14px; border-radius: 12px; background: var(--c-surface); border: 1px solid var(--c-border); display: flex; flex-direction: column; gap: 2px; }
 .end-w b { font-size: 18px; font-weight: 500; }
 .end-w span { font-size: var(--fs-12); color: var(--c-correct-text); }
-.end-w.e span { color: var(--c-wrong-text); } .end-w.k span { color: var(--c-primary); } .end-w.h span { color: var(--c-warn-text, var(--c-warn)); }
+.end-w.e span { color: var(--c-wrong-text); } .end-w.k span { color: var(--c-primary-text); } .end-w.h span { color: var(--c-warn-text); }
 .end-act { justify-content: center; margin-top: 28px; }
 </style>

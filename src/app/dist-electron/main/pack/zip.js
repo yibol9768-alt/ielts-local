@@ -7,11 +7,20 @@ import path from "node:path";
 import zlib from "node:zlib";
 import crypto from "node:crypto";
 import { pipeline } from "node:stream/promises";
+import { pipeline as pipe } from "node:stream";
 import { Transform, Readable, Writable } from "node:stream";
 
 const SIG_LOCAL = 0x04034b50, SIG_CENTRAL = 0x02014b50, SIG_EOCD = 0x06054b50, SIG_Z64_EOCD = 0x06064b50, SIG_Z64_LOC = 0x07064b50;
 const MAX32 = 0xffffffff, MAX16 = 0xffff;
 const crc32 = zlib.crc32; // Node ≥ 22.2
+// localapp: 解压上限（防写盘/内存炸弹）。条目一律按中央目录声明的大小截断；调用方可再给更小的上限（如清单里的 size）。
+export const ZIP_LIMITS = Object.freeze({
+  maxEntries: 200_000,
+  maxCentralDir: 64 * 1024 * 1024,
+  maxRatio: 200,               // 单条目解压/压缩比上限（> 1 MiB 的条目才检查；真实题包最高约 13）
+  ratioFloor: 1024 * 1024,
+  maxBuffer: 512 * 1024 * 1024 // readBuffer 读进内存的上限
+});
 
 function dosTime(d = new Date()) {
   const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
@@ -139,6 +148,7 @@ export class ZipReader {
       count = Number(r.readBigUInt64LE(32)); cdSize = Number(r.readBigUInt64LE(40)); cdStart = Number(r.readBigUInt64LE(48));
     }
     if (cdStart + cdSize > size) throw new Error("zip 中央目录越界（文件不完整？）");
+    if (cdSize > ZIP_LIMITS.maxCentralDir || count > ZIP_LIMITS.maxEntries) throw new Error("zip 条目过多或目录过大");
     const cd = Buffer.alloc(cdSize);
     await this.fh.read(cd, 0, cdSize, cdStart);
     this.entries = new Map();
@@ -174,40 +184,56 @@ export class ZipReader {
     if (h.readUInt32LE(0) !== SIG_LOCAL) throw new Error(`条目 ${e.name} 的本地头损坏`);
     return e.offset + 30 + h.readUInt16LE(26) + h.readUInt16LE(28);
   }
-  // 返回解压后的可读流（并在结束时校验 CRC）
-  async stream(name) {
+  // 返回解压后的可读流：超过声明大小（或 maxBytes）立即报错中止，结束时校验 CRC 和大小。
+  async stream(name, { maxBytes } = {}) {
     const e = this.entries.get(name);
     if (!e) throw new Error(`包内缺少 ${name}`);
+    const limit = Math.min(e.usize, maxBytes ?? Infinity);
+    if (maxBytes != null && e.usize > maxBytes) throw new Error(`条目 ${name} 超过大小上限`);
+    if (e.method === 8 && e.usize > ZIP_LIMITS.ratioFloor && e.usize > Math.max(e.csize, 1) * ZIP_LIMITS.maxRatio) {
+      throw new Error(`条目 ${name} 压缩比异常，拒绝解压`);
+    }
+    if (e.method !== 8 && e.method !== 0) throw new Error(`不支持的压缩方式 ${e.method}（${name}）`);
+    if (e.method === 0 && e.csize !== e.usize) throw new Error(`条目 ${name} 大小不符`);
     const start = await this.#dataStart(e);
     if (start + e.csize > this.size) throw new Error(`条目 ${name} 越界（文件不完整？）`);
     const raw = e.csize ? fs.createReadStream(this.file, { start, end: start + e.csize - 1, highWaterMark: 1 << 20 }) : Readable.from([]);
     let crc = 0, n = 0;
     const check = new Transform({
-      transform(c, _e, cb) { crc = crc32(c, crc); n += c.length; cb(null, c); },
+      transform(c, _e, cb) {
+        n += c.length;
+        if (n > limit) return cb(new Error(`条目 ${name} 解压后超过声明大小，已中止`));
+        crc = crc32(c, crc); cb(null, c);
+      },
       flush(cb) { cb((crc >>> 0) !== e.crc || n !== e.usize ? new Error(`条目 ${name} 校验失败（CRC/大小不符）`) : null); }
     });
-    if (e.method === 8) return raw.pipe(zlib.createInflateRaw()).on("error", (err) => check.destroy(err)).pipe(check);
-    if (e.method === 0) return raw.pipe(check);
-    throw new Error(`不支持的压缩方式 ${e.method}（${name}）`);
+    // 出错时整条链一起销毁（关闭文件句柄、停止解压）。
+    const streams = e.method === 8 ? [raw, zlib.createInflateRaw(), check] : [raw, check];
+    return pipe(...streams, () => {});
   }
-  async readBuffer(name) {
+  async readBuffer(name, { maxBytes = ZIP_LIMITS.maxBuffer } = {}) {
     const chunks = [];
-    for await (const c of await this.stream(name)) chunks.push(c);
+    for await (const c of await this.stream(name, { maxBytes })) chunks.push(c);
     return Buffer.concat(chunks);
   }
-  // 解到 dest，边解边算 sha256，返回 {size, sha256}
-  async extractTo(name, dest) {
+  // 解到 dest，边解边算 sha256，返回 {size, sha256}；超限时中止并删掉半截文件
+  async extractTo(name, dest, { maxBytes } = {}) {
     await fsp.mkdir(path.dirname(dest), { recursive: true });
     const hash = crypto.createHash("sha256");
     let size = 0;
     const tap = new Transform({ transform(c, _e, cb) { hash.update(c); size += c.length; cb(null, c); } });
-    await pipeline(await this.stream(name), tap, fs.createWriteStream(dest));
+    try {
+      await pipeline(await this.stream(name, { maxBytes }), tap, fs.createWriteStream(dest));
+    } catch (error) {
+      await fsp.rm(dest, { force: true }).catch(() => {});
+      throw error;
+    }
     return { size, sha256: hash.digest("hex") };
   }
-  async hashEntry(name) {
+  async hashEntry(name, { maxBytes } = {}) {
     const hash = crypto.createHash("sha256");
     let size = 0;
-    for await (const c of await this.stream(name)) { hash.update(c); size += c.length; }
+    for await (const c of await this.stream(name, { maxBytes })) { hash.update(c); size += c.length; }
     return { size, sha256: hash.digest("hex") };
   }
   async close() { await this.fh?.close(); }

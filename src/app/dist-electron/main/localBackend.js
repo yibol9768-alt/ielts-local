@@ -8,6 +8,7 @@ import Database from "better-sqlite3-multiple-ciphers";
 import { AiRoutes, isAiPath } from "./ai/routes.js"; // localapp: AI 接口
 import { PackStore } from "./pack/store.js"; // localapp: 题包
 import { vocabRoutes } from "./vocabStore.js"; // localapp: 背单词（新前端）
+import { checkLocalRequest, corsHeadersFor, localAccessHeaders, setLocalPort } from "./localAccess.js"; // localapp: Host/Origin/令牌校验
 
 export const LOCAL_HOST = "127.0.0.1";
 export const LOCAL_PORT = Number(process.env.XXGG_LOCAL_PORT || 28080);
@@ -257,7 +258,8 @@ class LocalBackend {
     return this.importChain;
   }
   get content() { return this.usingPacks ? this.packs : this.replay; }
-  contentSource() { return this.usingPacks ? { kind: "packs", packs: this.packs.enabled.map((p) => p.packId) } : { kind: "replay", dataDir: this.dataDir }; }
+  // 不返回 dataDir：本地路径（含用户家目录）不经 HTTP 暴露。
+  contentSource() { return this.usingPacks ? { kind: "packs", packs: this.packs.enabled.map((p) => p.packId) } : { kind: "replay" }; }
   resetIndexes() { this.qIndex = null; this.metaIndex = null; this.vocabCache = null; }
   // 内容查询，返回原始信封 {code,data,msg} 或 null
   contentEnvelope(method, p, query, body) {
@@ -507,11 +509,13 @@ function buildRoutes(B) {
 
   // ---- 题包管理（本地版自有接口，不在原版 API 里）
   on("GET", "/local/packs", () => ok({ packs: B.packs.list(), active: B.contentSource() }));
+  // 只接受主进程刚经系统文件对话框选出的路径（trainer:pick-pack-file 登记，一次有效、10 分钟过期）；
+  // 下载中心和菜单导入在主进程里直接调用 importPack，不走这里。
   on("POST", "/local/packs/import", async (c) => {
-    const file = String(c.body?.path || "");
-    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return fail("400", "找不到题包文件", { path: file });
+    const file = consumePickedPack(c.body?.path);
+    if (!file) return fail("400", "请通过“从文件导入”重新选择题包文件");
     try { const pack = await B.importPack(file); return ok({ pack, active: B.contentSource() }); }
-    catch (e) { B.log(`pack import failed ${file}: ${e?.message || e}`); return fail("400", `导入失败：${e?.message || e}`, { path: file }); }
+    catch (e) { B.log(`pack import failed ${file}: ${e?.message || e}`); return fail("400", `导入失败：${e?.message || e}`); }
   });
   for (const m of ["PUT", "PATCH"]) on(m, "/local/packs/{id}", (c) => {
     if (typeof c.body?.enabled !== "boolean") return fail("400", "需要 {enabled:true|false}");
@@ -1363,18 +1367,28 @@ function localMediaFile(B, url) {
   return B.content.mediaFile(decodeURIComponent(rel));
 }
 // ---------------------------------------------------------------- HTTP
-function corsHeaders(req) {
-  const origin = req.headers.origin;
-  return {
-    "Access-Control-Allow-Origin": origin && origin !== "null" ? origin : "*",
-    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,PATCH,OPTIONS",
-    "Access-Control-Allow-Headers": req.headers["access-control-request-headers"] || "Content-Type, token, X-XXGG-Client-Id, Cache-Control, Pragma, Range, Accept",
-    "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, Content-Type",
-    "Access-Control-Allow-Private-Network": "true",
-    "Access-Control-Max-Age": "600",
-    Vary: "Origin"
-  };
+// localapp: 只对本应用来源回 CORS 头（不再回显任意 Origin，也不再发 Allow-Private-Network）。
+function corsHeaders(req) { return corsHeadersFor(checkLocalRequest(req).corsOrigin, req); }
+// 经系统文件对话框选出的题包路径（realpath → 过期时间）。
+const pickedPacks = new Map();
+const PICK_TTL_MS = 10 * 60 * 1000;
+export function rememberPickedPack(file) {
+  try {
+    const real = fs.realpathSync(String(file));
+    if (!fs.statSync(real).isFile()) return;
+    pickedPacks.set(real, Date.now() + PICK_TTL_MS);
+  } catch {}
 }
+function consumePickedPack(file) {
+  if (typeof file !== "string" || !file || file.length > 4096) return null;
+  let real;
+  try { real = fs.realpathSync(file); } catch { return null; }
+  const until = pickedPacks.get(real);
+  pickedPacks.delete(real);
+  for (const [k, t] of pickedPacks) if (t < Date.now()) pickedPacks.delete(k);
+  return until && until >= Date.now() && fs.statSync(real).isFile() ? real : null;
+}
+const DEV_ROUTES = process.env.TRAINER_LOCAL_DEV_ROUTES === "1"; // /__localapp/* 只在开发验收时打开
 function sendJson(res, req, status, obj) {
   const body = Buffer.from(JSON.stringify(obj));
   res.writeHead(status, { ...corsHeaders(req), "Content-Type": "application/json; charset=utf-8", "Content-Length": body.length, "Cache-Control": "no-store" });
@@ -1418,6 +1432,17 @@ async function readBody(req) {
 }
 
 async function handle(B, req, res) {
+  const access = checkLocalRequest(req);
+  if (!access.ok) {
+    req.resume();
+    const body = Buffer.from(JSON.stringify(fail("403", "本地服务只接受本应用的请求")));
+    res.writeHead(403, { "Content-Type": "application/json; charset=utf-8", "Content-Length": body.length, "Cache-Control": "no-store", Vary: "Origin" });
+    return res.end(body);
+  }
+  if (access.preflight) {
+    res.writeHead(204, corsHeaders(req));
+    return res.end();
+  }
   const url = new URL(req.url, LOCAL_ORIGIN);
   const p = normPath(url.pathname);
   const { path: apiPath } = stripApiPrefix(p);
@@ -1431,8 +1456,8 @@ async function handle(B, req, res) {
     return res.end();
   }
   if (p.startsWith("/media/")) return serveMedia(B, req, res, p.slice("/media/".length));
-  if (p === "/__localapp/health") return sendJson(res, req, 200, ok({ dataDir: B.dataDir, replayRoutes: B.replay.byRoute.size, content: B.contentSource() }));
-  if (p === "/__localapp/reload" && req.method === "POST") { B.replay.load(); B.packs.load(); B.resetIndexes(); return sendJson(res, req, 200, ok(true)); }
+  if (DEV_ROUTES && p === "/__localapp/health") return sendJson(res, req, 200, ok({ replayRoutes: B.replay.byRoute.size, content: B.contentSource() }));
+  if (DEV_ROUTES && p === "/__localapp/reload" && req.method === "POST") { B.replay.load(); B.packs.load(); B.resetIndexes(); return sendJson(res, req, 200, ok(true)); }
 
   // 兼容旧客户端走 /api/listen 的音频等静态文件
   const query = Object.fromEntries(url.searchParams);
@@ -1492,6 +1517,16 @@ export function readSpeakingTopics() {
   if (!backendInstance) throw new Error("本地后端还没有启动");
   return backendInstance.packs.speakingTopics();
 }
+// 仅供未打包的开发/验收运行：TRAINER_LOCAL_TOKEN_FILE 指定时把本次令牌写进 0600 文件，供命名空间里的 Node 验收脚本带上。
+function exportTokenForTests(app) {
+  const file = process.env.TRAINER_LOCAL_TOKEN_FILE;
+  if (!file || app?.isPackaged) return;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Object.values(localAccessHeaders())[0], { mode: 0o600 });
+    fs.chmodSync(file, 0o600);
+  } catch {}
+}
 export function startLocalBackend({ app, safeStorage }) {
   if (started) return started;
   const userDataDir = app.getPath("userData");
@@ -1511,6 +1546,8 @@ export function startLocalBackend({ app, safeStorage }) {
       resolve({ ok: false, error: e, backend: B, server });
     });
     server.listen(LOCAL_PORT, LOCAL_HOST, () => {
+      setLocalPort(server.address().port);
+      exportTokenForTests(app);
       B.log(`listening on ${LOCAL_ORIGIN}, dataDir=${dataDir}`);
       backendInstance = B;
       resolve({ ok: true, backend: B, server });

@@ -5,7 +5,7 @@ import { loadCatalog } from "./catalog.js";
 import { DiagnosticService } from "./diagnostic.js";
 import { loadRecords, paceAndStreak, practiceSummary, refreshProgress } from "./progress.js";
 import { expandSchedule, weeklySummary } from "./schedule.js";
-import { addDays, adjustmentOptions, localDate, normalizeProfile, ruleStrategy, SKILLS, text } from "./strategy.js";
+import { addDays, adjustmentOptions, adjustmentRange, LABELS, localDate, normalizeProfile, pausedSkills, ruleStrategy, singaporeDate, SKILLS, text } from "./strategy.js";
 import { aiConfigurationError, modelChat, modelDaily, modelStrategy } from "./model.js";
 
 const PROFILE = "coach:profile";
@@ -24,6 +24,26 @@ function planContext(plan, currentDay, pace, profile) {
     plannedMinutesPerDay: profile?.dailyMinutes, pace,
     today: plan.days.find((day) => day.date === currentDay)?.tasks.map(({ kind, titleZh, minutes, status }) => ({ kind, titleZh, minutes, status })) ?? []
   } : null;
+}
+
+function proposalConstraints(reason, prompt, date) {
+  return {
+    range: adjustmentRange(prompt, date) ?? adjustmentRange(reason, date),
+    paused: [...new Set([...pausedSkills(prompt), ...pausedSkills(reason)])]
+  };
+}
+
+function normalizeProposal(proposal, prompt, date, dailyMinutes) {
+  const constraints = proposalConstraints(proposal.reasonZh, prompt, date);
+  if (!constraints.range && !constraints.paused.length) return proposal;
+  const { minutes, boost } = adjustmentOptions(proposal.reasonZh, date, dailyMinutes, constraints);
+  const { range, paused } = constraints;
+  const rangeZh = range && (range.start === range.end ? range.start : `${range.start} 至 ${range.end}`);
+  const pauseZh = paused.length && `暂停${paused.map((skill) => LABELS[skill]).join("、")}`;
+  const reasonZh = [rangeZh, minutes != null && `每日学习时长调整为 ${minutes} 分钟`,
+    pauseZh, boost.length && `优先练习${boost.map((skill) => LABELS[skill]).join("、")}`]
+    .filter(Boolean).join("，");
+  return { reasonZh, summaryZh: pauseZh || "调整指定日期的练习计划" };
 }
 
 function dailyKey({ plan, today, pace }) {
@@ -100,13 +120,17 @@ export class CoachService {
     const input = text(options?.reasonZh, 500);
     if (!input) throw fail("COACH_INVALID_ADJUSTMENT", "请填写调整原因", 400);
     // 界面会把建议摘要和原因一起放入输入框。原样提交时按实际原因执行。
-    const suggestion = this.chatHistory().findLast(({ applied, proposal }) => !applied && proposal &&
-      input === text(`${proposal.summaryZh}（${proposal.reasonZh}）`, 500));
+    const history = this.chatHistory();
+    const index = history.findLastIndex(({ applied, proposal }) => !applied && proposal &&
+      (input === proposal.reasonZh || input === text(`${proposal.summaryZh}（${proposal.reasonZh}）`, 500)));
+    const suggestion = history[index];
     const reasonZh = suggestion?.proposal.reasonZh ?? input;
-    return this.buildPlan({ useAi: true, reasonZh, onProgress, preview });
+    const original = index > 0 && history[index - 1].role === "user" ? history[index - 1] : null;
+    const constraints = original && proposalConstraints(reasonZh, original.text, singaporeDate(new Date(original.createdAt)));
+    return this.buildPlan({ useAi: true, reasonZh, constraints, suggestionId: suggestion?.id, onProgress, preview });
   }
 
-  async buildPlan({ useAi, reasonZh, onProgress, preview }) {
+  async buildPlan({ useAi, reasonZh, constraints, suggestionId, onProgress, preview }) {
     if (this.planning) throw fail("COACH_PLAN_BUSY", "正在生成学习计划，请等本次完成");
     this.planning = true;
     try {
@@ -118,7 +142,11 @@ export class CoachService {
       const to = reasonZh ? initial.plan.endDate
         : profile.examDate ? addDays(profile.examDate, -1) : addDays(from, profile.prepWeeks * 7 - 1);
       if (from > to) throw fail("COACH_PLAN_ENDED", "备考计划已结束，请更新考试日期后生成新计划");
-      const adjustment = reasonZh ? adjustmentOptions(reasonZh, from, profile.dailyMinutes) : null;
+      const singaporeToday = singaporeDate(initial.now);
+      const adjustment = reasonZh ? adjustmentOptions(reasonZh, singaporeToday, profile.dailyMinutes, constraints ?? undefined) : null;
+      if (adjustment && (adjustment.start > to || (adjustment.end && adjustment.end < (from > adjustment.start ? from : adjustment.start)))) {
+        throw fail("COACH_ADJUSTMENT_OUTSIDE_PLAN", "指定日期没有可调整的计划任务");
+      }
       onProgress("正在读取练习记录和已安装题包");
       const catalog = loadCatalog(this.backend);
       const { analysis } = this.diagnostic.rawAnalysis();
@@ -142,14 +170,15 @@ export class CoachService {
         recentPractice: practiceSummary(this.backend, initial.records, from, 7, useAi && !aiConfigurationError(this.backend.ai))
       };
       let result = { strategy: null, attempts: 0 };
-      const previewKey = reasonZh ? JSON.stringify([initial.plan.revision, from, profile, reasonZh]) : null;
+      const previewKey = reasonZh ? JSON.stringify([initial.plan.revision, from, profile, adjustment]) : null;
       if (useAi) {
         onProgress("正在生成备考策略");
         result = previewKey && this.preview?.key === previewKey
           ? structuredClone(this.preview.result) : await modelStrategy(this.backend.ai, data, onProgress);
         if (preview) this.preview = { key: previewKey, result: structuredClone(result) };
       }
-      if (JSON.stringify(profile) !== JSON.stringify(this.getProfile()) || from !== localDate(this.clock())) {
+      if (JSON.stringify(profile) !== JSON.stringify(this.getProfile()) || from !== localDate(this.clock()) ||
+        (adjustment && singaporeToday !== singaporeDate(this.clock()))) {
         throw fail("COACH_PLAN_INPUT_CHANGED", "学习设定或日期已变化，请重新生成计划");
       }
       const latest = useAi ? this.snapshot() : initial;
@@ -177,7 +206,8 @@ export class CoachService {
         ...(result.reason ? { strategyFallbackCode: result.reason } : {}),
         ...(Object.keys(bands).length && (profile.currentBand == null || Object.keys(verified).length) ? { estimatedCurrentBand: bands } : {}),
         ...(reasonZh ? { adjustedAt: latest.now.toISOString(), adjustmentReasonZh: reasonZh,
-          adjustment: { start: adjustment.start, end: adjustment.end, minutes: adjustment.minutes, boost: adjustment.boost } } : {}),
+          adjustment: { start: adjustment.start, end: adjustment.end, minutes: adjustment.minutes,
+            boost: adjustment.boost, pausedSkills: adjustment.pausedSkills } } : {}),
         revision: randomUUID()
       };
       strategy.source = result.strategy ? "ai" : "rule";
@@ -187,7 +217,7 @@ export class CoachService {
           this.backend.kvSet(PLAN, plan);
           if (reasonZh) {
             const history = this.chatHistory();
-            const proposal = history.findLast((message) => !message.applied && message.proposal?.reasonZh === reasonZh);
+            const proposal = history.findLast((message) => !message.applied && message.id === suggestionId);
             if (proposal) { proposal.applied = true; this.backend.kvSet(CHAT, history); }
           }
         })();
@@ -290,14 +320,18 @@ export class CoachService {
 
   async buildChat(prompt, onChunk, version) {
     const history = this.chatHistory();
-    const { plan, today, records, pace, streak } = this.snapshot();
+    const { plan, today, now, records, pace, streak } = this.snapshot();
     const profile = this.getProfile();
     const data = { profile, plan: planContext(plan, today, pace, profile), streak,
       recentPractice: practiceSummary(this.backend, records, today, 7),
       profileAnalysis: profileContext(this.diagnostic.rawAnalysis().analysis) };
+    const adjustmentDate = singaporeDate(now);
+    data.adjustmentCalendar = { today: adjustmentDate, timeZone: "Asia/Singapore",
+      requestedRange: adjustmentRange(prompt, adjustmentDate), requestedPausedSkills: pausedSkills(prompt) };
     if (plan && pace.deltaDays <= -3) data.suggestAdjustment = true;
-    const user = { id: randomUUID(), role: "user", text: prompt, createdAt: this.clock().toISOString() };
+    const user = { id: randomUUID(), role: "user", text: prompt, createdAt: now.toISOString() };
     const reply = await modelChat(this.backend.ai, history, prompt, data, onChunk);
+    if (reply.proposal && profile) reply.proposal = normalizeProposal(reply.proposal, prompt, adjustmentDate, profile.dailyMinutes);
     if (version !== this.chatVersion) throw fail("COACH_CHAT_CLEARED", "这次对话已清空");
     const message = { id: randomUUID(), role: "assistant", ...reply, createdAt: this.clock().toISOString() };
     this.backend.kvSet(CHAT, [...this.chatHistory(), user, message].slice(-200));

@@ -9,7 +9,8 @@ import { createRequire } from "node:module";
 import { setTimeout as delay } from "node:timers/promises";
 import { DatabaseSync } from "node:sqlite";
 import { CoachService } from "../../coach/service.js";
-import { startLocalBackend, LOCAL_ORIGIN } from "../../localBackend.js";
+import { startLocalBackend, LOCAL_ORIGIN, rememberPickedPack } from "../../localBackend.js";
+import { localAccessHeaders } from "../../localAccess.js";
 import { migrateUserData } from "../../profile.js";
 import { writingSamples } from "./writing-samples.mjs";
 
@@ -139,8 +140,18 @@ async function main() {
     JSON.stringify({ sourceUrl, accessCode }), { mode: 0o600 });
   if (!backend.ok) throw new Error("本地后端启动失败");
 
-  const request = (url, { body, headers, ...init } = {}) => fetch(LOCAL_ORIGIN + url, {
-    ...init, headers: { ...(body && typeof body === "string" ? { "Content-Type": "application/json" } : {}), ...headers }, body
+  // 主进程内的测试请求带本次启动的本地令牌；noToken 用来模拟外部网页。
+  const request = (url, { body, headers, noToken, ...init } = {}) => fetch(LOCAL_ORIGIN + url, {
+    ...init, headers: { ...(noToken ? {} : localAccessHeaders()), ...(body && typeof body === "string" ? { "Content-Type": "application/json" } : {}), ...headers }, body
+  });
+  // fetch 不允许改 Host，用 http.request 模拟 DNS rebinding 和预检。
+  const rawRequest = (method, url, headers) => new Promise((resolve, reject) => {
+    const u = new URL(LOCAL_ORIGIN + url);
+    const r = http.request({ host: u.hostname, port: u.port, path: u.pathname + u.search, method, headers }, (res) => {
+      const chunks = []; res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
+    });
+    r.on("error", reject); r.end();
   });
   const post = (url, body, init = {}) => request(url, { method: "POST", body: JSON.stringify(body), ...init });
   async function data(response, expected = 200) {
@@ -187,8 +198,31 @@ async function main() {
     assert.equal(missing.status, 401);
     assert.equal((await missing.json()).code, "AI_NEEDS_ACCESS_CODE");
     assert.equal((await post("/ai/chat", { messages: [{ role: "user", content: "offline" }] })).status, 401);
-    assert.equal((await request("/ai/status", { headers: { Origin: "null" } })).status, 403);
+    assert.equal((await request("/ai/status", { headers: { Origin: "null" }, noToken: true })).status, 403);
     assert.equal((await request("/ai/status", { headers: { Origin: "http://127.0.0.1:12345" } })).status, 403);
+    // localapp H2：本地后端所有接口都要 Host + Origin + 令牌
+    const evil = { Origin: "https://evil.example" };
+    for (const url of ["/api/local/packs", "/api/practice/v1/albums", "/media/x.mp3", "/__localapp/health"]) {
+      assert.equal((await request(url, { noToken: true })).status, 403, url + " 无令牌");
+      assert.equal((await request(url, { headers: evil })).status, 403, url + " 恶意 Origin");
+    }
+    const rebind = await rawRequest("GET", "/api/local/packs", { ...localAccessHeaders(), Host: "rebind.evil.example:" + new URL(LOCAL_ORIGIN).port });
+    assert.equal(rebind.status, 403);
+    const evilPreflight = await rawRequest("OPTIONS", "/api/practice/v1/albums", { ...evil, "Access-Control-Request-Method": "POST", "Access-Control-Request-Private-Network": "true" });
+    assert.equal(evilPreflight.status, 403);
+    assert.equal(evilPreflight.headers["access-control-allow-origin"], undefined);
+    const appPreflight = await rawRequest("OPTIONS", "/api/practice/v1/albums", { Origin: "null", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" });
+    assert.equal(appPreflight.status, 204);
+    assert.equal(appPreflight.headers["access-control-allow-origin"], "null");
+    assert.equal(appPreflight.headers["access-control-allow-private-network"], undefined);
+    const okList = await request("/api/local/packs", { headers: { Origin: "null" } });
+    assert.equal(okList.status, 200);
+    assert.equal(okList.headers.get("access-control-allow-origin"), "null");
+    assert.equal(JSON.stringify(await okList.json()).includes(temp), false, "响应不应带出本地路径");
+    const picked = await post("/api/local/packs/import", { path: packs[0] || "/etc/hostname" });
+    assert.equal((await picked.json()).code, "400", "未经文件对话框选择的路径不能导入");
+    const health = await (await request("/__localapp/health")).json();
+    assert.equal(JSON.stringify(health).includes(temp), false);
     saveBank(fakeOrigin, "wrong");
     const badCode = await request("/ai/status");
     assert.equal(badCode.status, 403);
@@ -245,6 +279,7 @@ async function main() {
 
     assert.ok(packs.length, "需要真实 .ieltspack 文件");
     for (const pack of packs) {
+      rememberPickedPack(path.resolve(pack)); // 模拟经系统文件对话框选中
       const imported = await data(await post("/local/packs/import", { path: path.resolve(pack) }));
       assert.equal(imported.active.kind, "packs");
     }

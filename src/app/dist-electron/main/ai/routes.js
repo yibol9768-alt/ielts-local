@@ -1,5 +1,6 @@
 // localapp: 本机 AI HTTP 接口与来自应用渲染器的访问控制。
 import { randomUUID } from "node:crypto";
+import { checkLocalRequest, registerRendererAccess } from "../localAccess.js";
 import { once } from "node:events";
 import { basename } from "node:path";
 import { AiError, AiStore, field, invalid, missing } from "./store.js";
@@ -9,32 +10,12 @@ import { explainPrompt, gradePrompt, invalidGrade, parseGrade, plainResultSummar
 const MAX_TEXT = 160_000;
 const AUDIO_LIMIT = 15 * 1024 * 1024;
 const IMAGE_LIMIT = 8 * 1024 * 1024;
-const AI_HEADER = "X-IELTS-AI-Session";
-const renderToken = randomUUID();
-const maskOrigin = (url) => { const parsed = new URL(url); parsed.hash = ""; parsed.search = ""; return parsed.href; };
-const allowedRenderer = (url, allowed) => {
-  try { return allowed.has(maskOrigin(url)); } catch { return false; }
-};
-const allowedOrigins = new Set(["null"]);
-
+// 访问控制（Host、Origin、每次启动的随机令牌）与本地后端其他接口共用，见 ../localAccess.js。
 export function registerAiRendererAccess(session, localOrigin, rendererUrls) {
-  const allowed = new Set(rendererUrls.filter(Boolean).map(maskOrigin));
-  for (const url of allowed) allowedOrigins.add(new URL(url).origin);
-  session.webRequest.onBeforeSendHeaders({
-    urls: [`${localOrigin}/ai/*`, `${localOrigin}/api/ai/*`, `${localOrigin}/api/listen/ai/*`]
-  }, (details, callback) => {
-    const requestHeaders = details.requestHeaders;
-    if (allowedRenderer(details.webContents?.getURL(), allowed)) requestHeaders[AI_HEADER] = renderToken;
-    callback({ requestHeaders });
-  });
+  registerRendererAccess(session, localOrigin, rendererUrls);
 }
 export function isAiPath(path) { return path === "/ai" || path.startsWith("/ai/"); }
-function authorized(req, localOrigin) {
-  if (req.headers.host !== new URL(localOrigin).host) return false;
-  const origin = req.headers.origin;
-  if (origin === undefined) return true;
-  return allowedOrigins.has(origin) && (req.method === "OPTIONS" || req.headers[AI_HEADER.toLowerCase()] === renderToken);
-}
+function authorized(req) { return checkLocalRequest(req).ok; }
 const object = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 function id(value, name, optional = false) {
   const str = field(value, name, 128, { optional });
@@ -216,7 +197,7 @@ export class AiRoutes {
   }
 
   async handle({ req, res, url, path, localOrigin, json, headers }) {
-    if (!authorized(req, localOrigin)) {
+    if (!authorized(req)) {
       res.writeHead(403, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       return res.end(JSON.stringify({ code: "AI_FORBIDDEN", msg: "AI 接口仅允许本地应用访问" }));
     }

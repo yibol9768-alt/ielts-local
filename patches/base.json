@@ -34,6 +34,11 @@
     "dist-electron/main/coach/schedule.js",
     "dist-electron/main/coach/service.js",
     "dist-electron/main/coach/strategy.js",
+    "dist-electron/main/coach/test/fix-vocabcoach.mjs",
+    "dist-electron/main/coach/test/integration.mjs",
+    "dist-electron/main/coach/test/quickfix.mjs",
+    "dist-electron/main/coach/test/real-ui.mjs",
+    "dist-electron/main/localAccess.js",
     "dist-electron/main/localBackend.js",
     "dist-electron/main/microphone.js",
     "dist-electron/main/pack/displayNames.js",
@@ -48,5 +53,5 @@
     "dist/localapp.css"
   ],
   "deleted": [],
-  "modTreeSha256": "b723bbee153d6fc257e18bf6645f5956cf87d266f034412b78342db1baec266e"
+  "modTreeSha256": "444054039ece5d5984e161cdb5ca609e00ef67d2de47f53a8f9189ef55556a3a"
 }

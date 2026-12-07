@@ -6,7 +6,8 @@ import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { getLocalBackend, importPackFromMenu, readSpeakingTopics } from "./localBackend.js";
+import { getLocalBackend, importPackFromMenu, readSpeakingTopics, rememberPickedPack } from "./localBackend.js";
+import { PACK_ID_RE } from "./pack/format.js";
 import { registerCoachBridge } from "./coach/bridge.js";
 import { registerMicrophoneAccess } from "./microphone.js";
 
@@ -38,7 +39,8 @@ function broadcast(ch, payload) { for (const w of BrowserWindow.getAllWindows())
 
 // ---------------------------------------------------------------- 下载
 const jobs = new Map(); // packId -> job
-const PACK_ID = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+const PACK_ID = PACK_ID_RE; // 与安装时的 packId 白名单一致
+const DOWNLOAD_MARGIN = 64 * 1024; // 下载大小上限 = 目录 sizeBytes + 余量
 const PACK_VERSION = /^\d{1,9}$/;
 class BankError extends Error {
   constructor(code, message, status = null, retryAfterSeconds = null) {
@@ -119,9 +121,11 @@ async function fileSha256(file) {
 async function runJob(j, url) {
   const file = partPath(j.id, j.version);
   j.state = "downloading"; j.error = null; j.abort = new AbortController();
+  j.limit = (j.declared > 0 ? j.declared : 0) + DOWNLOAD_MARGIN;
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     let have = fs.existsSync(file) ? fs.statSync(file).size : 0;
+    if (!(j.declared > 0)) throw new BankError("INVALID_PACK", "题库目录没有给出题包大小，无法安全下载");
     if (j.total && have > j.total) { fs.rmSync(file, { force: true }); have = 0; }
     j.received = have; emit(j, true);
     if (!j.total || have < j.total) {
@@ -136,11 +140,13 @@ async function runJob(j, url) {
         if (!r.ok) throw await httpFailure(r);
         if (r.status === 200 && have > 0) { have = 0; j.received = 0; } // 服务端返回全包，从头写入。
         const len = Number(r.headers.get("content-length") || 0);
+        if (len && have + len > j.limit) throw new BankError("TOO_LARGE", "题包大小超过目录声明，已停止下载");
         if (len) j.total = have + len;
         let lastT = Date.now(), lastB = j.received;
         const progress = new Transform({
           transform(chunk, _encoding, callback) {
             j.received += chunk.length;
+            if (j.received > j.limit) return callback(new BankError("TOO_LARGE", "题包大小超过目录声明，已停止下载"));
             const t = Date.now();
             if (t - lastT >= 400) { j.speed = ((j.received - lastB) * 1000) / (t - lastT); lastT = t; lastB = j.received; }
             emit(j);
@@ -167,6 +173,7 @@ async function runJob(j, url) {
     if (j.cancelled) return; // 已取消：取消事件已经发过
     if (j.abort.signal.aborted) { j.state = "paused"; j.speed = 0; emit(j, true); return; }
     j.error = bankFailure(e, j.state === "installing" ? "INSTALL_FAILED" : "DOWNLOAD_FAILED");
+    if (j.error.code === "TOO_LARGE") fs.rmSync(partPath(j.id, j.version), { force: true });
     j.state = "error"; j.speed = 0;
     emit(j, true);
   }
@@ -191,7 +198,9 @@ export function registerTrainerBridge() {
   ipcMain.handle("trainer:pick-pack-file", async (e) => {
     const w = BrowserWindow.fromWebContents(e.sender);
     const r = await dialog.showOpenDialog(w ?? undefined, { title: "从文件导入题包", buttonLabel: "导入", properties: ["openFile"], filters: [{ name: "雅思题包", extensions: ["ieltspack"] }] });
-    return r.canceled ? null : r.filePaths[0] || null;
+    const file = r.canceled ? null : r.filePaths[0] || null;
+    if (file) rememberPickedPack(file); // 本地后端的导入接口只接受这里选出的路径
+    return file;
   });
   ipcMain.handle("trainer:bank-get-config", () => readCfg());
   ipcMain.handle("trainer:bank-set-config", (_e, c) => { const n = { ...readCfg(), ...(c || {}) }; n.sourceUrl = String(n.sourceUrl || "").trim(); n.accessCode = String(n.accessCode || "").trim(); writeCfg(n); return n; });
@@ -212,7 +221,7 @@ export function registerTrainerBridge() {
       // 上次没下完的临时文件（应用重启后）显示为“已暂停”，继续时从断点续传
       for (const p of isProbe ? [] : packs) {
         const f = partPath(p.id, p.version);
-        if (!jobs.has(p.id) && fs.existsSync(f)) jobs.set(p.id, { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, received: fs.statSync(f).size, name: p.name, state: "paused" });
+        if (!jobs.has(p.id) && fs.existsSync(f)) jobs.set(p.id, { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, declared: Number(p.sizeBytes) || 0, received: fs.statSync(f).size, name: p.name, state: "paused" });
       }
       return { ok: true, packs, sourceUrl: testedUrl, jobs: [...jobs.values()].map(publicJob) };
     } catch (e) {
@@ -229,7 +238,7 @@ export function registerTrainerBridge() {
       const url = baseUrl();
       if (!j || j.version !== String(p.version)) {
         if (j) fs.rmSync(partPath(j.id, j.version), { force: true });
-        j = { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, received: 0, name: p.name || p.id, state: "queued" };
+        j = { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, declared: Number(p.sizeBytes) || 0, received: 0, name: p.name || p.id, state: "queued" };
         jobs.set(p.id, j);
       }
       runJob(j, url);

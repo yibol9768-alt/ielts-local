@@ -213,16 +213,31 @@ export async function buildPack(dataDir, outPath, { albums = null, name, packId,
   return manifest;
 }
 
+// localapp: packId 白名单——只允许小写字母、数字和连字符，首字符不能是连字符；拒绝 Windows 保留名。
+// 它会成为 userData/packs/<packId>/ 目录名和下载临时文件名的一部分。
+export const PACK_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,99}$/;
+const RESERVED_NAMES = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|registry)$/;
+export function validPackId(id) { return typeof id === "string" && PACK_ID_PATTERN.test(id) && !RESERVED_NAMES.test(id); }
+export const PACK_ID_RE = Object.freeze({ test: validPackId });
+const MANIFEST_MAX = 16 * 1024 * 1024;   // manifest.json 上限（真实题包最大约 1.5 MB）
+const PACK_TOTAL_MAX = 32 * 1024 ** 3;   // 整包解压总量上限（真实题包最大约 3.2 GB）
+const DISK_RESERVE = 256 * 1024 * 1024;  // 解压后至少还要留出的磁盘空间
+const SEGMENT_OK = (seg) => seg && seg !== "." && seg !== ".." && !/[\\\0:<>|"?*]/.test(seg) && !/[. ]$/.test(seg);
+async function readManifest(r) {
+  try { return JSON.parse((await r.readBuffer("manifest.json", { maxBytes: MANIFEST_MAX })).toString("utf8")); }
+  catch (e) { throw new Error(`manifest.json 损坏：${e.message}`); }
+}
+
 export function validateManifest(m) {
   const errs = [];
   if (!m || typeof m !== "object") return ["manifest.json 不是 JSON 对象"];
   if (m.format !== PACK_FORMAT) errs.push(`format 应为 "${PACK_FORMAT}"`);
   if (m.schemaVersion !== SCHEMA_VERSION) errs.push(`不支持的 schemaVersion ${m.schemaVersion}（本程序支持 ${SCHEMA_VERSION}）`);
-  if (!/^[A-Za-z0-9._-]{1,100}$/.test(String(m.packId || ""))) errs.push("packId 缺失或含非法字符");
+  if (!validPackId(m.packId)) errs.push("packId 缺失或含非法字符（只允许小写字母、数字和连字符）");
   if (!m.files || typeof m.files !== "object") errs.push("缺少 files 清单");
   else for (const [p, f] of Object.entries(m.files)) {
-    if (!/^(content|answers|media)\//.test(p) || p.split("/").includes("..")) errs.push(`清单里有非法路径 ${p}`);
-    if (!f || !/^[0-9a-f]{64}$/.test(String(f.sha256)) || !Number.isFinite(f.size)) errs.push(`清单条目 ${p} 缺少 sha256/size`);
+    if (!/^(content|answers|media)\//.test(p) || !p.split("/").every(SEGMENT_OK) || p.length > 1024) errs.push(`清单里有非法路径 ${p}`);
+    if (!f || !/^[0-9a-f]{64}$/.test(String(f.sha256)) || !Number.isSafeInteger(f.size) || f.size < 0) errs.push(`清单条目 ${p} 缺少 sha256/size`);
   }
   return errs;
 }
@@ -231,7 +246,7 @@ export async function inspectPack(file) {
   const r = await new ZipReader(file).open();
   try {
     if (!r.has("manifest.json")) throw new Error("包里没有 manifest.json");
-    const m = JSON.parse((await r.readBuffer("manifest.json")).toString("utf8"));
+    const m = await readManifest(r);
     const { files, ...summary } = m;
     return { manifest: m, summary, zipEntries: r.entries.size, errors: validateManifest(m) };
   } finally { await r.close(); }
@@ -244,7 +259,7 @@ export async function verifyPack(file, { onFile } = {}) {
   try {
     if (!r.has("manifest.json")) return { ok: false, problems: ["包里没有 manifest.json"] };
     let m;
-    try { m = JSON.parse((await r.readBuffer("manifest.json")).toString("utf8")); } catch (e) { return { ok: false, problems: [`manifest.json 损坏：${e.message}`] }; }
+    try { m = await readManifest(r); } catch (e) { return { ok: false, problems: [e.message] }; }
     problems.push(...validateManifest(m));
     if (problems.length) return { ok: false, problems, manifest: m };
     for (const name of r.entries.keys()) if (name !== "manifest.json" && !(name in m.files)) problems.push(`包里有清单外的文件 ${name}`);
@@ -252,7 +267,7 @@ export async function verifyPack(file, { onFile } = {}) {
     for (const [p, f] of Object.entries(m.files)) {
       if (!r.has(p)) { problems.push(`缺少文件 ${p}`); continue; }
       try {
-        const h = await r.hashEntry(p);
+        const h = await r.hashEntry(p, { maxBytes: f.size });
         if (h.size !== f.size || h.sha256 !== f.sha256) problems.push(`${p} 校验不符（sha256/大小）`);
       } catch (e) { problems.push(`${p}：${e.message}`); }
       onFile?.(++i, p);
@@ -262,31 +277,47 @@ export async function verifyPack(file, { onFile } = {}) {
 }
 
 // 安装：先解到临时目录并逐个校验 sha256，全部通过后整体换入 packsDir/<packId>/。失败不留残余。
+// localapp: 解压前先核对每个条目的声明大小与清单一致、总量和磁盘余量；解压时按清单大小截断。
 export async function installPack(file, packsDir, { onFile } = {}) {
+  await fsp.mkdir(packsDir, { recursive: true });
+  const realPacks = await fsp.realpath(packsDir);
   const r = await new ZipReader(file).open();
-  const staging = path.join(packsDir, `.staging-${process.pid}-${Date.now()}`);
+  const staging = path.join(realPacks, `.staging-${process.pid}-${Date.now()}`);
   try {
     if (!r.has("manifest.json")) throw new Error("包里没有 manifest.json，不是题包");
-    let m;
-    try { m = JSON.parse((await r.readBuffer("manifest.json")).toString("utf8")); } catch (e) { throw new Error(`manifest.json 损坏：${e.message}`); }
+    const m = await readManifest(r);
     const errs = validateManifest(m);
     if (errs.length) throw new Error(`题包清单无效：${errs.slice(0, 3).join("；")}`);
     for (const name of r.entries.keys()) if (name !== "manifest.json" && !(name in m.files)) throw new Error(`包里有清单外的文件 ${name}`);
+    let total = 0;
+    for (const [p, f] of Object.entries(m.files)) {
+      const e = r.entries.get(p);
+      if (!e) throw new Error(`题包不完整：缺少 ${p}`);
+      if (e.usize !== f.size) throw new Error(`题包已损坏：${p} 的大小与清单不符`);
+      total += f.size;
+    }
+    if (total > PACK_TOTAL_MAX) throw new Error("题包解压后过大，拒绝安装");
+    try {
+      const st = await fsp.statfs(realPacks);
+      if (st.bavail * st.bsize < total + DISK_RESERVE) throw new Error("磁盘空间不足，无法安装这个题包");
+    } catch (e) { if (/磁盘空间不足/.test(e.message)) throw e; }
+    const target = path.join(realPacks, m.packId);
+    if (path.dirname(target) !== realPacks || path.basename(target) !== m.packId) throw new Error("题包安装路径无效");
     await fsp.mkdir(staging, { recursive: true });
     let i = 0;
     for (const [p, f] of Object.entries(m.files)) {
-      if (!r.has(p)) throw new Error(`题包不完整：缺少 ${p}`);
       const dest = path.join(staging, ...p.split("/"));
       if (!dest.startsWith(staging + path.sep)) throw new Error(`非法路径 ${p}`);
       let h;
-      try { h = await r.extractTo(p, dest); } catch (e) { throw new Error(`题包已损坏：${p} ${e.message}`); }
+      try { h = await r.extractTo(p, dest, { maxBytes: f.size }); } catch (e) { throw new Error(`题包已损坏：${p} ${e.message}`); }
       if (h.size !== f.size || h.sha256 !== f.sha256) throw new Error(`题包已损坏：${p} 的 sha256 与清单不符`);
       onFile?.(++i, p);
     }
     await fsp.writeFile(path.join(staging, "manifest.json"), JSON.stringify(m, null, 1));
-    const target = path.join(packsDir, m.packId);
     const old = `${target}.old-${Date.now()}`;
-    if (fs.existsSync(target)) await fsp.rename(target, old);
+    const existing = await fsp.lstat(target).catch(() => null);
+    if (existing && !existing.isDirectory()) throw new Error("题包目录被占用（不是普通目录），没有安装");
+    if (existing) await fsp.rename(target, old);
     await fsp.rename(staging, target);
     if (fs.existsSync(old)) await fsp.rm(old, { recursive: true, force: true });
     return { manifest: m, dir: target };

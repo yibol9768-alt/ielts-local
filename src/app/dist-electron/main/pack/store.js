@@ -12,6 +12,10 @@ const DEFAULTS_UNIT_ROW = { myAccuracy: null, resultId: null, lastAttemptAt: nul
 const DEFAULTS_QUESTION = { rightAnswer: null, userAnswer: null, state: null, bookmarked: null };
 const DEFAULTS_WRITING_ROW = { hasDraft: false, hasSubmitted: false, lastSavedAt: null, latestAttemptId: null, latestAttemptStatus: null, reviewAttemptId: null, reviewAvailable: false, actionState: "start", primaryActionType: "start", primaryActionLabel: "去写作", secondaryActionType: null, secondaryActionLabel: null };
 const ALBUM_UNITS_RE = /^\/practice\/v1\/albums\/([^/]+)\/units$/;
+// localapp: 注册表里的 packId 会拼成目录名。新装的包已按严格白名单校验；这里兼容旧版装过的包，
+// 但仍拒绝 "."、".."、分隔符等能逃出题包目录的值。
+const LEGACY_PACK_ID = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+function safePackId(id) { return typeof id === "string" && LEGACY_PACK_ID.test(id); }
 
 export class PackStore {
   constructor(packsDir, { mediaPrefix, log = () => {} } = {}) {
@@ -33,7 +37,7 @@ export class PackStore {
     fs.renameSync(tmp, this.registryFile);
   }
   list() {
-    return this.readRegistry().packs.map((p) => ({ ...packDisplayFields(p), dirExists: fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json")) }));
+    return this.readRegistry().packs.filter((p) => safePackId(p.packId)).map((p) => ({ ...packDisplayFields(p), dirExists: fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json")) }));
   }
   get hasEnabled() { return this.enabled.length > 0; }
   async import(file, { onFile } = {}) {
@@ -64,7 +68,7 @@ export class PackStore {
     if (i < 0) return false;
     reg.packs.splice(i, 1);
     this.writeRegistry(reg);
-    if (/^[A-Za-z0-9._-]+$/.test(packId)) await fsp.rm(path.join(this.packsDir, packId), { recursive: true, force: true });
+    if (safePackId(packId) && path.dirname(path.join(this.packsDir, packId)) === path.resolve(this.packsDir)) await fsp.rm(path.join(this.packsDir, packId), { recursive: true, force: true });
     this.load();
     return true;
   }
@@ -72,7 +76,7 @@ export class PackStore {
   load() {
     this.cache.clear();
     this.albumNamesByPack = new Map();
-    this.enabled = this.readRegistry().packs.filter((p) => p.enabled && fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json")))
+    this.enabled = this.readRegistry().packs.filter((p) => p.enabled && safePackId(p.packId) && fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json")))
       .map((p) => ({ ...packDisplayFields(p), dir: path.join(this.packsDir, p.packId) }));
     const X = (this.ix = {
       albums: new Map(), albumUnits: new Map(), units: new Map(), translations: new Map(), answers: new Map(),

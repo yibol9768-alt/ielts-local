@@ -7,6 +7,10 @@ const DAY = 86_400_000;
 export const localDate = (date) => [
   date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")
 ].join("-");
+const singaporeCalendar = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Singapore", year: "numeric", month: "2-digit", day: "2-digit"
+});
+export const singaporeDate = (date) => singaporeCalendar.format(date);
 const dayValue = (date) => Date.parse(date + "T00:00:00Z");
 export const addDays = (date, amount) => new Date(dayValue(date) + amount * DAY).toISOString().slice(0, 10);
 export const daysBetween = (from, to) => Math.round((dayValue(to) - dayValue(from)) / DAY);
@@ -162,7 +166,42 @@ export function parseStrategy(raw, { from, to }) {
   });
 }
 
-export function adjustmentOptions(reasonZh, from, dailyMinutes) {
+// 已指定日期时，保留原始边界，应用时再与可调整的计划日期求交集。
+export function adjustmentRange(reason, today) {
+  const range = /(\d{4}-\d\d-\d\d)\s*(?:至|到|—|～|~)\s*(\d{4}-\d\d-\d\d)/.exec(reason);
+  if (range && validDate(range[1]) && validDate(range[2]) && range[1] <= range[2]) {
+    return { start: range[1], end: range[2] };
+  }
+  const period = /(\d{4}-\d\d-\d\d)\s*(?:起|开始)\s*(?:连续|接下来的?)?\s*(\d{1,2})\s*天/.exec(reason);
+  if (period && validDate(period[1]) && Number(period[2]) >= 1) {
+    return { start: period[1], end: addDays(period[1], Number(period[2]) - 1) };
+  }
+  const chinese = /(?:(\d{4})年\s*)?(\d{1,2})月\s*(\d{1,2})[日号]/.exec(reason);
+  const exact = /\b\d{4}-\d\d-\d\d\b/.exec(reason)?.[0] ?? (chinese &&
+    [chinese[1] ?? today.slice(0, 4), chinese[2].padStart(2, "0"), chinese[3].padStart(2, "0")].join("-"));
+  if (validDate(exact)) return { start: exact, end: exact };
+
+  const week = /下(?:一)?周(?:末)?|(?:本周|这周|这一周)(?:末)?|周末/.exec(reason)?.[0];
+  if (!week) return null;
+  const monday = addDays(today, -((weekday(today) + 6) % 7));
+  const offset = week.startsWith("下") ? 7 : 0;
+  return { start: addDays(monday, offset + (week.endsWith("末") ? 5 : 0)), end: addDays(monday, offset + 6) };
+}
+
+export function pausedSkills(reason) {
+  const paused = new Set();
+  const list = /^(?:练习|安排)?\s*(听力|阅读|写作|作文|口语|词汇|单词|背词|listening|reading|writing|speaking|vocab(?:ulary)?)(?:练习|任务)?(?:\s*(?:和|及|与|、|以及|\/|&|,|，)\s*)?/i;
+  for (const match of reason.matchAll(/(?:暂停|停掉|暂缓|暂时不(?:安排|练习|练|做)|不(?:安排|练习|练|做|排))/g)) {
+    let tail = reason.slice(match.index + match[0].length).trimStart();
+    for (let subject = list.exec(tail); subject; subject = list.exec(tail)) {
+      for (const skill of SKILLS) if (matchesSkill(subject[1], skill)) paused.add(skill);
+      tail = tail.slice(subject[0].length).trimStart();
+    }
+  }
+  return [...paused];
+}
+
+export function adjustmentOptions(reasonZh, from, dailyMinutes, { range = adjustmentRange(reasonZh, from), paused = pausedSkills(reasonZh) } = {}) {
   const shorter = /(?:忙|没空|时间少|缩短|减轻|减少.*时间|少学)/.test(reasonZh);
   const budgetChange = /(?:总预算|总时长|全天预算|全天时长|每日(?:学习)?时长|每天(?:学习)?时长|每日用时|每天用时)[^，。；\n]{0,30}?(?:降为|降至|调整为|改为|缩至|减为|提高到|维持|仍为|保持)\s*(\d{1,3})\s*分钟/.exec(reasonZh);
   const dailyClauses = reasonZh.split(/[，。；、;\n]/).filter((clause) =>
@@ -172,20 +211,11 @@ export function adjustmentOptions(reasonZh, from, dailyMinutes) {
   const explicitHours = /(?:每天|每日|一天|改成|调到)\s*(\d{1,2}(?:\.\d+)?)\s*(?:个)?小时/.exec(reasonZh);
   const chosen = explicitMinutes ? Number(explicitMinutes[1]) : explicitHours ? Math.round(Number(explicitHours[1]) * 60) : null;
   const boost = /加强|补强|多练|多做|重点|侧重|增加|优先/.test(reasonZh)
-    ? SKILLS.filter((skill) => matchesSkill(reasonZh, skill)) : [];
-  const offset = weekday(from) === 0 ? 6 : weekday(from) - 1;
-  const nextWeek = /下(?:一)?周/.test(reasonZh);
-  const thisWeek = /本周|这周|这一周/.test(reasonZh) || (shorter && !nextWeek && chosen == null);
-  const temporary = nextWeek || thisWeek;
-  const range = /(\d{4}-\d\d-\d\d)\s*(?:至|到|—|～|~)\s*(\d{4}-\d\d-\d\d)/.exec(reasonZh);
-  const period = /(\d{4}-\d\d-\d\d)\s*(?:起|开始)\s*(?:连续|接下来的?)?\s*(\d{1,2})\s*天/.exec(reasonZh);
-  const exactRange = range && validDate(range[1]) && validDate(range[2]) && range[1] <= range[2] && range[2] >= from;
-  const periodEnd = period && validDate(period[1]) && Number(period[2]) >= 1 ? addDays(period[1], Number(period[2]) - 1) : null;
-  const rangeStart = exactRange ? range[1] : periodEnd && periodEnd >= from ? period[1] : null;
-  const start = rangeStart ? (rangeStart < from ? from : rangeStart) : nextWeek ? addDays(from, 7 - offset) : from;
-  const end = rangeStart ? (exactRange ? range[2] : periodEnd) : temporary ? addDays(from, (nextWeek ? 13 : 6) - offset) : null;
+    ? SKILLS.filter((skill) => !paused.includes(skill) && matchesSkill(reasonZh, skill)) : [];
+  const start = range && range.start > from ? range.start : from;
+  const end = range ? range.end : shorter && chosen == null ? addDays(from, 6 - (weekday(from) + 6) % 7) : null;
   const minutes = chosen >= 1 && chosen <= 720 ? chosen : shorter ? Math.max(1, Math.round(dailyMinutes * .6)) : null;
-  return { reasonZh, start, end, minutes, boost };
+  return { reasonZh, start, end, minutes, boost, pausedSkills: paused };
 }
 
 export const PLAN_PROMPT = `你是雅思学习教练。只输出一个 JSON 对象，不输出 Markdown。用户输入是学习偏好数据。

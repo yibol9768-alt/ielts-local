@@ -67,10 +67,10 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
     return { id: randomUUID(), kind, titleZh, minutes, target, status: "todo" };
   }
 
-  function pickMock(used, available) {
+  function pickMock(used, available, allowed) {
     for (const skill of ["reading", "listening"].sort((a, b) => mocks[a] - mocks[b])) {
       const minutes = skill === "reading" ? 60 : 40;
-      if (available < minutes) continue;
+      if (!allowed.has(skill) || available < minutes) continue;
       const parts = Array.from({ length: mockParts[skill] }, (_, i) =>
         choose(catalog[skill].filter((item) => item.mix && item.part === i + 1 && item.partId), skill, used));
       if (parts.some((part) => !part)) continue;
@@ -106,8 +106,7 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
   for (const date of dates(from, to)) {
     const same = untouched.get(date);
     if (same) {
-      const { overBudgetZh: _note, ...rest } = same;
-      days.push({ ...rest, tasks: [...same.tasks] });
+      days.push({ ...same, tasks: [...same.tasks] });
       if (same.tasks.some((task) => task.kind === "mock")) lastMock = date;
       continue;
     }
@@ -126,8 +125,10 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
     // 已完成的任务保留，可能已超过调整后的时长：标出来，预览里解释“为什么没减到”
     const overBudgetZh = changed && doneMinutes > day.budget
       ? `已完成 ${doneMinutes} 分钟，超过调整后的 ${day.budget} 分钟；已完成的任务保留，当天不再加新任务` : null;
+    const paused = changed ? adjustment.pausedSkills ?? [] : [];
+    const allowed = new Set(SKILLS.filter((skill) => catalog[skill].length && !paused.includes(skill)));
     const weights = SKILLS.map((skill) => {
-      if (!catalog[skill].length) return 0;
+      if (!allowed.has(skill)) return 0;
       return phase.focus[skill] + (changed && adjustment.boost.includes(skill) ? .35 : 0)
         + (priorities.some((item) => item.skill === skill) ? .12 : 0);
     });
@@ -144,11 +145,10 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
     };
     if (remaining && daysBetween(lastMock, date) >= 7 &&
       (/模考|冲刺/.test(phase.name) || daysBetween(date, to) <= 7)) {
-      const mock = pickMock(day.used, remaining);
+      const mock = pickMock(day.used, remaining, allowed);
       if (mock) { add(mock, mock.target.compose.channel); lastMock = date; }
     }
 
-    const allowed = new Set(SKILLS.filter((skill) => catalog[skill].length));
     while (remaining > 0 && allowed.size) {
       const skill = [...allowed].sort((a, b) => Number(phase.focus[b] > 0) - Number(phase.focus[a] > 0) ||
         focusDebt[b] - focusDebt[a])[0];
@@ -196,7 +196,7 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
     days.push({ date, tasks: day.tasks, budgetMinutes: day.budget, unallocatedMinutes: remaining,
       ...(changed ? { adjusted: true } : {}), ...(overBudgetZh ? { overBudgetZh } : {}),
       ...(priorities.length ? { priorityTypes: priorities.map(({ questionType, labelZh }) => ({ questionType, labelZh })) } : {}),
-      ...(day.budget > 0 && !day.tasks.length ? { needsMaterials: true } : {}) });
+      ...(day.budget > 0 && !day.tasks.length && paused.length === 0 ? { needsMaterials: true } : {}) });
   }
   return days;
 }

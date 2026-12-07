@@ -2,24 +2,36 @@
 
 雅思训练是一款面向 macOS 和 Windows 的雅思机考练习软件，下载题包后即可离线练习听、说、读、写和背单词。
 
-[下载安装](#下载) · [首次使用](#首次使用) · [图文用户手册](docs/USER-GUIDE.md)
+[下载安装](#下载) · [首次使用](#首次使用) · [升级](#升级) · [图文用户手册](docs/USER-GUIDE.md)
 
 ## 下载
 
-前往 [GitHub Releases](https://github.com/yibol9768-alt/ielts-local/releases)，在发布条目的 **Assets** 中查看安装包和校验文件。
+前往 [GitHub Releases](https://github.com/yibol9768-alt/ielts-local/releases)，最新版本 **0.2.3** 同时提供 macOS 和 Windows 安装包。在发布条目的 **Assets** 中下载对应平台的安装包和 `.sha256` 校验文件，无需访问码。
 
 | 平台 | 安装方式 |
 | --- | --- |
 | **macOS（Intel 和 Apple 芯片）** | 下载 `*-mac-universal.dmg`，打开后把「雅思训练」拖进「应用程序」，再从 Finder 启动。[Mac 安装说明](docs/INSTALL-mac.md) |
-| **Windows 11 x64** | 若 Releases 未列出 `*-win-x64-setup.exe`，到题库站选择「Windows x64」下载。双击安装程序并按安装向导操作。 |
+| **Windows 11 x64** | 下载 `*-win-x64-setup.exe`，双击安装程序并按安装向导操作，装好后从开始菜单或桌面快捷方式启动。出现 SmartScreen 提示时见下方[常见问题](#windows-弹出-smartscreen-提示怎么办)。 |
 
-题库站提供的安装包需要输入访问码才能下载。[题库站](https://ielts.deepresearcharena.com/) · [版本说明](docs/RELEASE-NOTES.md)
+安装包也会放到题库站（需输入访问码）：[题库站](https://ielts.deepresearcharena.com/)
+
+**版本更新记录：** [版本说明](docs/RELEASE-NOTES.md) · [全部版本与安装包](https://github.com/yibol9768-alt/ielts-local/releases)
 
 ## 首次使用
 
 1. **填访问码。** 在欢迎页输入发给你的访问码，点「验证并继续」。也可点「没有访问码，先用公开题包」，体验公开入门模考、口语话题和词书。
 2. **下载题包。** 勾选想练的题包和词书，点「下载选中的题包」。等状态显示「已安装」，日后可在侧栏「下载中心」补装或更新。
 3. **开始练习。** 从「题库」打开一篇阅读或听力，或从「写作」「口语」「单词」开始专项练习。想按备考目标安排每天的任务，可打开「学习计划」。
+
+## 升级
+
+升级不需要先卸载旧版，直接覆盖安装即可，**已有学习数据会保留**。
+
+1. **下载新版安装包。** 到 [GitHub Releases](https://github.com/yibol9768-alt/ielts-local/releases) 下载最新版本对应平台的安装包。
+2. **覆盖安装。** macOS 打开 DMG 后把「雅思训练」拖进「应用程序」，提示时选「替换」；Windows 双击新版 `*-win-x64-setup.exe`，按向导装到原来的位置。
+3. **打开即用。** 访问码、已下载的题包和词书、做题记录、写作草稿、单词进度、笔记和学习计划都保存在本机，升级后继续可用。
+
+应用和题包是分开更新的：应用版本见[版本说明](docs/RELEASE-NOTES.md)，题包有新版本时在侧栏「下载中心」更新，不需要重装应用。
 
 ## 功能亮点
 

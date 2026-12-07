@@ -1,41 +1,86 @@
 # 雅思训练 / IELTS Trainer
 
-在 macOS 或 Windows 上练习雅思机考。题包安装后，做题、播放音频、交卷、判分、复盘和学习记录都可以离线使用。
+雅思训练是一款面向 macOS 和 Windows 的雅思机考练习软件，下载题包后即可离线练习听、说、读、写和背单词。
 
-- **机考模拟**：阅读、听力、写作和口语，支持计时、暂停、组卷、笔记与错题复盘。
-- **学习计划和强弱项**：设置考试目标、做入门诊断，按每天的可用时间制定计划。练习完成后，「今天」自动更新任务进度。
-- **AI 助手**：按题讲解、整卷总结、写作批改与估分范围、口语转写、教练聊天。填写题库访问码后可联网使用。AI 估分仅供参考。
-- **背单词**：分册词书、双语例句、音频、间隔复习和拼写练习。
-- **题库下载中心**：应用内下载安装或手动导入 `.ieltspack`。题库独立分发，可从[题库下载中心](https://ielts.deepresearcharena.com)查看目录。
+[下载安装](#下载) · [首次使用](#首次使用) · [图文用户手册](docs/USER-GUIDE.md)
 
-## 在 macOS 上构建
+## 下载
 
-准备 Node.js 22.12 或以上版本，以及你合法持有的原版 **0.9.23-rc.2 macOS universal DMG**。构建会校验原版 `app.asar` 的 SHA-256，应用补丁，再从 `frontend/` 构建默认界面。依赖通过 npm 安装。
+前往 [GitHub Releases](https://github.com/yibol9768-alt/ielts-local/releases)，在发布条目的 **Assets** 中查看安装包和校验文件。
 
-```bash
-git clone https://github.com/yibol9768-alt/ielts-local.git
-cd ielts-local
-bash scripts/make-mac-app.sh "$PWD/original.dmg"
-```
+| 平台 | 安装方式 |
+| --- | --- |
+| **macOS（Intel 和 Apple 芯片）** | 下载 `*-mac-universal.dmg`，打开后把「雅思训练」拖进「应用程序」，再从 Finder 启动。[Mac 安装说明](docs/INSTALL-mac.md) |
+| **Windows 11 x64** | 若 Releases 未列出 `*-win-x64-setup.exe`，到题库站选择「Windows x64」下载。双击安装程序并按安装向导操作。 |
 
-将 `original.dmg` 换成你自己的安装包路径。构建生成 `~/Applications/雅思训练.app`，可用 `--out` 修改输出目录。也可提供原版 `.app` 路径。首次启动如果受 macOS 拦截，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。口语录音时，macOS 会询问麦克风权限。
+题库站提供的安装包需要输入访问码才能下载。[题库站](https://ielts.deepresearcharena.com/) · [版本说明](docs/RELEASE-NOTES.md)
 
-可在题库站下载 macOS 通用版或 Windows x64 安装包。Mac 安装与升级见 [Mac 安装说明](docs/INSTALL-mac.md)，本次版本的变化见 [0.2.2 更新说明](docs/RELEASE-NOTES.md)。 [题库站](https://ielts.deepresearcharena.com)
+## 首次使用
 
-### 分步构建
+1. **填访问码。** 在欢迎页输入发给你的访问码，点「验证并继续」。也可点「没有访问码，先用公开题包」，体验公开入门模考、口语话题和词书。
+2. **下载题包。** 勾选想练的题包和词书，点「下载选中的题包」。等状态显示「已安装」，日后可在侧栏「下载中心」补装或更新。
+3. **开始练习。** 从「题库」打开一篇阅读或听力，或从「写作」「口语」「单词」开始专项练习。想按备考目标安排每天的任务，可打开「学习计划」。
 
-```bash
-npm ci
-node scripts/build.mjs --app "/path/to/Original.app"
-bash build/payload/finalize-mac.sh "/path/to/Original.app"
-```
+## 功能亮点
 
-构建脚本也接受 `--asar /path/to/app.asar`，旁边需有 `app.asar.unpacked/`。收尾脚本需要 macOS。可用 `--data /path/to/local-data` 随包带入你有权使用的本地数据，也可以在应用内下载或导入题包。
+| 学习计划 | 强弱项诊断 |
+| --- | --- |
+| ![今天的学习任务、进度和打卡](docs/images/study-today.webp) | ![听力与阅读各题型的正确率](docs/images/diagnosis.webp) |
+| 按目标分、备考日期和每天可用时间排任务，练完自动打勾。 | 做完诊断后查看分项估分、题型正确率和专项练习建议。 |
 
-## 开发
+| 阅读机考 | 听力机考 |
+| --- | --- |
+| ![阅读双栏卷面和底部题号](docs/images/reading.webp) | ![听力播放器与填空题](docs/images/listening.webp) |
+| 支持计时、标注与复查标记，交卷后逐题看答案和原文定位。 | 单篇练习或整套组卷，交卷后跟着原文回听、复读答案段。 |
 
-`frontend/` 是 Vue 3、Vite 和 TypeScript 前端。`src/app/` 是本地后端、主进程扩展和题包处理代码。`patches/` 锁定兼容的原版文件哈希，用偏移量和替换内容重建修改。`scripts/sync-from-localapp.mjs` 从两个解包目录重新生成补丁，并验证补丁能逐字节还原目标。
+| 写作与 AI 批改 | 口语话题与模考 |
+| --- | --- |
+| ![写作 AI 批改界面，使用示例分数及批注](docs/images/writing-feedback.webp) | ![口语 Part 1 话题列表](docs/images/speaking-topics.webp) |
+| Task 1 和 Task 2 都能练。AI 可提供分项讲评、批注和估分，估分仅供参考。 | 练 Part 1–3，听考官朗读及示范，录音回放，或将资料包交给语音助手陪练。 |
 
-## 免责声明
+| 题库与组卷 | 背单词 |
+| --- | --- |
+| ![题库中的随机组卷弹窗](docs/images/compose.webp) | ![单词首页的学习任务、词书和统计](docs/images/vocabulary.webp) |
+| 按专辑找题，也可随机组卷或自行挑选各 Part。 | 按词书学新词，听英美发音、做拼写练习，按间隔安排复习。 |
 
-本项目仅供个人学习与研究，与原版应用及其运营方无关联，未获授权或认可。请合法取得原版安装包和有权使用的题库，遵守适用的用户协议与法律。仓库仅提供自主编写的源码和构建补丁，原版安装文件、第三方真题、音频、图片和答案均不随仓库分发。MIT 许可证只适用于本仓库自主编写的代码。
+## 常见问题
+
+### Mac 提示无法验证开发者，怎么打开？
+
+确认安装包来自上面的下载入口。尝试打开一次后，前往「系统设置 → 隐私与安全性」，找到「雅思训练」并点「仍要打开」，按系统提示确认。[Apple 支持](https://support.apple.com/zh-cn/102445)
+
+### Windows 弹出 SmartScreen 提示，怎么办？
+
+确认安装包来自发布入口或邀请方，并核对发布方提供的 SHA-256。若显示「Windows 已保护你的电脑」，可点「更多信息 → 仍要运行」。若设备策略未提供该按钮，请联系管理员。[Microsoft SmartScreen 说明](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
+
+### 口语录不了音，在哪里开权限？
+
+macOS 在「系统设置 → 隐私与安全性 → 麦克风」允许「雅思训练」。Windows 11 在「设置 → 隐私和安全性 → 麦克风」开启麦克风访问，并允许桌面应用访问。回到「口语」重试；若麦克风仍不可用，可以选择「文字作答」。[Apple 麦克风权限](https://support.apple.com/zh-cn/102071) · [Microsoft 麦克风权限](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows)
+
+### AI 怎么用？
+
+联网后在「设置 → 题库源」填写访问码并保存。在「设置 → AI 助手」看到「已启用」后，可从读听解析的「问 AI」、写作复盘的「AI 改卷」、口语转写与评分或「学习计划 → 教练」进入。遇到限流可按界面提示稍后重试。
+
+### 断网还能用什么？
+
+已安装的题包和词书可离线使用。你可以读听作答、交卷、判分和复盘，撰写并提交作文，查看口语题卡、听包内音频、录音回放或文字作答，也可以复习单词和查看本地学习计划。下载和更新题包、应用内 AI 批改和聊天、录音转写和手写稿识别需要联网。
+
+## 隐私
+
+题包、作答、写作草稿、练习记录、笔记、词书进度、学习计划和应用内 AI 对话历史保存在当前电脑上。启用内置 AI 并使用相关功能时，所需的题目、作答文字、录音或手写稿图片会通过 HTTPS 发给我们的题库服务处理。服务端日志不记录请求正文、作文、录音或图片，只记录时间、接口、用量、耗时及用于配额的请求来源摘要。口语资料包复制到外部语音应用后，由该应用按其隐私政策处理。
+
+## 开源许可与第三方许可
+
+公开仓库提供自研源码、构建补丁和文档。安装包与题包单独分发，第三方内容按各自的许可和授权使用。本仓库自主编写的代码采用 MIT 许可。[MIT 许可证](LICENSE)
+
+| 来源 | 用途与许可 |
+| --- | --- |
+| Electron | 桌面运行时使用 MIT 许可。Chromium 等所带组件的声明随应用分发。[Electron 许可](https://github.com/electron/electron/blob/v41.3.0/LICENSE) |
+| Kokoro-82M v1.0 | 用于生成词书及口语题包中的朗读音频。合成模型采用 Apache-2.0。[模型卡](https://huggingface.co/hexgrad/Kokoro-82M/blob/f3ff3571791e39611d31c381e3a41a3af07b4987/README.md) |
+| ECDICT | 词书的部分词面、音标及词频等数据采用 MIT 许可。Copyright © 2025 Linwei。[ECDICT 许可](https://github.com/skywind3000/ECDICT/blob/39cfb9672c0906b63569e0453c2e6abfb9ab182a/LICENSE) |
+| NAWL 1.2 / NGSL 1.2 | 学术词和基础词词表，作者为 Charles Browne、Brent Culligan、Joseph Phillips。词表摘录及改编保留 CC BY-SA 4.0。[NAWL 项目](https://www.newgeneralservicelist.com/new-academic-word-list) · [NGSL 项目](https://www.newgeneralservicelist.com/new-general-service-list) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| SANA-Sprint 0.6B | 用于生成部分词书插画。模型采用 Apache-2.0，所用 Gemma 文本编码器适用 Gemma 条款。[SANA-Sprint 模型卡](https://huggingface.co/Efficient-Large-Model/Sana_Sprint_0.6B_1024px_diffusers) · [Gemma 条款](https://gemma.ai/resources/terms/) |
+
+词书题包附适用的来源、署名、许可原文及改编说明。
+
+[macOS 源码构建](docs/BUILD-mac.md) · [题包格式](pack/SCHEMA.md)

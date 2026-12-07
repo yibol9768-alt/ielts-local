@@ -4,15 +4,15 @@
 
 ## 下载安装
 
-1. 打开下载页，选择「macOS 通用版」，输入访问码后点「下载」。访问码由邀请你使用软件的人提供。 [雅思训练下载页](https://ielts.deepresearcharena.com/)
-2. 在浏览器的下载列表中打开 `IELTS-Trainer-0.2.2-mac-universal.dmg`，将「雅思训练」拖入「应用程序」文件夹。若已安装，先退出应用，再选择「替换」。
+1. 在 GitHub Releases 的发布附件中选择 macOS 通用版 DMG，也可到题库站下载。题库站需要输入邀请方提供的访问码。 [GitHub Releases](https://github.com/yibol9768-alt/ielts-local/releases) · [题库站](https://ielts.deepresearcharena.com/)
+2. 打开下载的 `IELTS-Trainer-*-mac-universal.dmg`，将「雅思训练」拖入「应用程序」文件夹。若已安装，先退出应用，再选择「替换」。
 3. 在 Finder 的「应用程序」中双击「雅思训练」。应用打开后，即可推出安装磁盘映像。
 
 ## 首次打开被 macOS 拦截
 
 若系统提示无法验证开发者，请先确认镜像来自上述下载页。打开「系统设置 → 隐私与安全性」，向下找到与「雅思训练」有关的提示，点「仍要打开」，按提示验证并确认。部分 macOS 版本也支持在 Finder 中按住 Control 点按「雅思训练」，再选「打开」。 [Apple 支持：在 Mac 上安全地打开 App](https://support.apple.com/zh-cn/102445)
 
-如果在可信来源重新下载后仍被提示应用已损坏，可以先验证镜像和应用签名，再清除这份应用的下载隔离标记。打开「终端」，按实际下载位置调整第一条命令中的路径。
+如果在可信来源重新下载后仍被提示应用已损坏，可以先验证镜像和应用签名，再清除这份应用的下载隔离标记。打开「终端」，按当前版本和实际下载位置调整第一条命令中的路径。
 
 ```bash
 hdiutil verify "$HOME/Downloads/IELTS-Trainer-0.2.2-mac-universal.dmg"

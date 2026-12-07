@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "description": "公开仓库内容检查词表（localapp/scripts/scan-rules.json 的公开副本）。两处词表含义保持同步，但公开副本不写具体的上游模型名，改成通用正则，避免把内部信息带进公开仓库。密钥与访问码只登记文件路径，值由脚本在运行时读取，绝不写进本文件。",
+  "secrets": [
+    {
+      "label": "模型密钥",
+      "kind": "opencode-api-key",
+      "file": "~/.config/opencode/opencode.json",
+      "encodings": [
+        "utf8",
+        "utf16le"
+      ]
+    },
+    {
+      "label": "题库访问码",
+      "kind": "plain",
+      "file": "~/.config/jfxz/bank-access-code",
+      "encodings": [
+        "utf8",
+        "utf16le"
+      ],
+      "boundary": "alnum"
+    }
+  ],
+  "rules": [
+    {
+      "label": "旧平台品牌",
+      "literals": [
+        "9fnnn",
+        "jingying.vip",
+        "jiufenxuezhang"
+      ],
+      "encodings": [
+        "utf8",
+        "utf16le"
+      ],
+      "ignoreCase": true,
+      "scope": "all"
+    },
+    {
+      "label": "旧平台中文名",
+      "literals": [
+        "九分"
+      ],
+      "encodings": [
+        "utf8",
+        "utf16le"
+      ],
+      "ignoreCase": true,
+      "scope": "all"
+    },
+    {
+      "label": "第三方来源标签",
+      "literals": [
+        "z家",
+        "d家",
+        "各家题库"
+      ],
+      "encodings": [
+        "utf8",
+        "utf16le"
+      ],
+      "ignoreCase": true,
+      "scope": "all"
+    },
+    {
+      "label": "上游模型与服务信息",
+      "regex": [
+        "deepseek[-_.]v?\\d[\\w.-]*",
+        "opencode/opencode\\.json"
+      ],
+      "scope": "all"
+    },
+    {
+      "label": "内部网关端口",
+      "literals": [
+        "18003"
+      ],
+      "encodings": [
+        "utf8"
+      ],
+      "ignoreCase": false,
+      "boundary": "digits",
+      "scope": "all"
+    }
+  ]
+}

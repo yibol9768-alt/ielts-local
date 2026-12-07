@@ -22,7 +22,7 @@ async function refresh() {
   try {
     const cfg = await bridge.getConfig(); s.source = cfg.sourceUrl; s.hasCode = !!cfg.accessCode;
     const r = await bridge.catalog();
-    s.ok = r.ok; s.offline = !!r.offline; s.error = explainErr(r.error); s.packs = r.packs || [];
+    s.ok = r.ok; s.offline = !!r.offline; s.error = explainErr(r.error, r.code); s.packs = r.packs || [];
     for (const j of r.jobs || []) s.jobs[j.id] = j;
   } catch (e: any) { s.ok = false; s.error = e?.message || "连不上题库服务"; }
   finally { s.loading = false; }
@@ -54,18 +54,32 @@ const rows = computed<Row[]>(() => s.packs.filter((p) => s.cat === "全部" || p
 }));
 const cats = computed(() => ["全部", ...new Set(s.packs.map((p) => p.category || "其他"))]);
 const localOnly = computed(() => lib.packs.filter((p) => !s.packs.some((x) => x.id === p.packId)));
+// 题库下载的包，安装来源是下载用的临时文件（xxx.ieltspack.part），不给用户看文件名
+const sourceOf = (f?: string) => (!f ? "本机文件" : /\.ieltspack\.part$/i.test(f) ? "从题库下载，已安装" : `本机文件 ${f}`);
 const updates = computed(() => rows.value.filter((r) => r.state === "update").length);
 
-function explainErr(e?: string) { if (!e) return ""; if (/403/.test(e)) return "访问码不正确"; if (/429/.test(e)) return "访问码尝试次数太多，请几分钟后再试"; return e; }
+function explainErr(e?: string, code?: string | null) {
+  if (!e && !code) return "";
+  if (code === "ACCESS_CODE_INVALID" || /403/.test(e || "")) return "访问码不正确";
+  if (code === "RATE_LIMITED" || /429/.test(e || "")) return "访问码尝试次数太多，请几分钟后再试";
+  return e || "题库服务出错了";
+}
 const badCode = computed(() => !s.ok && /访问码/.test(s.error));
 async function saveCode(clear = false) {
   if (!bridge) return;
   s.codeBusy = true; s.codeErr = "";
-  await bridge.setConfig({ accessCode: clear ? "" : s.code.trim() });
-  await refresh();
-  s.codeBusy = false;
-  if (!clear && !s.ok) { s.codeErr = s.error; await bridge.setConfig({ accessCode: "" }); await refresh(); return; }
-  if (!clear && !s.packs.some((p) => p.access === "code" && !p.locked)) { s.codeErr = "访问码没有解锁任何题包，请核对。"; return; }
+  // 先用新码试连目录（不写配置），通过后才替换；失败时原来的访问码和已解锁的题包、AI 都保持不变
+  const keep = s.hasCode && !badCode.value ? "，原来的访问码保持不变" : "";
+  try {
+    if (!clear) {
+      const r = await bridge.catalog({ accessCode: s.code.trim() });
+      if (!r.ok) { s.codeErr = (r.offline ? "连不上题库服务，没能验证" : explainErr(r.error, r.code)) + keep + "。"; return; }
+      if (!(r.packs || []).some((p) => p.access === "code" && !p.locked)) { s.codeErr = `访问码没有解锁任何题包，请核对${keep}。`; return; }
+    }
+    await bridge.setConfig({ accessCode: clear ? "" : s.code.trim() });
+    await refresh();
+  } catch (e: any) { s.codeErr = e?.message || "没有保存成功"; return; }
+  finally { s.codeBusy = false; }
   s.codeOpen = false; s.code = "";
   refreshAi();
   toast(clear ? "已清除访问码" : `访问码有效，已解锁 ${s.packs.filter((p) => p.access === "code").length} 个题包`, "ok");
@@ -173,11 +187,11 @@ const catIcon = (c?: string) => (c === "听力" ? "head" : c === "写作" ? "pen
         </div>
 
         <template v-if="localOnly.length">
-          <h3 class="dl-sub">本机导入的题包</h3>
+          <h3 class="dl-sub">{{ s.ok ? "本机导入的题包" : "已安装的题包" }}<small v-if="!s.ok" class="muted"> · 暂时连不上题库服务，无法检查更新</small></h3>
           <div class="card dl-list">
             <div v-for="p in localOnly" :key="p.packId" class="dl-row">
               <div class="pack-ic"><Icon name="box" /></div>
-              <div class="dl-meta"><div class="row gap-2"><b>{{ p.name }}</b><span class="tag">v{{ p.version }}</span></div><p class="meta num">{{ p.counts?.units ?? 0 }} 篇 · {{ bytes(p.mediaBytes) }} · {{ p.importedFrom || "本机文件" }}</p></div>
+              <div class="dl-meta"><div class="row gap-2"><b>{{ p.name }}</b><span class="tag">v{{ p.version }}</span></div><p class="meta num">{{ p.counts?.units ?? 0 }} 篇 · {{ bytes(p.mediaBytes) }} · {{ sourceOf(p.importedFrom) }}</p></div>
               <div class="dl-act"><button class="switch" :class="{ on: p.enabled }" @click="toggle(p.packId, !p.enabled)" /><button class="btn ghost sm icon" title="删除" @click="remove(p.packId, p.name)"><Icon name="trash" size="sm" /></button></div>
             </div>
           </div>

@@ -59,7 +59,10 @@ const half = computed(() => { if (!avgS.value) return null; let t = 0; while (re
 function setBook(id: string) { vs.settings.book = id; saveSettings(); toast("已切换词书", "ok"); }
 function step(k: "newPerDay" | "reviewCap", d: number) { vs.settings[k] = Math.min(k === "newPerDay" ? 200 : 999, Math.max(k === "newPerDay" ? 5 : 20, vs.settings[k] + d)); saveSettings(); }
 const settingsOpen = ref(false);
-const done = computed(() => p.value.done || vs.checkins.includes(dayKey()));
+// 打卡记录保留；标题按当前队列：打卡后又有词到期（或恢复了已斩词）时提示还要复习
+const checkedIn = computed(() => vs.checkins.includes(dayKey()));
+const left = computed(() => p.value.newLeft + p.value.reviewLeft);
+const done = computed(() => left.value === 0 && (p.value.done || checkedIn.value));
 </script>
 
 <template>
@@ -79,7 +82,7 @@ const done = computed(() => p.value.done || vs.checkins.includes(dayKey()));
         <section class="today card">
           <div class="today-main">
             <div class="label">今日计划 · {{ new Date().getMonth() + 1 }} 月 {{ new Date().getDate() }} 日</div>
-            <h2 class="serif">{{ done ? "今天的任务完成了" : p.newLeft + p.reviewLeft > 0 ? "今天还要学一会儿" : "今天还没开始" }}</h2>
+            <h2 class="serif">{{ done ? "今天的任务完成了" : checkedIn && left > 0 ? `已打卡，又有 ${left} 个词要复习` : left > 0 ? "今天还要学一会儿" : "今天还没开始" }}</h2>
             <div class="today-nums">
               <div><b class="num">{{ p.learned }}<small> / {{ vs.settings.newPerDay }}</small></b><span>新学</span></div>
               <div><b class="num">{{ p.reviewLeft }}</b><span>待复习</span></div>
@@ -90,7 +93,7 @@ const done = computed(() => p.value.done || vs.checkins.includes(dayKey()));
               <button v-if="p.newLeft" class="btn primary lg" @click="router.push({ path: '/vocab/study', query: { mode: 'new' } })"><Icon name="play" size="sm" />学新词 {{ p.newLeft }}</button>
               <button v-if="p.reviewLeft" class="btn lg" :class="{ primary: !p.newLeft }" @click="router.push({ path: '/vocab/study', query: { mode: 'review' } })"><Icon name="refresh" size="sm" />复习 {{ p.reviewLeft }}</button>
               <button v-if="!p.newLeft" class="btn lg" @click="router.push({ path: '/vocab/study', query: { mode: 'extra' } })">再学一组</button>
-              <span v-if="done" class="tag ok done-tag"><Icon name="check" size="xs" />已打卡</span>
+              <span v-if="checkedIn" class="tag ok done-tag"><Icon name="check" size="xs" />已打卡</span>
             </div>
           </div>
           <div class="today-side">
@@ -121,7 +124,7 @@ const done = computed(() => p.value.done || vs.checkins.includes(dayKey()));
             <div class="tiles">
               <RouterLink to="/vocab/words?tab=wrong" class="tile"><Icon name="x" /><b class="num">{{ wrongCount }}</b><span>错词本</span></RouterLink>
               <RouterLink to="/vocab/words?tab=star" class="tile"><Icon name="plus" /><b class="num">{{ starCount }}</b><span>生词本<template v-if="starredNew().length"> · {{ starredNew().length }} 待学</template></span></RouterLink>
-              <RouterLink to="/vocab/words?tab=book" class="tile"><Icon name="book" /><b class="num">{{ prog.mastered }}</b><span>已掌握</span></RouterLink>
+              <RouterLink to="/vocab/words?tab=mastered" class="tile"><Icon name="book" /><b class="num">{{ prog.mastered }}</b><span>已掌握</span></RouterLink>
             </div>
             <button v-if="wrongCount" class="btn sm wrong-btn" @click="router.push({ path: '/vocab/study', query: { mode: 'wrong' } })">练一练错词</button>
             <div class="divider" />

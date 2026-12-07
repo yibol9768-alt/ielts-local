@@ -23,6 +23,20 @@ const dayOf = (s) => localDate(new Date(s));
 const epoch = (value) => Number.isFinite(Date.parse(value)) ? Date.parse(value) : 0;
 const blank = () => ({ total: 0, correct: 0, examples: [], elapsed: 0, timedQuestions: 0, timed: 0, overtime: 0 });
 
+// 交卷时一题都没作答（空卷）：成绩照常保留，但不当作估分、弱项、错因、趋势和诊断完成的证据
+export function answeredCount(payload) {
+  let n = 0;
+  for (const part of payload?.parts ?? []) for (const group of part.groups ?? []) for (const q of group.questions ?? []) {
+    const a = q?.userAnswer;
+    if (Array.isArray(a) ? a.some((x) => String(x ?? "").trim()) : String(a ?? "").trim()) n++;
+  }
+  return n;
+}
+function isBlankAttempt(row) {
+  const payload = readJson(row.payload);
+  return Array.isArray(payload?.parts) && payload.parts.length > 0 && answeredCount(payload) === 0;
+}
+
 function get(map, key, value) {
   if (!map.has(key)) map.set(key, value);
   return map.get(key);
@@ -104,7 +118,7 @@ function addTiming(item, elapsed, questions, budget) {
   }
 }
 
-function recentSets(backend, cutoff) {
+function recentSets(backend, cutoff, blankIds = new Set()) {
   const sets = backend.db.prepare(`
     SELECT id, channel, created_at, elapsed_seconds, result, payload FROM attempts
     WHERE kind='mixed' AND created_at<=? ORDER BY created_at DESC, rowid DESC LIMIT 120
@@ -114,7 +128,8 @@ function recentSets(backend, cutoff) {
     const slots = set.channel === "listening" ? 4 : set.channel === "reading" ? 3 : 0;
     const children = readJson(set.result)?.children;
     if (!slots || !Array.isArray(children) || new Set(children.map((child) => child.originalUnitId).filter(Boolean)).size !== slots) return [];
-    return [{ ...set, children, questions: children.reduce((sum, child) => sum + (exam.get(child.resultId)?.total || 0), 0) }];
+    return [{ ...set, children, blank: children.every((child) => blankIds.has(child.resultId)),
+      questions: children.reduce((sum, child) => sum + (exam.get(child.resultId)?.total || 0), 0) }];
   });
 }
 
@@ -126,17 +141,27 @@ export function buildAnalysis(backend, now) {
   const causes = new Map();
   const timing = { reading: blank(), listening: blank() };
   const overall = { reading: blank(), listening: blank() };
-  const sets = recentSets(backend, cutoff);
+  // 每篇取最近一次有作答的记录；只交过空卷的篇目单独计数（blankAttempts），提示重做
+  const blankIds = new Set();
+  const blankOnly = { reading: new Set(), listening: new Set() };
+  const seen = new Set();
+  const rows = [];
+  for (const row of backend.db.prepare(`
+    SELECT * FROM attempts WHERE kind='exam' AND channel IN ('reading','listening') AND created_at<=?
+    ORDER BY created_at DESC, rowid DESC
+  `).all(cutoff)) {
+    const key = `${row.channel}\u0000${row.unit_id}`;
+    if (isBlankAttempt(row)) { blankIds.add(row.id); if (!seen.has(key)) blankOnly[row.channel].add(key); continue; }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    blankOnly[row.channel].delete(key);
+    if (rows.length < 120) rows.push(row);
+  }
+  const blankAttempts = { reading: blankOnly.reading.size, listening: blankOnly.listening.size };
+  const sets = recentSets(backend, cutoff, blankIds);
   const setResults = new Map(sets.flatMap((set) => set.children.map((child) => [child.resultId, set])));
   const knownWrong = new Set();
-  const practiceCount = backend.db.prepare("SELECT COUNT(*) n FROM attempts WHERE kind='exam' AND created_at<=?").get(cutoff).n;
-  const rows = backend.db.prepare(`
-    WITH ranked AS (
-      SELECT *, ROW_NUMBER() OVER (PARTITION BY channel,unit_id ORDER BY created_at DESC,rowid DESC) AS rn
-      FROM attempts WHERE kind='exam' AND channel IN ('reading','listening') AND created_at<=?
-    )
-    SELECT * FROM ranked WHERE rn=1 ORDER BY created_at DESC LIMIT 120
-  `).all(cutoff);
+  const practiceCount = backend.db.prepare("SELECT COUNT(*) n FROM attempts WHERE kind='exam' AND created_at<=?").get(cutoff).n - blankIds.size;
   const unitAccuracy = new Map(backend.db.prepare(`
     SELECT unit_id, (100.0 * correct / NULLIF(total,0)) accuracy FROM attempts
     WHERE kind='exam' AND created_at<=? ORDER BY created_at,rowid
@@ -191,6 +216,7 @@ export function buildAnalysis(backend, now) {
     }
   }
   for (const set of sets) {
+    if (set.blank) continue;
     const budget = readJson(set.payload)?.timer?.durationMinutes ?? (set.channel === "reading" ? 60 : 40);
     addTiming(timing[set.channel], set.elapsed_seconds, set.questions, budget);
   }
@@ -214,17 +240,18 @@ export function buildAnalysis(backend, now) {
     return [skill, { skill, channel: skill, band: estimate, low: raw40 == null ? null : Math.min(estimate, asBand(skill, (center - radius) * 40)),
       high: raw40 == null ? null : Math.max(estimate, asBand(skill, (center + radius) * 40)), sampleSize: total,
       raw40: raw40 == null ? null : oneDecimal(raw40), belowTable: raw40 != null && Math.round(raw40) < BAND_TABLE[skill].at(-1)[0],
-      confidence: confidence(total), source: total ? "ielts-raw40" : null }];
+      confidence: confidence(total), source: total ? "ielts-raw40" : null, blankAttempts: blankAttempts[skill] }];
   }));
   for (const summary of scoreHistory(backend, cutoff)) bands[summary.skill] = summary;
   const bandValues = SKILLS.map((skill) => bands[skill].band).filter(usableBand);
   const estimatedOverall = bandValues.length === 4 ? half(mean(bandValues)) : null;
   const trend = new Map();
   for (const row of backend.db.prepare(`
-    SELECT channel, created_at, unit_id, total, correct FROM attempts
+    SELECT id, channel, created_at, unit_id, total, correct FROM attempts
     WHERE kind='exam' AND graded=1 AND total>0 AND channel IN ('reading','listening') AND created_at BETWEEN ? AND ?
     ORDER BY created_at DESC, rowid DESC
   `).all(addDays(today, -29), cutoff)) {
+    if (blankIds.has(row.id)) continue;
     const date = dayOf(row.created_at);
     const point = get(trend, `${date}:${row.channel}`, { date, skill: row.channel, total: 0, correct: 0, units: new Set() });
     if (point.units.has(row.unit_id)) continue;
@@ -259,7 +286,8 @@ export function buildAnalysis(backend, now) {
       timedCount: item.timed, overtimeCount: item.overtime, timedQuestions: item.timedQuestions
     }])),
     trend: points.slice(-56), trendComparison, wrongCauses, strong, weak, practiceCount, gradedQuestions: overall.reading.total + overall.listening.total,
-    completedSets: sets.map(({ id, channel, created_at, children }) => ({ id, channel, at: created_at,
+    blankAttempts,
+    completedSets: sets.map(({ id, channel, created_at, children, blank: isBlank }) => ({ id, channel, at: created_at, blank: isBlank,
       unitIds: children.map((child) => child.originalUnitId), resultIds: children.map((child) => child.resultId) })),
     analyzedAt: cutoff, academicReading: true, knownWrong, unitState, unitAccuracy
   };

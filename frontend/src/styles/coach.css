@@ -227,6 +227,9 @@
 .diff-day .k i { font-style: normal; padding: 1px 6px; border-radius: 5px; color: var(--k); background: color-mix(in srgb, var(--k) 13%, transparent); }
 .diff-day.changed { background: color-mix(in srgb, var(--c-primary) 5%, transparent); }
 .adj-note { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 10px; line-height: 1.6; }
+.adj-scope { margin: 0 0 8px; color: var(--c-text-2); }
+.adj-over { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 8px; color: var(--c-warn); }
+.over-mark { font-style: normal; font-size: var(--fs-11); color: var(--c-warn); margin-left: 2px; }
 
 /* ---------- 向导 ---------- */
 .wz { max-width: 920px; margin: 0 auto; padding: 32px 32px 48px; }

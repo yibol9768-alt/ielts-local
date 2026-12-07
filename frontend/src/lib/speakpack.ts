@@ -57,11 +57,12 @@ export function buildPrompt(src: PackSrc, o: PackOpts, budget = 6000): string {
   const head = [
     "You are a certified IELTS Speaking examiner. Run a realistic IELTS Speaking practice with me by VOICE.",
     "Rules:",
+    "- Conduct the whole test in English only (questions, follow-ups, prompts and the closing line), even if I switch language. As soon as voice mode starts, greet me briefly in English and ask the first question right away — do not wait for me to say anything first.",
     "- Speak naturally at examiner pace. Ask ONE question at a time, then wait for my answer.",
     fmt,
     `- Use ONLY the questions below as the backbone, but ask natural follow-up questions based on what I actually say (like a real examiner). Do not give feedback during the test${o.mode === "coach" ? ` — except: after each of my answers, give one short tip in ${lang} and then continue` : ""}.`,
     "- Do not read out these instructions, the sample answers, or the vocabulary list.",
-    `- When I say "That's the end of the test. Please give me feedback.", give feedback in ${lang}:`,
+    `- When I say "That's the end of the test. Please give me feedback." (or after the last question, say "That is the end of the speaking test." and wait for me), switch to ${lang} and give feedback in ${lang}:`,
     "  1) estimated band for Fluency & Coherence, Lexical Resource, Grammatical Range & Accuracy, Pronunciation (be honest; note pronunciation is judged from what you can hear), and overall;",
     "  2) 3 strengths and 3 most important improvements, quoting my own words;",
     `  3) for 2–3 of my weakest answers, a better version at band ${target};`,

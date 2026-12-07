@@ -34,14 +34,14 @@ async function apply() {
   s.busy = false;
 }
 
-type DayView = { date: string; min: number; kinds: Record<string, number> };
+type DayView = { date: string; min: number; kinds: Record<string, number>; note?: string; adjusted?: boolean };
 function view(p: Plan | null, from: string, n: number): DayView[] {
   const out: DayView[] = [];
   for (const d of p?.days || []) {
     if (d.date < from || out.length >= n) continue;
     const kinds: Record<string, number> = {};
     for (const t of d.tasks) kinds[t.kind] = (kinds[t.kind] || 0) + 1;
-    out.push({ date: d.date, min: d.tasks.reduce((a, t) => a + t.minutes, 0), kinds });
+    out.push({ date: d.date, min: d.tasks.reduce((a, t) => a + t.minutes, 0), kinds, note: d.overBudgetZh, adjusted: d.adjusted });
   }
   return out;
 }
@@ -59,12 +59,20 @@ const diff = computed(() => {
     rows: changed.slice(0, 10), changed: changed.length
   };
 });
+// 适用范围与约束：哪几天按新时长排、范围外不变、已完成任务导致的超额
+const scope = computed(() => {
+  const a = s.after?.adjustment; if (!a) return "";
+  const range = a.end ? (a.start === a.end ? `${mdShort(a.start)} ${weekdayZh(a.start)}` : `${mdShort(a.start)} ${weekdayZh(a.start)} – ${mdShort(a.end)} ${weekdayZh(a.end)}`) : `${mdShort(a.start)} ${weekdayZh(a.start)} 起`;
+  const what = [a.minutes != null ? `每个学习日 ${a.minutes} 分钟` : "", a.boost.length ? `加强${a.boost.map((k) => KIND[k]?.zh || k).join("、")}` : ""].filter(Boolean).join("，") || "按新要求重排";
+  return `适用范围：${range}，${what}。${a.end || a.start > dayKey() ? "范围外的日子保持不变。" : ""}`;
+});
+const overNotes = computed(() => (s.after?.days || []).filter((d) => d.overBudgetZh && d.date >= dayKey()).map((d) => `${mdShort(d.date)} ${weekdayZh(d.date)}：${d.overBudgetZh}`));
 const kindsText = (k: Record<string, number>) => Object.entries(k).map(([kind, n]) => ({ kind, n, zh: KIND[kind]?.zh || kind, cls: KIND[kind]?.cls || "" }));
 const h = (m: number) => (m >= 60 ? `${Math.round(m / 6) / 10} 小时` : `${m} 分钟`);
 </script>
 
 <template>
-  <Modal :title="s.stage === 'done' ? '计划已调整' : '调整计划'" :subtitle="s.stage === 'done' ? '下面是今天起两周的变化。' : '只重排今天及以后的任务，已经完成的保留。'" :width="620" @close="emit('close')">
+  <Modal :title="s.stage === 'done' ? '计划已调整' : '调整计划'" :subtitle="s.stage === 'done' ? '下面是今天起两周的变化。' : '只重排今天及以后的任务，已经完成的保留。'" :width="620" :closable="!(s.busy && s.stage === 'preview')" @close="emit('close')">
     <div class="adj">
       <template v-if="s.stage === 'input'">
         <div v-if="proposal" class="proposal" style="margin: 0 0 12px"><div class="label"><Icon name="spark" size="sm" />教练的建议</div><b>{{ proposal.summaryZh }}</b><p>{{ proposal.reasonZh }}</p></div>
@@ -74,6 +82,8 @@ const h = (m: number) => (m >= 60 ? `${Math.round(m / 6) / 10} 小时` : `${m} �
       <template v-else>
         <div v-if="proposal && s.stage === 'preview'" class="proposal" style="margin: 0 0 14px"><div class="label"><Icon name="spark" size="sm" />教练的建议</div><b>{{ proposal.summaryZh }}</b><p>{{ proposal.reasonZh }}</p></div>
         <p v-else-if="s.stage === 'preview'" class="confirm-body" style="margin-bottom: 12px">按“{{ s.reason }}”调整。</p>
+        <p v-if="scope" class="adj-note adj-scope">{{ scope }}</p>
+        <p v-for="n in overNotes" :key="n" class="adj-note adj-over"><Icon name="info" size="sm" />{{ n }}</p>
         <template v-if="diff">
           <div class="diff-sum">
             <div><span>今天起两周总时长</span><b><em v-if="diff.minA !== diff.minB">{{ h(diff.minA) }}</em>{{ h(diff.minB) }}</b></div>
@@ -85,7 +95,7 @@ const h = (m: number) => (m >= 60 ? `${Math.round(m / 6) / 10} 小时` : `${m} �
             <div v-for="r in diff.rows" :key="r.date" class="diff-day changed">
               <span>{{ mdShort(r.date) }} {{ weekdayZh(r.date) }}</span>
               <span class="k"><span class="muted num">{{ r.a.min }}′</span><i v-for="x in kindsText(r.a.kinds)" :key="x.kind" :class="x.cls">{{ x.zh }}{{ x.n > 1 ? "×" + x.n : "" }}</i></span>
-              <span class="k"><b class="num">{{ r.b.min }}′</b><i v-for="x in kindsText(r.b.kinds)" :key="x.kind" :class="x.cls">{{ x.zh }}{{ x.n > 1 ? "×" + x.n : "" }}</i></span>
+              <span class="k" :title="r.b.note || ''"><b class="num">{{ r.b.min }}′</b><em v-if="r.b.note" class="over-mark">超出</em><i v-for="x in kindsText(r.b.kinds)" :key="x.kind" :class="x.cls">{{ x.zh }}{{ x.n > 1 ? "×" + x.n : "" }}</i></span>
             </div>
           </div>
           <p v-else class="adj-note">两周内的安排没有变化，调整体现在更后面的日子。</p>

@@ -21,7 +21,7 @@ onMounted(async () => {
 const ctx = computed(() => {
   const out: string[] = [];
   if (cs.profile) out.push(`目标 ${cs.profile.targetBand.overall.toFixed(1)}`);
-  const ex = examDay(cs.profile, cs.plan); if (ex) { const n = daysBetween(dayKey(), ex); if (n >= 0) out.push(`距考试 ${n} 天`); }
+  const ex = examDay(cs.profile, cs.plan); if (ex) { const n = daysBetween(dayKey(), ex); if (n >= 0) out.push(cs.profile?.examDate ? `距考试 ${n} 天` : `距计划结束 ${n} 天`); }
   if (cs.today) { out.push(paceText(cs.today.pace)); out.push(`连续打卡 ${cs.today.streak} 天`); const t = cs.today.tasks; if (t.length) out.push(`今天 ${t.filter((x) => x.status === "done").length}/${t.length} 项`); }
   return out;
 });

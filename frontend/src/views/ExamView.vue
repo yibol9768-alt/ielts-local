@@ -153,10 +153,15 @@ tick = window.setInterval(() => {
     lastRemain = r;
   }
 }, 1000);
+const pauseBtn = ref<HTMLButtonElement | null>(null);
 function pause() {
   if (!s.timer || s.timer.pausedAt) return;
   s.timer.pausedAt = Date.now(); s.timer.pauseCount++;
   player?.pause(); window.getSelection()?.removeAllRanges(); s.sel = null;
+  // 锁屏期间只能操作锁屏控件：关掉已开的菜单/弹窗，焦点移到“点击继续”
+  s.submitAsk = false; s.exitAsk = false; s.scaleMenu = false; s.moreMenu = false; s.notesOpen = false; s.clearPop = null; s.lookup = null;
+  (document.activeElement as HTMLElement | null)?.blur?.();
+  nextTick(() => pauseBtn.value?.focus());
 }
 function resume() {
   if (!s.timer?.pausedAt) return;
@@ -223,6 +228,8 @@ const rates = [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3];
 function switchPart(i: number, fromPlayer = false) {
   if (i === s.partIdx || i < 0 || i >= parts.value.length) return;
   s.partIdx = i; s.sel = null;
+  // 当前题不在新 Part 里：改为新 Part 的第一题，题号条和上一题/下一题从这里继续
+  if (curItem.value?.pi !== i && items.value[i]?.length) ctx.current = items.value[i][0].nums[0];
   if (player && !player.st.auto && !fromPlayer) { const ci = player.st.plan.findIndex((c) => c.partIdx === i); if (ci >= 0) { player.pause(); player.load(ci); } }
   nextTick(() => { paintMarks(); document.querySelector(".questions")?.scrollTo({ top: 0 }); document.querySelector(".passage")?.scrollTo({ top: 0 }); });
 }
@@ -341,8 +348,9 @@ function buildPayload() {
     annotationSnapshot: { annotations: s.annotations.map((a) => ({ type: a.type, id: a.id, partId: a.partId, noteContent: a.noteContent || "", rangeInfo: a.rangeInfo })) }
   };
 }
+function askSubmit() { if (paused.value || s.submitting) return; s.submitAsk = true; }
 async function submit() {
-  if (s.submitting) return;
+  if (s.submitting || paused.value) return;
   s.submitting = true; s.submitAsk = false; s.timeUp = false; s.allPlayed = false;
   saveNow();
   try {
@@ -377,7 +385,7 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
 <template>
   <div class="exam" :class="[ctx.channel, { locked: ctx.locked }]">
     <!-- 顶栏 -->
-    <header class="exam-bar drag">
+    <header class="exam-bar drag" :inert="paused">
       <div class="who">
         <b>{{ listening ? "Listening" : "Reading" }}</b>
         <span class="ellipsis">{{ subtitle }}</span>
@@ -430,7 +438,7 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
     </header>
 
     <!-- Part 说明 -->
-    <div v-if="part" class="part-band">
+    <div v-if="part" class="part-band" :inert="paused">
       <b>{{ part.label || part.partNum || "Part 1" }}</b>
       <span class="grow ellipsis">{{ partDesc }}</span>
       <div v-if="parts.length > 1" class="seg sm">
@@ -444,7 +452,7 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
     </EmptyState>
 
     <!-- 阅读：左原文 / 右题目 -->
-    <div v-else-if="!listening && part" ref="bodyEl" class="exam-body" @mouseup="onMouseUp" @contextmenu="onContext" @click="onBodyClick">
+    <div v-else-if="!listening && part" ref="bodyEl" :inert="paused" class="exam-body" @mouseup="onMouseUp" @contextmenu="onContext" @click="onBodyClick">
       <div class="passage selectable" :style="leftStyle">
         <Passage :key="part.id" :part="part" :article="article" />
       </div>
@@ -466,7 +474,7 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
     </div>
 
     <!-- 听力：单栏 -->
-    <div v-else-if="part" ref="bodyEl" class="listen-body" @mouseup="onMouseUp" @contextmenu="onContext" @click="onBodyClick">
+    <div v-else-if="part" ref="bodyEl" :inert="paused" class="listen-body" @mouseup="onMouseUp" @contextmenu="onContext" @click="onBodyClick">
       <div class="listen-col selectable">
         <QuestionGroup v-for="g in part.groups" :key="g.id" :group="g" :part="part" />
       </div>
@@ -484,7 +492,7 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
     </div>
 
     <!-- 底栏：题号条 -->
-    <footer v-if="s.exam" class="exam-nav">
+    <footer v-if="s.exam" class="exam-nav" :inert="paused">
       <div class="qnav">
         <template v-for="(list, pi) in items" :key="pi">
           <template v-if="pi === s.partIdx">
@@ -499,7 +507,7 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
         <button class="btn ghost flag-cur" :class="{ on: curItem && ctx.bookmarks[curItem.key] }" :disabled="!curItem" @click="curItem && ctx.toggleBookmark(curItem.key)"><Icon name="flag" size="sm" />{{ curItem && ctx.bookmarks[curItem.key] ? "取消标记" : "标记复查" }}<span class="kbd">R</span></button>
         <button class="arrow" aria-label="上一题" @click="step(-1)"><Icon name="chev-l" /></button>
         <button class="arrow" aria-label="下一题" @click="step(1)"><Icon name="chev-r" /></button>
-        <button class="btn primary lg finish" :disabled="s.submitting" @click="s.submitAsk = true">{{ s.submitting ? "提交中…" : "交卷" }}</button>
+        <button class="btn primary lg finish" :disabled="s.submitting" @click="askSubmit">{{ s.submitting ? "提交中…" : "交卷" }}</button>
       </div>
     </footer>
 
@@ -516,12 +524,12 @@ const partDesc = computed(() => htmlText(part.value?.partDescription || part.val
 
     <!-- 暂停锁屏 -->
     <Transition name="fade">
-      <div v-if="paused" class="pause-lock" @click="resume">
+      <div v-if="paused" class="pause-lock" role="dialog" aria-modal="true" aria-label="已暂停" @click="resume">
         <div class="pause-card">
           <div class="pause-ic"><Icon name="pause" size="lg" /></div>
           <h3 class="serif">已暂停</h3>
           <p>{{ s.timer?.mode === "auto_audio" ? "录音已暂停，页面暂时锁定" : "计时已暂停，页面暂时锁定" }}</p>
-          <button class="btn primary lg" @click.stop="resume"><Icon name="play" size="sm" />点击继续</button>
+          <button ref="pauseBtn" class="btn primary lg" @click.stop="resume"><Icon name="play" size="sm" />点击继续</button>
         </div>
       </div>
     </Transition>

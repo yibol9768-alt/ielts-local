@@ -18,7 +18,8 @@ export async function openTask(router: Router, t: Task, back: "today" | "diagnos
     case "writing": return router.push(g.writingUnitId ? { path: `/write/${g.writingUnitId}`, query: from } : { path: "/writing" });
     case "speaking":
       if (g.speakingMock) return router.push({ path: "/speaking/practice", query: { mock: "random", ...from } });
-      if (g.speakingSetId && !g.speakingTopicId) return router.push({ path: "/speaking/practice", query: { set: String(g.speakingSetId), part: "0", ...from } });
+      // 整套口语：主进程同时给 speakingTopicId 和 speakingSetId（同值），按套题打开，与「口语 → 模考与记录」同一入口
+      if (g.speakingSetId) return router.push({ path: "/speaking/practice", query: { set: String(g.speakingSetId), part: "0", ...from } });
       return router.push(g.speakingTopicId ? { path: "/speaking/practice", query: { topic: g.speakingTopicId, ...from } } : { path: "/speaking" });
     case "vocab": {
       // 按任务指定的词书与定额启动：新学定额为 0 时只复习

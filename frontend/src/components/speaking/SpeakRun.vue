@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 口语练习引擎（话题练习和整套模考共用）：考官音频播报题目 → 录音作答（或文字作答）→ 转写
 // → 看示范回答 / AI 评分 / AI 陪练。Part 2 题卡：准备 1 分钟（可记要点）+ 作答 2 分钟自动停止。
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import Icon from "@/components/ui/Icon.vue";
 import AiGate from "@/components/AiGate.vue";
 import AiChat from "@/components/AiChat.vue";
@@ -20,7 +20,7 @@ interface Rec { at: string; part: number; question: string; transcript: string; 
 const s = reactive({
   i: props.start || 0, phase: "ask" as "ask" | "prep" | "rec" | "review", notes: "", speaking: false,
   rec: { on: false, sec: 0, err: "", waiting: false, warn: "" }, perm: "" as "" | "denied" | "restricted", my: { url: "", sec: 0, kb: 0 }, cmp: "mine" as "mine" | "sample", tr: { sec: 0 }, transcript: "", transcribing: false, grading: false, grade: null as Grade | null, gErr: "",
-  timer: 0, level: [] as number[], tab: "sample" as "sample" | "grade" | "coach", showZh: false, done: false
+  timer: 0, prepWait: false, level: [] as number[], tab: "sample" as "sample" | "grade" | "coach", showZh: false, done: false
 });
 const q = computed(() => props.queue[s.i]);
 const isCue = computed(() => !!q.value?.cue);
@@ -30,20 +30,37 @@ onBeforeUnmount(() => { stopAll(); stopSpeech(); window.removeEventListener("key
 function dropMine() { if (s.my.url) URL.revokeObjectURL(s.my.url); s.my = { url: "", sec: 0, kb: 0 }; s.cmp = "mine"; }
 
 let runTok = 0; // 每进一题 +1：进行中的转写、评分、朗读结果只认自己那一题
-function enter() {
+// 同一轮练习里各题的文字草稿和评分（切到别的题再回来时恢复；「重答」才清空）
+const drafts = new Map<string, { transcript: string; grade: Grade | null }>();
+function saveDraft() { const k = q.value?.key; if (!k) return; if (s.transcript.trim() || s.grade) drafts.set(k, { transcript: s.transcript, grade: s.grade }); else drafts.delete(k); }
+function enter(fresh = false) {
   runTok++; s.transcribing = false; s.grading = false; s.speaking = false;
-  stopAll(); dropMine(); s.perm = ""; s.transcript = ""; s.grade = null; s.gErr = ""; s.rec = { on: false, sec: 0, err: "", waiting: false, warn: "" }; s.notes = ""; s.tab = "sample"; s.showZh = false; s.level = [];
+  if (fresh && q.value) drafts.delete(q.value.key);
+  const d = q.value ? drafts.get(q.value.key) : undefined;
+  stopAll(); dropMine(); s.perm = ""; s.transcript = d?.transcript || ""; s.grade = d?.grade || null; s.gErr = ""; s.rec = { on: false, sec: 0, err: "", waiting: false, warn: "" }; s.notes = ""; s.tab = "sample"; s.showZh = false; s.level = [];
+  if (d) { s.phase = "review"; s.tab = d.grade ? "grade" : "sample"; return; }
   if (isCue.value) {
-    s.phase = "prep"; s.timer = 60;
-    say("Now, I'm going to give you a topic, and I'd like you to talk about it for one to two minutes. You have one minute to think about what you are going to say.", null).then(() => { if (s.phase === "prep" && q.value?.audio) say(q.value.text, q.value.audio); });
-    countdown(() => startRec());
+    // 准备 1 分钟从考官读完题卡后才开始计时（读题期间显示「考官正在读题」）
+    s.phase = "prep"; s.timer = 60; s.prepWait = true;
+    const my = runTok;
+    const begin = () => {
+      if (my !== runTok || s.phase !== "prep" || !s.prepWait) return;
+      // 读题期间又点了「再听一遍」：等这次播完再开始计时
+      if (s.speaking) { const off = watch(() => s.speaking, (v) => { if (!v) { off(); begin(); } }); return; }
+      s.prepWait = false; countdown(() => startRec());
+    };
+    say("Now, I'm going to give you a topic, and I'd like you to talk about it for one to two minutes. You have one minute to think about what you are going to say.", null)
+      .then(() => (my === runTok && s.phase === "prep" && !s.speaking && q.value?.audio ? say(q.value.text, q.value.audio) : undefined))
+      .catch(() => null).finally(begin);
   } else { s.phase = "ask"; sayQ(); }
 }
+/** 不等考官读完，直接开始 1 分钟准备 */
+function startPrepNow() { if (s.phase !== "prep" || !s.prepWait) return; sayTok++; stopSpeech(); s.speaking = false; s.prepWait = false; countdown(() => startRec()); }
 let sayTok = 0;
 async function say(text: string, url: string | null | undefined) { const my = ++sayTok; s.speaking = true; try { await speak(text, { url, accent: "en-GB" }); } finally { if (my === sayTok) s.speaking = false; } }
 function sayQ() { if (q.value) say(q.value.text, q.value.audio); }
 function countdown(then: () => void) { clearInterval(tickT); tickT = window.setInterval(() => { s.timer--; if (s.timer <= 0) { clearInterval(tickT); then(); } }, 1000); }
-function skipPrep() { clearInterval(tickT); startRec(); }
+function skipPrep() { clearInterval(tickT); s.prepWait = false; startRec(); }
 // 录音：先拿到麦克风并确认有真实信号（macOS 首次授权弹窗没点“允许”时，流里全是数字静音），
 // 再启动 MediaRecorder，等 onstart 后才开始计时。Part 2 的 1 分钟准备计时不受影响。
 let recToken = 0;
@@ -87,7 +104,13 @@ async function startRec() {
     s.rec.waiting = false;
     const denied = /NotAllowed|Permission|denied/i.test(String(e?.name || e?.message || e));
     if (denied && isMac) { s.perm = "denied"; s.phase = isCue.value ? "rec" : "ask"; stopAll(); return; }
-    s.rec.err = denied ? "没有麦克风权限：在 系统设置 → 隐私与安全性 → 麦克风 里允许「雅思训练」后再试。现在可以直接在下面输入你的回答。" : `无法使用麦克风（${e?.message || e}）。可以直接在下面输入你的回答。`;
+    const name = String(e?.name || ""); const msg = String(e?.message || e || "");
+    const noDevice = /NotFound|DevicesNotFound|OverConstrained/i.test(name) || /device not found|no.*device|not found/i.test(msg);
+    const busy = /NotReadable|TrackStart|AbortError/i.test(name) || /could not start|in use/i.test(msg);
+    s.rec.err = denied ? "没有麦克风权限：在 系统设置 → 隐私与安全性 → 麦克风 里允许「雅思训练」后再试。现在可以直接在下面输入你的回答。"
+      : noDevice ? "没有检测到麦克风：请连接麦克风或耳机后点「重答」再录。现在可以直接在下面输入你的回答。"
+      : busy ? "麦克风被其他程序占用或无法启动：关掉占用麦克风的程序后点「重答」再录。现在可以直接在下面输入你的回答。"
+      : "麦克风暂时用不了，可以直接在下面输入你的回答。";
     stopAll(); toReview();
   }
 }
@@ -127,12 +150,15 @@ async function grade() {
   finally { if (my === runTok) s.grading = false; }
 }
 function next() {
-  if (s.transcript.trim() || s.tab === "sample") markPracticed(q.value.key, s.grade?.overallBand);
-  stopAll(); stopSpeech();
+  // 只有真正作答过（有录音、有回答文字或已评分）才算练过；只看示范或跳过不打勾
+  if (s.transcript.trim() || s.my.url || s.grade) markPracticed(q.value.key, s.grade?.overallBand);
+  saveDraft(); stopAll(); stopSpeech();
   if (s.i < props.queue.length - 1) { s.i++; enter(); } else { s.done = true; }
 }
-function prev() { if (s.i > 0) { stopAll(); s.i--; enter(); } }
+function finish() { if (!s.done && q.value && (s.transcript.trim() || s.my.url || s.grade)) markPracticed(q.value.key, s.grade?.overallBand); stopAll(); stopSpeech(); emit("exit"); }
+function prev() { if (s.i > 0) { saveDraft(); s.done = false; s.i--; enter(); } }
 function onKey(e: KeyboardEvent) {
+  if (s.done) return;
   const t = e.target as HTMLElement; if (/INPUT|TEXTAREA/.test(t.tagName)) return;
   if (e.key === " " && (s.phase === "ask" || s.phase === "rec")) { e.preventDefault(); s.rec.on ? stopRec() : startRec(); }
 }
@@ -161,6 +187,7 @@ const coachActions = computed(() => {
 });
 const ringPct = computed(() => (isCue.value ? (s.phase === "prep" ? s.timer / 60 : s.timer / 120) : 0));
 const fileEl = ref<HTMLTextAreaElement | null>(null);
+function focusAnswer() { nextTick(() => fileEl.value?.focus()); }
 </script>
 
 <template>
@@ -168,7 +195,7 @@ const fileEl = ref<HTMLTextAreaElement | null>(null);
     <div class="run-head">
       <div class="grow"><div class="run-count num">第 {{ s.i + 1 }} <span>/ {{ queue.length }} 题</span></div></div>
       <button class="btn ghost sm" :disabled="s.i === 0" @click="prev"><Icon name="chev-l" size="sm" />上一题</button>
-      <button class="btn sm" @click="stopAll(); stopSpeech(); emit('exit')">结束练习</button>
+      <button class="btn sm" @click="finish">结束练习</button>
     </div>
     <div class="stepper2"><span v-for="(x, i) in queue" :key="x.key" :class="{ done: i < s.i, on: i === s.i }" :title="`Part ${x.part}`" /></div>
 
@@ -176,7 +203,7 @@ const fileEl = ref<HTMLTextAreaElement | null>(null);
       <div class="end-ic"><Icon name="check" size="xl" /></div>
       <h2 class="serif">这一轮练完了</h2>
       <p class="muted-2">共 {{ queue.length }} 题。练过的题会在题库里打勾，可以随时回来再练。</p>
-      <div class="row gap-2"><button class="btn lg" @click="s.done = false; s.i = 0; enter()">从头再练</button><button class="btn primary lg" @click="emit('exit')">返回题库</button></div>
+      <div class="row gap-2"><button class="btn lg" @click="drafts.clear(); s.done = false; s.i = 0; enter()">从头再练</button><button class="btn primary lg" @click="emit('exit')">返回题库</button></div>
     </div>
 
     <template v-else-if="q">
@@ -202,9 +229,10 @@ const fileEl = ref<HTMLTextAreaElement | null>(null);
 
       <!-- Part 2 准备 -->
       <div v-if="s.phase === 'prep'" class="card prep">
-        <div class="ring3" :style="{ '--p': ringPct }"><div><b class="num serif">{{ mmss(s.timer) }}</b><span>准备时间</span></div></div>
+        <div class="ring3" :style="{ '--p': ringPct }"><div><b class="num serif">{{ mmss(s.timer) }}</b><span>{{ s.prepWait ? "读完题再计时" : "准备时间" }}</span></div></div>
+        <button v-if="s.prepWait" class="btn ghost sm" @click="startPrepNow">不等了，现在开始准备</button>
         <textarea v-model="s.notes" class="textarea" rows="5" placeholder="在这里记几个关键词（不计分），比如人物、时间、一个具体细节、你的感受" />
-        <div class="row gap-2"><button class="btn" @click="toReview">直接看示范</button><button class="btn primary" @click="skipPrep"><Icon name="mic" size="sm" />准备好了，开始作答</button></div>
+        <div class="row gap-2"><button class="btn" @click="toReview(); s.tab = 'sample'">直接看示范</button><button class="btn" @click="toReview(); focusAnswer()">文字作答</button><button class="btn primary" @click="skipPrep"><Icon name="mic" size="sm" />准备好了，开始作答</button></div>
       </div>
 
       <!-- 麦克风被系统拒绝：引导去系统设置 -->
@@ -233,7 +261,7 @@ const fileEl = ref<HTMLTextAreaElement | null>(null);
         <div class="rec-side">
           <span class="num rec-t">{{ s.rec.on ? (isCue ? `还剩 ${mmss(s.timer)}` : mmss(s.rec.sec)) : s.rec.waiting ? (isMac ? "正在打开麦克风…如出现系统弹窗请点「允许」" : "正在打开麦克风…还没开始计时") : "点麦克风或按空格开始作答" }}</span>
           <span v-if="s.rec.warn" class="rec-warn"><Icon name="info" size="xs" />{{ s.rec.warn }}</span>
-          <div v-if="!s.rec.on && !s.rec.waiting" class="row gap-1"><button class="btn ghost sm" @click="toReview">文字作答</button><button class="btn ghost sm" @click="toReview(); s.tab = 'sample'">先看示范</button></div>
+          <div v-if="!s.rec.on && !s.rec.waiting" class="row gap-1"><button class="btn ghost sm" @click="toReview(); focusAnswer()">文字作答</button><button class="btn ghost sm" @click="toReview(); s.tab = 'sample'">先看示范</button></div>
         </div>
       </div>
 
@@ -241,7 +269,7 @@ const fileEl = ref<HTMLTextAreaElement | null>(null);
       <template v-else>
         <div class="card answer">
           <p v-if="s.rec.err" class="warn-t"><Icon name="info" size="sm" />{{ s.rec.err }}</p>
-          <div class="row gap-2"><div class="label grow">你的回答{{ s.grade ? "" : "（可修改）" }}</div><button class="btn ghost sm" @click="enter()"><Icon name="refresh" size="sm" />重答</button></div>
+          <div class="row gap-2"><div class="label grow">你的回答{{ s.grade ? "" : "（可修改）" }}</div><button class="btn ghost sm" @click="enter(true)"><Icon name="refresh" size="sm" />重答</button></div>
           <div v-if="s.my.url" class="my-rec">
             <div v-if="q.sample?.audio || q.sample?.text" class="seg sm"><button :class="{ on: s.cmp === 'mine' }" @click="s.cmp = 'mine'"><Icon name="mic" size="xs" />我的录音</button><button :class="{ on: s.cmp === 'sample' }" @click="s.cmp = 'sample'"><Icon name="vol" size="xs" />示范回答</button></div>
             <MiniAudio :key="s.cmp" class="wide" :src="s.cmp === 'mine' ? s.my.url : q.sample?.audio || null" :text="s.cmp === 'sample' ? q.sample?.text : ''" :duration="s.cmp === 'mine' ? s.my.sec : undefined" :label="s.cmp === 'mine' ? '回放我的录音' : '示范回答'" />
@@ -272,7 +300,7 @@ const fileEl = ref<HTMLTextAreaElement | null>(null);
           <div v-if="s.grade">
             <div class="g-band sg">
               <div class="band-big"><span class="bb-k">估分</span><b class="serif num">{{ fmtBand(s.grade.overallBand) }}</b><span v-if="rangeText(s.grade)" class="bb-r num">{{ rangeText(s.grade) }}</span></div>
-              <div class="crits"><div v-for="(v, k) in s.grade.scores" :key="k" class="crit fuzzy"><span>{{ LABELS[k] || k }}</span><div class="bar"><i :style="{ width: ((v ?? 0) / 9) * 100 + '%' }" /></div><b class="num">{{ critText(v) }}</b></div></div>
+              <div class="crits"><div v-for="(v, k) in s.grade.scores" :key="k" class="crit fuzzy"><span>{{ LABELS[k] || k }}</span><div class="bar"><i :style="{ width: ((v ?? 0) / 9) * 100 + '%' }" /></div><b class="num" :title="v == null && k === 'pronunciation' ? '发音要听录音才能判断，只凭文字不评' : undefined">{{ v == null && k === "pronunciation" ? "不评" : critText(v) }}</b></div></div>
             </div>
             <div class="label">怎样说得更好</div><ol class="check"><li v-for="(c, i) in s.grade.improvementChecklist" :key="i">{{ c }}</li></ol>
             <div class="label" style="margin-top: 12px">改写示范</div><p class="rewrite selectable">{{ s.grade.rewrite }}</p>
@@ -282,7 +310,7 @@ const fileEl = ref<HTMLTextAreaElement | null>(null);
           <div v-else class="g-empty">
             <div class="ai-empty-ic"><Icon name="spark" size="lg" /></div>
             <h3 class="serif">AI 评分</h3>
-            <p>按流利与连贯、词汇、语法、发音四项给分，标出问题片段并给出改写示范。发音分只基于转写文本，仅供参考。</p>
+            <p>根据回答文字给流利与连贯、词汇、语法三项打分，标出问题片段并给出改写示范。发音要听录音才能判断，只凭文字不评，总分按可评的三项估算，仅供参考。</p>
             <AiGate v-if="aiState.checked && !aiState.configured" compact feature=" AI 评分" />
             <p v-else-if="s.grading" class="row gap-2 muted"><span class="typing"><i /><i /><i /></span>正在评分…</p>
             <button v-else class="btn primary" :disabled="!s.transcript.trim()" @click="grade"><Icon name="spark" size="sm" />{{ s.transcript.trim() ? "开始评分" : "先录音或输入回答" }}</button>

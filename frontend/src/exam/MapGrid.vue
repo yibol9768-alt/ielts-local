@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import Icon from "@/components/ui/Icon.vue";
 import type { Group, Question } from "@/lib/types";
-import { useCtx, verdictClass } from "./ctx";
+import { isWrong, useCtx, verdictClass } from "./ctx";
 import ZoomImage from "./ZoomImage.vue";
 import { mediaUrl } from "@/lib/api";
 
@@ -21,7 +21,7 @@ function cell(q: Question, c: string) {
   if (ctx.mode !== "review") return { on };
   const r = ctx.results[q.qNumber];
   const right = String(r?.rightAnswer || "").split("|").map((x) => x.trim());
-  return { on, ok: on && r?.state === "1", bad: on && r?.state === "0", should: !on && ctx.showAnswers && r?.state === "0" && right.includes(c) };
+  return { on, ok: on && r?.state === "1", bad: on && isWrong(r), should: !on && ctx.showAnswers && isWrong(r) && right.includes(c) };
 }
 </script>
 <template>

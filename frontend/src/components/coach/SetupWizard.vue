@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // 开局向导：目标 → 考试时间 → 当前水平 → 每天时间 → 薄弱项 → 提醒与生成。可随时点左侧步骤返回修改。
-import { computed, onBeforeUnmount, onMounted, reactive } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import Icon from "../ui/Icon.vue";
-import { addDays, coach, cs, dayKey, daysBetween, mdZh, saveDiagState, SKILLS, WEAK_AREAS, WEEK_ZH, type Plan, type Profile } from "@/lib/coach";
+import { addDays, coach, cs, dayKey, daysBetween, diagnosisFromBackend, mdZh, saveDiagState, SKILLS, WEAK_AREAS, WEEK_ZH, type Analysis, type Plan, type Profile } from "@/lib/coach";
 import { aiState, openAccessCode, refreshAi } from "@/lib/ai";
 import { allUnits, examPacks, loadLibrary } from "@/lib/library";
 import { toast } from "@/lib/overlay";
@@ -23,7 +23,9 @@ const s = reactive({
   remind: p0 ? !!p0.reminderTime : true, time: p0?.reminderTime || "20:00",
   useAi: true, generating: false, stages: [] as string[], err: ""
 });
-onMounted(() => { refreshAi(); loadLibrary().catch(() => null); });
+// “不清楚”分支的估分与诊断/强弱项同一口径：有主进程分析时直接用它（已排除空卷），没有时才按题库记录粗估
+const an = ref<Analysis | null>(null);
+onMounted(() => { refreshAi(); loadLibrary().catch(() => null); if (diagnosisFromBackend) coach.profileAnalysis().then((a) => (an.value = a)).catch(() => null); });
 const BANDS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5];
 const CUR = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8];
 const MINS = [30, 45, 60, 90, 120, 180];
@@ -33,12 +35,16 @@ const fmt = (b: number) => b.toFixed(1);
 const L = [[39, 9], [37, 8.5], [35, 8], [32, 7.5], [30, 7], [26, 6.5], [23, 6], [18, 5.5], [16, 5], [13, 4.5], [10, 4]];
 const R = [[39, 9], [37, 8.5], [35, 8], [33, 7.5], [30, 7], [27, 6.5], [23, 6], [19, 5.5], [15, 5], [13, 4.5], [10, 4]];
 const est = computed(() => {
-  const out: Record<string, { band: number; n: number } | null> = {};
+  const out: Record<string, { band: number; n: number; unit: string } | null> = {};
+  if (an.value) {
+    for (const ch of ["listening", "reading"]) { const b = an.value.bands.find((x) => x.skill === ch); out[ch] = b?.band != null ? { band: b.band, n: b.n, unit: "题" } : null; }
+    return out;
+  }
   for (const [ch, tb] of [["listening", L], ["reading", R]] as const) {
     const xs = allUnits().filter((u) => u.channel === ch && u.myAccuracy != null).map((u) => Number(u.myAccuracy) <= 1 ? Number(u.myAccuracy) * 100 : Number(u.myAccuracy));
     if (!xs.length) { out[ch] = null; continue; }
     const raw = (xs.reduce((a, b) => a + b, 0) / xs.length / 100) * 40;
-    out[ch] = { band: (tb.find(([r]) => raw >= r)?.[1] ?? 3.5), n: xs.length };
+    out[ch] = { band: (tb.find(([r]) => raw >= r)?.[1] ?? 3.5), n: xs.length, unit: "篇" };
   }
   return out;
 });
@@ -146,8 +152,8 @@ const sumRows = computed(() => [
           <div v-if="s.levelMode === 'self'" class="wz-sec skill-grid">
             <div v-for="k in SKILLS" :key="k.key" class="skill-row"><span>{{ k.zh }}</span><div class="band-pick sm"><button v-for="b in CUR" :key="b" :class="{ on: s.cur[k.key] === b }" @click="s.cur[k.key] = s.cur[k.key] === b ? null : b">{{ fmt(b) }}</button></div></div>
           </div>
-          <div v-else class="wz-est">
-            <template v-if="est.listening || est.reading">按你的做题记录：<b v-if="est.listening">听力约 {{ fmt(est.listening.band) }}（{{ est.listening.n }} 篇）</b><template v-if="est.listening && est.reading">，</template><b v-if="est.reading">阅读约 {{ fmt(est.reading.band) }}（{{ est.reading.n }} 篇）</b>。写作和口语没有客观记录，先按中等水平安排，写作 AI 改卷和口语评分后会更准。</template>
+          <div v-else-if="s.levelMode === 'unknown'" class="wz-est">
+            <template v-if="est.listening || est.reading">按你的做题记录：<b v-if="est.listening">听力约 {{ fmt(est.listening.band) }}（{{ est.listening.n }} {{ est.listening.unit }}）</b><template v-if="est.listening && est.reading">，</template><b v-if="est.reading">阅读约 {{ fmt(est.reading.band) }}（{{ est.reading.n }} {{ est.reading.unit }}）</b>。写作和口语没有客观记录，先按中等水平安排，写作 AI 改卷和口语评分后会更准。</template>
             <template v-else>还没有做题记录。计划会按中等水平起步，头一周的练习结果会用来调整各科时间。</template>
           </div>
         </template>

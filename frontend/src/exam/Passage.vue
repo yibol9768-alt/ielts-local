@@ -4,7 +4,7 @@ import { computed } from "vue";
 import Icon from "@/components/ui/Icon.vue";
 import type { Article, Group, Part, Question } from "@/lib/types";
 import { cleanHtml } from "@/lib/html";
-import { firstAnswer, groupOptions, optText, useCtx, verdictClass } from "./ctx";
+import { firstAnswer, groupOptions, isWrong, optText, useCtx, verdictClass } from "./ctx";
 import { startPointerDrag } from "./dnd";
 
 const props = defineProps<{
@@ -59,7 +59,7 @@ function paraZh(p: Article["paragraphs"][number]) { return p.sentences.map((s) =
           <span class="dq">{{ q.qNumber }}</span>
           <template v-if="ctx.answers[q.qNumber]"><em>{{ ctx.answers[q.qNumber] }}</em><span class="dt">{{ optMap.get(ctx.answers[q.qNumber]) }}</span></template>
           <span v-else class="dph">{{ ctx.mode === "exam" ? "把标题拖到这里" : "未作答" }}</span>
-          <span v-if="ctx.mode === 'review' && ctx.showAnswers && ctx.results[q.qNumber]?.state === '0'" class="dra">正确：{{ firstAnswer(ctx.results[q.qNumber]?.rightAnswer) }} {{ optMap.get(firstAnswer(ctx.results[q.qNumber]?.rightAnswer)) }}</span>
+          <span v-if="ctx.mode === 'review' && ctx.showAnswers && isWrong(ctx.results[q.qNumber])" class="dra">正确：{{ firstAnswer(ctx.results[q.qNumber]?.rightAnswer) }} {{ optMap.get(firstAnswer(ctx.results[q.qNumber]?.rightAnswer)) }}</span>
           <span class="grow" />
           <button v-if="ctx.mode === 'exam' && ctx.answers[q.qNumber]" class="sx" aria-label="清除"><Icon name="x" size="xs" /></button>
           <button v-if="ctx.mode === 'exam'" class="flag-btn" :class="{ on: ctx.bookmarks[q.qNumber] }" :title="ctx.bookmarks[q.qNumber] ? '取消标记' : '标记本题'" @click.stop="ctx.toggleBookmark(String(q.qNumber))"><Icon name="flag" size="sm" /></button>

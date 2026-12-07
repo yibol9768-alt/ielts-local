@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import Icon from "@/components/ui/Icon.vue";
 import type { Group, Question } from "@/lib/types";
-import { optText, qNums, useCtx, verdictClass } from "./ctx";
+import { isWrong, optText, qNums, useCtx, verdictClass } from "./ctx";
 
 const props = defineProps<{ group: Group; multi?: boolean }>();
 const ctx = useCtx();
@@ -17,7 +17,7 @@ function optClass(q: Question, n: string) {
   const r = ctx.results[q.qNumber];
   const right = r?.rightAnswer ? r.rightAnswer.split("|").map((x) => x.trim().toUpperCase()) : [];
   const isRight = right.includes(n.toUpperCase()) || (right.length && optText(q.options?.find((o) => o.optionNum === n)).toUpperCase() === right[0]);
-  return { on: chosen, ok: chosen && r?.state === "1", bad: chosen && r?.state === "0", should: !chosen && ctx.showAnswers && r?.state === "0" && isRight };
+  return { on: chosen, ok: chosen && r?.state === "1", bad: chosen && isWrong(r), should: !chosen && ctx.showAnswers && isWrong(r) && isRight };
 }
 
 // ---- 多选：同组多题共用题干与选项，按选择顺序填入各题

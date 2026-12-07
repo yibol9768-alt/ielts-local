@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 写作做题：左题目与题图，右作文；计时（T1 20 / T2 40，可调，到时进入超时计数）、字数、草稿自动保存、上传手写稿识别
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Icon from "@/components/ui/Icon.vue";
 import Modal from "@/components/ui/Modal.vue";
@@ -42,10 +42,27 @@ watch(() => [s.text, s.started], () => { clearTimeout(saveT); saveT = window.set
 let done = false;
 const elapsed = computed(() => (s.started ? Math.max(0, (s.now - s.started - s.pausedMs - (s.pausedAt ? s.now - s.pausedAt : 0)) / 1000) : 0));
 const remain = computed(() => s.minutes * 60 - elapsed.value);
+const paused = computed(() => s.pausedAt !== null);
+const pauseBtn = ref<HTMLButtonElement | null>(null);
+const resumeBtn = ref<HTMLButtonElement | null>(null);
+const canSubmit = computed(() => !!part.value && !!s.started && !!s.text.trim() && !paused.value && !s.submitting);
 function start() { s.started = Date.now(); s.setup = false; setTimeout(() => focusIn(document.querySelector(".essay"), { reveal: false }), 50); }
-function pause() { s.pausedAt = Date.now(); }
-function resume() { if (s.pausedAt) { s.pausedMs += Date.now() - s.pausedAt; s.pausedAt = null; } }
+function pause() {
+  if (paused.value || s.submitting) return;
+  s.now = s.pausedAt = Date.now();
+  s.submitAsk = false;
+  nextTick(() => resumeBtn.value?.focus());
+}
+function resume() {
+  if (s.pausedAt === null) return;
+  s.now = Date.now();
+  s.pausedMs += s.now - s.pausedAt;
+  s.pausedAt = null;
+  nextTick(() => pauseBtn.value?.focus());
+}
+function askSubmit() { if (canSubmit.value) s.submitAsk = true; }
 async function submit() {
+  if (!canSubmit.value) return;
   s.submitting = true; s.submitAsk = false;
   try {
     const p = part.value!;
@@ -81,10 +98,10 @@ function splitDown(e: PointerEvent) {
 
 <template>
   <div class="exam write">
-    <header class="exam-bar drag">
+    <header class="exam-bar drag" :inert="paused">
       <div class="who"><b>Writing</b><span class="ellipsis">{{ s.u?.unit.titleZh || s.u?.unit.title }} · {{ task === "task1" ? "Task 1" : "Task 2" }}</span></div>
       <div class="center">
-        <div v-if="s.started" class="timer" :class="{ over: remain < 0 }"><Icon name="clock" size="sm" /><b class="num">{{ remain >= 0 ? clock(remain) : "+" + clock(-remain) }}</b><span class="tl-label">{{ remain >= 0 ? "剩余" : "超时" }}</span><button class="pause" title="暂停" @click="pause"><Icon name="pause" size="xs" /></button></div>
+        <div v-if="s.started" class="timer" :class="{ over: remain < 0 }"><Icon name="clock" size="sm" /><b class="num">{{ remain >= 0 ? clock(remain) : "+" + clock(-remain) }}</b><span class="tl-label">{{ remain >= 0 ? "剩余" : "超时" }}</span><button ref="pauseBtn" class="pause" title="暂停" :disabled="s.submitting" @click="pause"><Icon name="pause" size="xs" /></button></div>
       </div>
       <div class="right">
         <input ref="fileEl" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onFile" />
@@ -93,10 +110,10 @@ function splitDown(e: PointerEvent) {
         <button class="bar-btn" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')"><Icon name="arrow-l" />退出</button>
       </div>
     </header>
-    <div v-if="part" class="part-band"><b>{{ task === "task1" ? "Task 1" : "Task 2" }}</b><span class="grow">{{ part.description }}</span></div>
+    <div v-if="part" class="part-band" :inert="paused"><b>{{ task === "task1" ? "Task 1" : "Task 2" }}</b><span class="grow">{{ part.description }}</span></div>
     <div v-if="s.loading" class="exam-loading"><div class="skel" style="width: 40%; height: 26px" /><div class="skel" style="width: 80%; height: 14px" /></div>
     <EmptyState v-else-if="s.error" icon="info" title="这道题打不开" :body="s.error"><button class="btn primary" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')">返回写作</button></EmptyState>
-    <div v-else-if="part" class="exam-body">
+    <div v-else-if="part" class="exam-body" :inert="paused">
       <div class="passage w-prompt" :style="{ flex: `0 0 ${s.split * 100}%` }">
         <div v-if="showRef" class="w-ltabs"><div class="seg sm"><button :class="{ on: s.left === 'prompt' }" @click="s.left = 'prompt'">题目</button><button :class="{ on: s.left === 'ref' }" @click="s.left = 'ref'">参考</button></div></div>
         <div v-if="s.left === 'ref' && showRef && part.reference" class="w-refpane">
@@ -115,18 +132,20 @@ function splitDown(e: PointerEvent) {
         <div class="wc-bar"><span class="num" :class="{ low: words < minWords }">Word count: {{ words }}</span><span class="muted">至少 {{ minWords }} 词</span><span class="grow" /><span class="muted">草稿自动保存在本机</span></div>
       </div>
     </div>
-    <footer v-if="s.u" class="exam-nav"><span class="grow" /><button class="btn primary lg finish" :disabled="s.submitting || !s.text.trim()" @click="s.submitAsk = true">{{ s.submitting ? "提交中…" : "交卷" }}</button></footer>
+    <footer v-if="s.u" class="exam-nav" :inert="paused"><span class="grow" /><button class="btn primary lg finish" :disabled="!canSubmit" @click="askSubmit">{{ s.submitting ? "提交中…" : "交卷" }}</button></footer>
 
     <Modal v-if="s.setup && s.u" title="设定时间" :subtitle="`写作 · ${task === 'task1' ? 'Task 1' : 'Task 2'} · 进入考试前，先选择本次的计时时长。`" :width="460" @close="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')">
       <div class="ts-min" style="margin-top: 4px"><span class="muted-2">时长</span><div class="stepper"><button class="btn sm icon" @click="s.minutes = Math.max(1, s.minutes - 1)"><Icon name="minus" size="sm" /></button><b class="num">{{ s.minutes }}</b><span class="muted">分钟</span><button class="btn sm icon" @click="s.minutes = Math.min(60, s.minutes + 1)"><Icon name="plus" size="sm" /></button></div><span class="muted ts-note">到时进入超时计数</span></div>
       <template #footer><button class="btn" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')">返回</button><button class="btn primary" @click="start">开始写作<Icon name="chev-r" size="sm" /></button></template>
     </Modal>
-    <div v-if="s.pausedAt" class="pause-lock" @click="resume"><div class="pause-card"><div class="pause-ic"><Icon name="pause" size="lg" /></div><h3 class="serif">已暂停</h3><p>计时已暂停，页面暂时锁定</p><button class="btn primary lg" @click.stop="resume"><Icon name="play" size="sm" />点击继续</button></div></div>
+    <div v-if="paused" class="pause-lock" role="dialog" aria-modal="true" aria-label="已暂停" @click="resume">
+      <div class="pause-card"><div class="pause-ic"><Icon name="pause" size="lg" /></div><h3 class="serif">已暂停</h3><p>计时已暂停，页面暂时锁定</p><button ref="resumeBtn" class="btn primary lg" @keydown.tab.prevent @click.stop="resume"><Icon name="play" size="sm" />点击继续</button></div>
+    </div>
     <Modal v-if="s.submitAsk" title="提交作文？" :width="420" @close="s.submitAsk = false">
       <p class="confirm-body">提交后进入复盘页面，可以用 AI 改卷。<template v-if="words < minWords">现在只有 {{ words }} 词，少于建议的 {{ minWords }} 词。</template></p>
       <template #footer><button class="btn" @click="s.submitAsk = false">取消</button><button class="btn primary" @click="submit">提交</button></template>
     </Modal>
-    <Modal v-if="s.ocr.open" title="识别手写稿" subtitle="请核对识别结果，改好后再放进作文框" :width="640" @close="s.ocr.open = false">
+    <Modal v-if="s.ocr.open && !paused" title="识别手写稿" subtitle="请核对识别结果，改好后再放进作文框" :width="640" @close="s.ocr.open = false">
       <div v-if="s.ocr.busy" class="ocr-busy"><div class="typing"><i /><i /><i /></div><span class="muted">正在识别…</span></div>
       <p v-else-if="s.ocr.err" class="confirm-body">{{ s.ocr.err }} <a v-if="['needs_code', 'invalid_code'].includes(aiState.status)" class="link" @click="s.ocr.open = false; openAccessCode()">填访问码</a></p>
       <textarea v-else v-model="s.ocr.text" class="textarea ocr-text" rows="14" />

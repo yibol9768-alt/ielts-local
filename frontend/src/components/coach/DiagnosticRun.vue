@@ -15,6 +15,11 @@ const router = useRouter();
 const s = reactive({ plan: null as DiagPlan | null, steps: [] as DiagStep[], loading: true, busy: "", analysis: null as Analysis | null, stage: "" });
 async function init() {
   s.loading = true;
+  // 上次已出结果、还没按它排计划（中途去看了完整分析等）：直接回到结果和“按诊断结果生成计划”
+  if (diagState().awaiting === props.mode) {
+    try { s.analysis = await coach.profileAnalysis(); s.loading = false; return; }
+    catch { saveDiagState({ awaiting: null }); }
+  }
   try {
     // 只读取当前诊断会话：进行中的接着做；已完成但还没看结果的直接出结果；
     // 没有会话、或上一轮已完成且看过结果（这里是“更新诊断”）时才新开一轮
@@ -43,7 +48,7 @@ function asTask(st: DiagStep): Task { return { id: `diag-${st.key}`, kind: st.ta
 async function go(st: DiagStep) { s.busy = st.key; try { await openTask(router, asTask(st), props.back); } finally { s.busy = ""; } }
 async function result() {
   s.busy = "result";
-  try { s.analysis = await coach.profileAnalysis(); saveDiagState({ lastAt: new Date().toISOString(), plan: null }); emit("finished", s.analysis); }
+  try { s.analysis = await coach.profileAnalysis(); saveDiagState({ lastAt: new Date().toISOString(), plan: null, awaiting: props.mode === "start" ? "start" : null }); emit("finished", s.analysis); }
   catch (e: any) { toast(e?.message || "诊断没有算出来", "error"); }
   s.busy = "";
 }
@@ -59,16 +64,18 @@ async function makePlan() {
     }
     if (props.mode === "update" && cs.plan) {
       const plan = await coach.adjustPlan({ reasonZh: `按最新诊断加强弱项：${s.analysis?.weaknesses.map((w) => w.labelZh).join("、") || "保持现有安排"}` });
+      saveDiagState({ awaiting: null });
       await setPlan(plan); emit("planned", plan); toast("已按新诊断调整计划", "ok");
     } else {
       const plan = await coach.generatePlan({ useAi: aiState.configured });
+      saveDiagState({ awaiting: null });
       emit("planned", plan);
     }
   } catch (e: any) { toast(`没有成功：${e?.message || e}`, "error"); }
   finally { off(); s.busy = ""; }
 }
 async function skip() {
-  saveDiagState({ plan: null });
+  saveDiagState({ plan: null, awaiting: null });
   if (props.mode === "update") { emit("cancel"); return; }
   s.busy = "plan"; s.stage = "按目标和时间制定计划…";
   const off = coach.onPlanProgress((t) => (s.stage = t));
@@ -76,6 +83,7 @@ async function skip() {
   finally { off(); s.busy = ""; }
 }
 const k = (st: DiagStep) => KIND[st.kind];
+const blankSkills = computed(() => (s.analysis?.bands || []).filter((b) => b.band == null && b.blankAttempts).map((b) => CH_LABEL[b.skill]).join("、"));
 const bandTxt = (b: number | null) => (b == null ? "—" : b.toFixed(1));
 </script>
 
@@ -96,6 +104,7 @@ const bandTxt = (b: number | null) => (b == null ? "—" : b.toFixed(1));
         <div><div class="label">强项</div><p v-for="x in s.analysis.strengths" :key="x.key" class="dg-f ok"><Icon name="check" size="sm" />{{ x.labelZh }}<span>{{ Math.round((x.acc || 0) * 100) }}%</span></p><p v-if="!s.analysis.strengths.length" class="muted">样本还少，暂时看不出</p></div>
         <div><div class="label">需要处理</div><p v-for="x in s.analysis.weaknesses" :key="x.key" class="dg-f bad"><Icon name="flag" size="sm" />{{ x.labelZh }}<span v-if="x.acc != null">{{ Math.round(x.acc * 100) }}%</span></p><p v-if="!s.analysis.weaknesses.length" class="muted">没有明显弱项</p></div>
       </div>
+      <p v-if="blankSkills" class="set-note blank-warn">{{ blankSkills }}交的是空卷（没有作答），不计入估分和弱项，诊断证据不足。建议重做一套再出结果。</p>
       <p class="set-note">弱项会写进计划的薄弱项，每天的任务里多排这些题型。</p>
       <div class="wz-foot"><RouterLink to="/diagnosis" class="btn">看完整分析</RouterLink><span class="grow" /><button class="btn primary lg" @click="makePlan"><Icon name="spark" size="sm" />{{ mode === "update" ? "按新诊断调整计划" : "按诊断结果生成计划" }}</button></div>
     </section>
@@ -111,7 +120,7 @@ const bandTxt = (b: number | null) => (b == null ? "—" : b.toFixed(1));
           <div v-for="(st, i) in s.steps" :key="st.key" class="dg-step" :class="[{ done: st.done }, k(st)?.cls]">
             <span class="dg-no">{{ st.done ? "✓" : i + 1 }}</span>
             <span class="kind-ic"><Icon :name="k(st)?.icon || 'book'" /></span>
-            <div class="grow"><b>{{ st.titleZh }}<span v-if="st.optional" class="tag">可选</span></b><span>约 {{ st.minutes }} 分钟 · {{ st.kind === "writing" ? "交卷后点 AI 改卷才计入写作估分" : st.kind === "speaking" ? "随机一套 Part 1–3，AI 评分后计入" : "按考试时长计时，交卷后自动计入" }}</span></div>
+            <div class="grow"><b>{{ st.titleZh }}<span v-if="st.optional" class="tag">可选</span></b><span>约 {{ st.minutes }} 分钟 · {{ st.kind === "writing" ? "交卷后点 AI 改卷才计入写作估分" : st.kind === "speaking" ? "随机一套 Part 1–3，AI 评分后计入" : st.kind === "listening" ? "开始前建议选「仿真」：音频连续播放、按考试时长计时；交卷后自动计入" : "开始前建议选按考试时长计时（60 分钟）；交卷后自动计入" }}<template v-if="st.blankAt && !st.done"> · <b class="blank-warn">上次交的是空卷（没作答），没有计入诊断，请重做</b></template></span></div>
             <span v-if="st.done" class="tag ok">已完成</span>
             <button v-else class="btn sm" :class="{ primary: !st.optional }" :disabled="!!s.busy" @click="go(st)">{{ s.busy === st.key ? "打开中…" : "开始" }}</button>
           </div>
@@ -140,6 +149,7 @@ const bandTxt = (b: number | null) => (b == null ? "—" : b.toFixed(1));
 .dg-step b { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: var(--fs-14); }
 .dg-step .grow > span { display: block; font-size: var(--fs-12); color: var(--c-text-3); margin-top: 2px; }
 .dg-no { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--c-surface-3); color: var(--c-text-2); flex: none; }
+.blank-warn { display: inline; color: var(--c-wrong-text); font-weight: 500; font-size: inherit; }
 .dg-step.done .dg-no { background: var(--c-correct); color: #fff; }
 .dg-step.done b { color: var(--c-text-2); }
 .dg-bands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 10px 22px 4px; }

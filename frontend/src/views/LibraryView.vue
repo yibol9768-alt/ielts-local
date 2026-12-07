@@ -12,6 +12,7 @@ import { prefs } from "@/lib/prefs";
 import { confirmDialog } from "@/lib/overlay";
 import type { UnitRow } from "@/lib/types";
 import { focusIn } from "@/lib/scroll";
+import { isMac } from "@/lib/mic";
 
 const route = useRoute();
 const composeOpen = ref(false);
@@ -191,7 +192,7 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", closeMenu));
             <Icon name="search" size="sm" />
             <input ref="searchEl" v-model="st.q" placeholder="搜索标题或中文名" spellcheck="false" />
             <button v-if="st.q" class="clear" aria-label="清除" @click="st.q = ''"><Icon name="x" size="xs" /></button>
-            <span v-else class="kbd">⌘K</span>
+            <span v-else class="kbd">{{ isMac ? "⌘K" : "Ctrl+K" }}</span>
           </label>
         </div>
 

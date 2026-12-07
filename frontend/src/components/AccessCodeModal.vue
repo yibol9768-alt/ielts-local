@@ -34,7 +34,7 @@ async function save() {
 }
 </script>
 <template>
-  <Modal v-if="aiState.codeDialog" title="填访问码，启用 AI 助手" subtitle="访问码同时解锁全部题库和内置 AI：讲题、改作文、口语评分与陪练、学习教练。" :width="460" @close="close">
+  <Modal v-if="aiState.codeDialog" title="填访问码，启用 AI 助手" subtitle="访问码同时解锁全部题库和内置 AI：讲题、改作文、口语评分与陪练、学习教练。" :width="460" :closable="!s.busy" @close="close">
     <form class="acm" @submit.prevent="save">
       <div class="input" :class="{ bad: s.err }"><Icon name="key" size="sm" /><input v-model="s.code" :type="s.show ? 'text' : 'password'" class="mono" spellcheck="false" autocomplete="off" placeholder="例如 XXXX-XXXX" autofocus /><button class="btn ghost sm" type="button" @click="s.show = !s.show"><Icon :name="s.show ? 'eye-off' : 'eye'" size="sm" />{{ s.show ? "隐藏" : "显示" }}</button></div>
       <p v-if="s.err" class="acm-err"><Icon name="info" size="sm" />{{ s.err }}</p>

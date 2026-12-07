@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // 写作目录：专辑、题型筛选、题卡（已写过/上次分数）、历史
 import { computed, onMounted, reactive } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import Icon from "@/components/ui/Icon.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import { albumUnits, albums, history, thumbOf, type WAlbum, type WRecord, type WUnitRow } from "@/lib/writing";
 import { albumName, dateTime } from "@/lib/format";
 
-const router = useRouter();
-const s = reactive({ loading: true, albums: [] as WAlbum[], album: "", units: {} as Record<string, WUnitRow[]>, tabs: {} as Record<string, { code: string; label: string; count: number }[]>, tab: "all", hist: [] as WRecord[], view: "cards" as "cards" | "history", q: "" });
+const router = useRouter(); const route = useRoute();
+const s = reactive({ loading: true, albums: [] as WAlbum[], album: "", units: {} as Record<string, WUnitRow[]>, tabs: {} as Record<string, { code: string; label: string; count: number }[]>, tab: "all", hist: [] as WRecord[], view: (route.query.view === "history" ? "history" : "cards") as "cards" | "history", q: "" });
+// 当前视图写进地址（复盘页返回时回到进入前的「我的作文」）
+function setView(v: "cards" | "history") { s.view = v; router.replace({ query: { ...route.query, view: v === "history" ? "history" : undefined } }); }
 onMounted(async () => {
   try {
     s.albums = await albums();
@@ -26,7 +28,7 @@ const done = (id: string) => (s.units[id] || []).filter((u) => last(u.id)).lengt
 <template>
   <div class="wv">
     <div class="toolbar drag"><h1 class="serif">写作</h1><span class="grow" />
-      <div class="seg sm no-drag"><button :class="{ on: s.view === 'cards' }" @click="s.view = 'cards'">题目</button><button :class="{ on: s.view === 'history' }" @click="s.view = 'history'">我的作文<em>{{ s.hist.length }}</em></button></div>
+      <div class="seg sm no-drag"><button :class="{ on: s.view === 'cards' }" @click="setView('cards')">题目</button><button :class="{ on: s.view === 'history' }" @click="setView('history')">我的作文<em>{{ s.hist.length }}</em></button></div>
     </div>
     <div class="wv-scroll">
       <div v-if="!s.loading && !s.albums.length" class="wv-empty">
@@ -59,7 +61,7 @@ const done = (id: string) => (s.units[id] || []).filter((u) => last(u.id)).lengt
       </div>
       <div v-else class="wv-inner">
         <div class="card hist-list">
-          <button v-for="h in s.hist" :key="h.attemptId" class="hist-row2" @click="router.push(`/write/review/${h.attemptId}`)">
+          <button v-for="h in s.hist" :key="h.attemptId" class="hist-row2" @click="router.push({ path: `/write/review/${h.attemptId}`, query: { from: 'history' } })">
             <span class="tag">{{ h.task === "task1" ? "小作文" : "大作文" }}</span>
             <b class="grow ellipsis serif">{{ h.title }}</b>
             <span class="muted num">{{ h.words }} 词 · {{ Math.round(h.elapsed / 60) }} 分钟</span>

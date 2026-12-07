@@ -533,7 +533,7 @@ function buildRoutes(B) {
   on("GET", "/practice/v1/mixed-practice/compositions/history", () => ok({ list: B.db.prepare("SELECT * FROM attempts WHERE kind='mixed' ORDER BY created_at DESC").all().map((r) => ({ compositionId: r.unit_id, attemptId: r.id, channel: r.channel, submittedAt: fmtTime(r.created_at) })) }));
   on("GET", "/practice/v1/mixed-practice/compositions/{id}/exam", (c) => { const e = compositionExam(B, c.params.id); return e ? ok(e) : fail("40404", "MIXED_PRACTICE_COMPOSITION_NOT_FOUND"); });
   on("POST", "/practice/v1/mixed-practice/compositions/{id}/attempts", (c) => submitMixed(B, c.params.id, c.body, c.legacyPause)); // localapp: 暂停扣时
-  on("GET", "/practice/v1/mixed-practice/compositions/{id}/review", (c) => { const r = mixedReview(B, c.params.id); return r ? ok(r) : fail("40404", "MIXED_PRACTICE_REVIEW_NOT_READY"); });
+  on("GET", "/practice/v1/mixed-practice/compositions/{id}/review", (c) => { const r = mixedReview(B, c.params.id, c.query?.attemptId); return r ? ok(r) : fail("40404", "MIXED_PRACTICE_REVIEW_NOT_READY"); });
 
   // ---- 生词批注 / 收藏（解析页）
   on("GET", "/practice/v1/review-dictionary/state", (c) => {
@@ -885,12 +885,19 @@ function submitMixed(B, compId, body, legacyPause) {
   B.kvSet(`composition:${compId}`, comp);
   return ok({ compositionId: compId, status: "submitted", attemptId, resultId: attemptId, children }); // 前端要求 status==="submitted"
 }
-function mixedReview(B, compId) {
+// localapp: 带 attemptId（整套作答 ID）时读这次作答当时的子卷和用时；不带时读该组卷最近一次作答。
+function mixedReview(B, compId, attemptId) {
   const comp = B.kvGet(`composition:${compId}`, null);
-  if (!comp?.children?.length) return null;
+  let pinned = null;
+  if (attemptId) {
+    const a = getAttempt(B, attemptId);
+    if (a?.kind === "mixed" && String(a.unit_id) === String(compId) && a.result?.children?.length) pinned = a;
+  }
+  const kids = pinned ? pinned.result.children : comp?.children;
+  if (!kids?.length) return null;
   const parts = [], details = [], children = [];
   let elapsed = null;
-  for (const ch of comp.children) {
+  for (const ch of kids) {
     const r = buildReview(B, ch.resultId);
     if (!r) continue;
     parts.push(...r.parts.map((p) => ({ ...p, originalUnitId: ch.originalUnitId, originalAlbumId: ch.originalAlbumId, slot: ch.slot })));
@@ -900,7 +907,8 @@ function mixedReview(B, compId) {
       attemptResolution: "pinned", noteScope: r.noteScope, noteQuestionIds: r.noteQuestionIds, annotationSnapshot: r.annotationSnapshot });
   }
   const exam = compositionExam(B, compId);
-  return { ...exam, parts, details, children, elapsedSeconds: elapsed, attemptId: comp.latestAttemptId };
+  if (pinned) elapsed = pinned.elapsed_seconds ?? elapsed;
+  return { ...exam, parts, details, children, elapsedSeconds: elapsed, attemptId: pinned ? pinned.id : comp.latestAttemptId };
 }
 // localapp: 组卷历史按 attemptId 使用当时的子卷，compositionId 读取该组的最近作答。
 function reviewForAi(B, id) {

@@ -92,8 +92,8 @@ function emit(j, force = false) {
   j.lastEmit = now;
   broadcast("trainer:bank-progress", publicJob(j));
 }
-function baseUrl() {
-  const url = String(readCfg().sourceUrl || "").replace(/\/+$/, "");
+function baseUrl(override) {
+  const url = String(override ?? readCfg().sourceUrl ?? "").trim().replace(/\/+$/, "");
   if (!url) throw new BankError("SOURCE_NOT_CONFIGURED", "还没有设置题库源地址");
   try {
     if (["http:", "https:"].includes(new URL(url).protocol)) return url;
@@ -107,7 +107,7 @@ async function bankFetch(url, options) {
     throw new BankError("NETWORK", "无法连接题库服务");
   }
 }
-function headers() { const c = readCfg().accessCode; return c ? { "X-Access-Code": c } : {}; }
+function headers(override) { const c = override == null ? readCfg().accessCode : String(override).trim(); return c ? { "X-Access-Code": c } : {}; }
 function partPath(id, version) { return path.join(app.getPath("userData"), "downloads", `${id}-${version}.ieltspack.part`); }
 
 async function fileSha256(file) {
@@ -195,9 +195,13 @@ export function registerTrainerBridge() {
   });
   ipcMain.handle("trainer:bank-get-config", () => readCfg());
   ipcMain.handle("trainer:bank-set-config", (_e, c) => { const n = { ...readCfg(), ...(c || {}) }; n.sourceUrl = String(n.sourceUrl || "").trim(); n.accessCode = String(n.accessCode || "").trim(); writeCfg(n); return n; });
-  ipcMain.handle("trainer:bank-catalog", async () => {
+  // probe = { sourceUrl?, accessCode? }：只用这组未保存的地址/访问码试连，不写配置（先验证再保存、测试表单里的地址）
+  ipcMain.handle("trainer:bank-catalog", async (_e, probe) => {
+    const isProbe = !!probe && typeof probe === "object";
+    let testedUrl = null;
     try {
-      const r = await bankFetch(`${baseUrl()}/v1/catalog`, { headers: headers(), signal: AbortSignal.timeout(8000) });
+      testedUrl = baseUrl(isProbe ? probe.sourceUrl : undefined);
+      const r = await bankFetch(`${testedUrl}/v1/catalog`, { headers: headers(isProbe ? probe.accessCode : undefined), signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw await httpFailure(r);
       const catalogue = await r.json().catch((error) => {
         if (error instanceof SyntaxError) throw new BankError("INVALID_CATALOG", "题库目录格式无效", r.status);
@@ -206,14 +210,14 @@ export function registerTrainerBridge() {
       if (!Array.isArray(catalogue?.packs)) throw new BankError("INVALID_CATALOG", "题库目录格式无效", r.status);
       const packs = catalogue.packs.filter(validPack);
       // 上次没下完的临时文件（应用重启后）显示为“已暂停”，继续时从断点续传
-      for (const p of packs) {
+      for (const p of isProbe ? [] : packs) {
         const f = partPath(p.id, p.version);
         if (!jobs.has(p.id) && fs.existsSync(f)) jobs.set(p.id, { id: p.id, version: String(p.version), sha256: p.sha256 || null, total: Number(p.sizeBytes) || 0, received: fs.statSync(f).size, name: p.name, state: "paused" });
       }
-      return { ok: true, packs, jobs: [...jobs.values()].map(publicJob) };
+      return { ok: true, packs, sourceUrl: testedUrl, jobs: [...jobs.values()].map(publicJob) };
     } catch (e) {
       const error = bankFailure(e, "CATALOG_FAILED");
-      return { ok: false, offline: error.code === "NETWORK", ...errorFields(error), jobs: [...jobs.values()].map(publicJob) };
+      return { ok: false, offline: error.code === "NETWORK", sourceUrl: testedUrl, ...errorFields(error), jobs: [...jobs.values()].map(publicJob) };
     }
   });
   ipcMain.handle("trainer:bank-jobs", () => [...jobs.values()].map(publicJob));

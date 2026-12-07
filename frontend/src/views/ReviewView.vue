@@ -24,6 +24,7 @@ import { reveal } from "@/lib/scroll";
 const route = useRoute();
 const router = useRouter();
 const resultId = String(route.params.resultId);
+const compChildren = ref<{ resultId: string; unitId: string }[]>([]); // 整套解析：每个 Part 对应的单篇作答
 const VIEW_KEY = "trainer.review.view.v1";
 const saved = (() => { try { return JSON.parse(localStorage.getItem(VIEW_KEY) || "{}"); } catch { return {}; } })();
 
@@ -77,6 +78,13 @@ const counts = computed(() => {
   return { ok, bad, un, total: rows.value.length };
 });
 const verdict = (q: Question) => (q.state == null ? "un" : q.state === "1" ? "ok" : "bad");
+// 切 Part：当前题改到该 Part（优先第一道错题），解析、展开卡片、底栏题号一起切
+function switchPart(i: number) {
+  if (i === s.partIdx || i < 0 || i >= parts.value.length) return;
+  const list = rows.value.filter((r) => r.pi === i);
+  const r = list.find((x) => verdict(x.q) === "bad") || list[0];
+  if (r) selectQ(r.num); else s.partIdx = i;
+}
 const visibleRows = computed(() => rows.value.filter((r) => r.pi === s.partIdx && (!s.wrongOnly || verdict(r.q) !== "ok")));
 const hiddenOk = computed(() => (s.wrongOnly ? rows.value.filter((r) => r.pi === s.partIdx && verdict(r.q) === "ok").length : 0));
 const curRow = computed(() => rows.value.find((r) => r.num === s.current));
@@ -91,7 +99,8 @@ onMounted(async () => {
     const comp = route.query.composition ? String(route.query.composition) : "";
     let d: ReviewData;
     if (comp) {
-      const m = await api.get<any>(`/practice/v1/mixed-practice/compositions/${comp}/review`);
+      const m = await api.get<any>(`/practice/v1/mixed-practice/compositions/${comp}/review`, { attemptId: resultId });
+      compChildren.value = (m.children || []).map((c: any) => ({ resultId: String(c.resultId || ""), unitId: String(c.originalUnitId || "") }));
       d = { parts: m.parts, details: m.details, result: { channel: m.channel, unitId: m.children?.[0]?.originalUnitId },
         attempt: { id: resultId, elapsedSeconds: m.elapsedSeconds, channel: m.channel, unitId: m.children?.[0]?.originalUnitId, submittedAt: m.children?.[0]?.lastAttemptAt, createdAt: "", correctCount: 0, totalCount: 0, accuracy: 0 },
         annotationSnapshot: { annotations: (m.children || []).flatMap((c: any) => c.annotationSnapshot?.annotations || []) }, unit: { id: comp, title: `组卷练习 · ${m.channel === "listening" ? "听力" : "阅读"} ${m.parts?.length || 0} 篇` } } as ReviewData;
@@ -129,15 +138,27 @@ async function loadTranslations() {
   }
 }
 const hasZh = computed(() => Object.keys(s.zh[part.value?.id || ""] || {}).length > 0);
+// 整套解析里每个 Part 是一篇单独的题目：记录列表按当前 Part 取，并在菜单里写明是哪一篇
+const isComp = !!route.query.composition;
+const histPart = computed(() => (isComp ? parts.value[s.partIdx] : parts.value[0]));
+const histSelId = computed(() => {
+  if (!isComp) return resultId;
+  const uid = String((histPart.value as any)?.originalUnitId || "");
+  return compChildren.value.find((c) => c.unitId === uid)?.resultId || "";
+});
+let histSeq = 0;
 async function loadHistory(page = 1) {
-  const pid = parts.value[0]?.id; if (!pid) return;
+  const pid = histPart.value?.id; if (!pid) return;
+  const seq = ++histSeq;
   try {
-    const r = await api.get<{ list: any[]; total: number; hasMore: boolean }>("/practice/v1/me/part-attempts", { partId: pid, pageNo: page, pageSize: 20, selectedAttemptId: resultId });
+    const r = await api.get<{ list: any[]; total: number; hasMore: boolean }>("/practice/v1/me/part-attempts", { partId: pid, pageNo: page, pageSize: 20, selectedAttemptId: histSelId.value || resultId });
+    if (seq !== histSeq) return;
     s.history = page === 1 ? r.list : [...s.history, ...r.list]; s.historyMore = r.hasMore; s.historyPage = page;
     (s as any).historyTotal = r.total;
-  } catch { s.history = []; }
+  } catch { if (seq === histSeq) s.history = []; }
 }
-const historyIdx = computed(() => s.history.findIndex((h) => h.id === resultId));
+watch(() => histPart.value?.id, (n, o) => { if (isComp && o && n !== o) { s.historyOpen = false; loadHistory(1); } });
+const historyIdx = computed(() => (histSelId.value ? s.history.findIndex((h) => h.id === histSelId.value) : -1));
 const attemptNo = (i: number) => ((s as any).historyTotal || s.history.length) - i;
 
 // ---------------------------------------------------------------- 选题、答案句
@@ -178,6 +199,20 @@ function optLabel(g: Group, q: Question, v?: string | null) {
   const opts = q.options?.length ? q.options : groupOptions(g);
   const o = opts.find((x) => x.optionNum === v);
   return o ? optText(o) : "";
+}
+// 区间里含标准答案原词的那一句（填空题能找到；选择题找不到时返回 null）
+function answerSi(r: QRow): number | null {
+  const set = sentenceSet(r.q.sentenceIndex); const art = article.value;
+  if (set.length < 2 || !art) return null;
+  const alts = String(r.q.rightAnswer || "").split("|").map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 2 || /\d/.test(x));
+  if (!alts.length) return null;
+  const norm = (t: string) => ` ${t.toLowerCase().replace(/[^a-z0-9£$%.' -]+/g, " ").replace(/\s+/g, " ")} `;
+  const sents = art.paragraphs.flatMap((p) => p.sentences);
+  for (const si of set) {
+    const t = norm(sents.find((x) => x.index === si)?.text || "");
+    if (alts.some((a) => t.includes(` ${a} `) || t.includes(` ${a}.`) || t.includes(` ${a},`))) return si;
+  }
+  return null;
 }
 const qType = (r: QRow) => typeLabel({ type: r.g.type, subtype: r.g.questionSubtype }, ctx.channel);
 function analyses(q: Question) { return [...(q.analyses || [])].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)).filter((a) => a.content); }
@@ -309,11 +344,11 @@ function hsplitDown(e: PointerEvent) {
       <span class="grow" />
       <div class="hist-wrap">
         <button class="btn sm hist-btn" @click="s.historyOpen = !s.historyOpen"><Icon name="history" size="sm" />
-          <template v-if="historyIdx >= 0">第 {{ attemptNo(historyIdx) }} 次 · {{ dateTime(s.history[historyIdx]?.submittedAt) }}</template><template v-else>练习记录</template><Icon name="chev-d" size="xs" /></button>
+          <template v-if="isComp">{{ histPart?.label || `Part ${s.partIdx + 1}` }} 练习记录</template><template v-else-if="historyIdx >= 0">第 {{ attemptNo(historyIdx) }} 次 · {{ dateTime(s.history[historyIdx]?.submittedAt) }}</template><template v-else>练习记录</template><Icon name="chev-d" size="xs" /></button>
         <Transition name="pop">
           <div v-if="s.historyOpen" class="pop menu hist-menu">
-            <div class="menu-label">练习记录 · 共 {{ (s as any).historyTotal || s.history.length }} 次</div>
-            <button v-for="(h, i) in s.history" :key="h.id" class="menu-item hist-item" :class="{ on: h.id === resultId }" @click="router.replace({ name: 'review', params: { resultId: h.id }, query: { albumId: route.query.albumId } })">
+            <div class="menu-label">{{ isComp ? `${histPart?.label || `Part ${s.partIdx + 1}`} · ${histPart?.title || ""} 单篇记录` : "练习记录" }} · 共 {{ (s as any).historyTotal || s.history.length }} 次</div>
+            <button v-for="(h, i) in s.history" :key="h.id" class="menu-item hist-item" :class="{ on: h.id === histSelId }" @click="router.replace({ name: 'review', params: { resultId: h.id }, query: { albumId: route.query.albumId } })">
               <span class="hi-n">第 {{ attemptNo(i) }} 次<template v-if="i === 0">（最近）</template></span>
               <span class="muted num">{{ dateTime(h.submittedAt) }} · 用时 {{ clock(h.elapsedSeconds) }}</span>
               <span class="num hi-s">{{ h.totalCount ? `${h.correctCount}/${h.totalCount}` : "未判分" }}</span>
@@ -357,7 +392,7 @@ function hsplitDown(e: PointerEvent) {
           <div v-if="s.zhMode !== 'off' && !listening" class="seg sm"><button :class="{ on: s.zhMode === 'sentence' }" @click="s.zhMode = 'sentence'">按句</button><button :class="{ on: s.zhMode === 'para' }" @click="s.zhMode = 'para'">按段</button></div>
           <button class="toggle" :class="{ on: s.showMyMarks }" @click="s.showMyMarks = !s.showMyMarks"><Icon name="marker" size="sm" />我的标注<span v-if="annotations.length" class="num">{{ annotations.length }}</span></button>
           <span class="grow" />
-          <div v-if="parts.length > 1" class="seg sm"><button v-for="(p, i) in parts" :key="p.id" :class="{ on: i === s.partIdx }" @click="s.partIdx = i">{{ p.label || `Part ${i + 1}` }}</button></div>
+          <div v-if="parts.length > 1" class="seg sm"><button v-for="(p, i) in parts" :key="p.id" :class="{ on: i === s.partIdx }" @click="switchPart(i)">{{ p.label || `Part ${i + 1}` }}</button></div>
           <span v-else class="tools-hint muted">{{ listening ? "空格 播放/暂停 · ↑↓ 切句" : "点题号定位答案句" }}</span>
         </div>
         <div v-if="listening && pst" class="rv-player">
@@ -390,7 +425,7 @@ function hsplitDown(e: PointerEvent) {
         <div class="rv-q-head">
           <div class="seg sm"><button :class="{ on: s.tab === 'cards' }" @click="s.tab = 'cards'">逐题解析</button><button :class="{ on: s.tab === 'paper' }" @click="s.tab = 'paper'">原题</button></div>
           <span class="grow" />
-          <label class="row gap-2 muted-2 wrong-only">只看错题<button class="switch" :class="{ on: s.wrongOnly }" @click="s.wrongOnly = !s.wrongOnly" /></label>
+          <label v-if="s.tab === 'cards'" class="row gap-2 muted-2 wrong-only">只看错题<button class="switch" :class="{ on: s.wrongOnly }" @click="s.wrongOnly = !s.wrongOnly" /></label>
         </div>
         <div v-if="s.tab === 'cards'" class="cards">
           <div v-for="r in visibleRows" :id="`card-${r.num}`" :key="r.q.id" class="qcard" :class="{ open: s.open === r.num, cur: s.current === r.num }">
@@ -417,7 +452,13 @@ function hsplitDown(e: PointerEvent) {
                   <div class="k">原文定位 · 第 {{ r.q.sentenceIndex }} 句</div>
                   <p class="quote">“{{ sentenceText(sentenceSet(r.q.sentenceIndex)) }}”</p>
                 </template>
-                <button v-if="listening && sentenceSet(r.q.sentenceIndex).length" class="btn sm" @click="transcriptRef?.playSentence(sentenceSet(r.q.sentenceIndex)[0])"><Icon name="play" size="xs" />播放答案句</button>
+                <div v-if="listening && sentenceSet(r.q.sentenceIndex).length" class="ans-play row gap-2">
+                  <button class="btn sm" @click="transcriptRef?.playRange(sentenceSet(r.q.sentenceIndex))"><Icon name="play" size="xs" />播放答案句<template v-if="sentenceSet(r.q.sentenceIndex).length > 1">（{{ sentenceSet(r.q.sentenceIndex).length }} 句）</template></button>
+                  <template v-if="sentenceSet(r.q.sentenceIndex).length > 1 && sentenceSet(r.q.sentenceIndex).length <= 12">
+                    <span class="muted-2 ans-from">从某句开始：</span>
+                    <button v-for="(si, k) in sentenceSet(r.q.sentenceIndex)" :key="si" class="chip-btn num" :class="{ hit: si === answerSi(r) }" :title="si === answerSi(r) ? '这一句里有答案' : `第 ${k + 1} 句`" @click="transcriptRef?.playRange(sentenceSet(r.q.sentenceIndex), si)">{{ k + 1 }}<template v-if="si === answerSi(r)"> · 答案</template></button>
+                  </template>
+                </div>
               </div>
               <p v-else class="muted hidden-ans">答案已隐藏。在“显示”里打开即可查看答案与解析。</p>
               <div class="memo">

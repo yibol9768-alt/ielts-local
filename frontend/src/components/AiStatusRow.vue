@@ -4,6 +4,8 @@ import { computed, onMounted } from "vue";
 import Icon from "./ui/Icon.vue";
 import { aiState, openAccessCode, refreshAi } from "@/lib/ai";
 onMounted(refreshAi);
+// 网关按能力分别报状态：对话不可用时，录音转写/拍照识别可能仍可用
+const partial = computed(() => aiState.status === "unavailable" && !aiState.caps.chat && !!(aiState.caps.transcribe || aiState.caps.vision));
 const v = computed(() => {
   switch (aiState.status) {
     case "checking": return { cls: "", icon: "refresh", text: "正在检查…", sub: "", act: "" };
@@ -11,7 +13,9 @@ const v = computed(() => {
     case "needs_code": return { cls: "warn", icon: "key", text: "需要访问码", sub: "填访问码即可使用 AI，不需要自己配置模型。", act: "code" };
     case "invalid_code": return { cls: "bad", icon: "key", text: "访问码无效", sub: "已保存的访问码不正确或已失效，请重新填写。", act: "code" };
     case "rate_limited": return { cls: "warn", icon: "clock", text: "用的人有点多", sub: `${aiState.retryAfter ? `${aiState.retryAfter} 秒后` : "稍后"}再试。`, act: "retry" };
-    default: return { cls: "bad", icon: "offline", text: "暂时不可用", sub: "可能是网络或服务暂时有问题，稍后重试。", act: "retry" };
+    default: return partial.value
+      ? { cls: "warn", icon: "info", text: "部分可用", sub: "对话、讲题与改卷暂时不可用；下面标绿的功能仍可使用，其余稍后重试。", act: "retry" }
+      : { cls: "bad", icon: "offline", text: "暂时不可用", sub: "可能是网络或服务暂时有问题，稍后重试。", act: "retry" };
   }
 });
 const caps = computed(() => [
@@ -24,7 +28,7 @@ const caps = computed(() => [
     <div class="grow">
       <b>{{ v.text }}</b>
       <p>{{ v.sub }}</p>
-      <div v-if="aiState.status === 'ready' && caps.some((c) => !c.on)" class="ai-caps"><span v-for="c in caps" :key="c.k" class="tag" :class="c.on ? 'ok' : ''">{{ c.k }}{{ c.on ? "" : " · 暂不可用" }}</span></div>
+      <div v-if="(aiState.status === 'ready' || partial) && caps.some((c) => !c.on)" class="ai-caps"><span v-for="c in caps" :key="c.k" class="tag" :class="c.on ? 'ok' : ''">{{ c.k }}{{ c.on ? "" : " · 暂不可用" }}</span></div>
     </div>
     <button v-if="v.act === 'code'" class="btn primary sm" @click="openAccessCode"><Icon name="key" size="sm" />去填访问码</button>
     <button v-else-if="v.act === 'retry'" class="btn sm" @click="refreshAi"><Icon name="refresh" size="sm" />重试</button>

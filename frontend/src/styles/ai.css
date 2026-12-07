@@ -6,8 +6,8 @@
 .wreview .label { margin-bottom: 8px; }
 .essay-view { font-family: var(--font-read); font-size: calc(17px * var(--text-scale)); line-height: 1.85; white-space: pre-wrap; }
 .essay-view mark.ann { background: transparent; color: inherit; border-bottom: 2px solid var(--c-warn); cursor: pointer; border-radius: 2px; }
-.essay-view mark.ann.grammar, .essay-view mark.ann.spelling { border-color: var(--c-wrong); }
-.essay-view mark.ann.vocabulary, .essay-view mark.ann.lexical { border-color: var(--c-note); }
+.essay-view mark.ann.k-grammar, .essay-view mark.ann.k-spelling { border-color: var(--c-wrong); }
+.essay-view mark.ann.k-vocabulary, .essay-view mark.ann.k-lexical { border-color: var(--c-note); }
 .essay-view mark.ann.on { background: var(--c-hl); }
 .g-empty { padding: 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 .g-empty .ai-empty-ic { width: 48px; height: 48px; border-radius: 16px; background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; }
@@ -27,8 +27,10 @@
 .ann-row { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 8px; border-radius: 10px; font-size: var(--fs-13); line-height: 1.6; }
 .ann-row:hover, .ann-row.on { background: var(--c-hover); }
 .ann-row .tag { flex: none; margin-top: 2px; }
-.ann-row .tag.grammar, .ann-row .tag.spelling { background: var(--c-wrong-soft); color: var(--c-wrong-text); }
-.ann-row .tag.vocabulary, .ann-row .tag.lexical { background: var(--c-note-soft); color: var(--c-note); }
+.ann-row > div { min-width: 0; overflow-wrap: anywhere; }
+.essay-view mark.ann.multi { border-bottom-style: double; border-bottom-width: 3px; }
+.ann-row .tag.k-grammar, .ann-row .tag.k-spelling { background: var(--c-wrong-soft); color: var(--c-wrong-text); }
+.ann-row .tag.k-vocabulary, .ann-row .tag.k-lexical { background: var(--c-note-soft); color: var(--c-note); }
 .q-src { font-family: var(--font-read); font-style: italic; color: var(--c-text-2); }
 .sugg-t { color: var(--c-correct-text); }
 .check { margin: 0; padding-left: 20px; font-size: var(--fs-13); line-height: 1.75; }

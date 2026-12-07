@@ -45,7 +45,7 @@ const BANDS = [5.5, 6, 6.5, 7, 7.5, 8];
 </script>
 
 <template>
-  <Modal title="AI 陪练资料包" :subtitle="`${s.src.titleZh || s.src.title}：整理成一份提示词，交给 ChatGPT 等 App 用语音模式陪你练。`" :width="660" @close="emit('close')">
+  <Modal title="AI 陪练资料包" closable :subtitle="`${s.src.titleZh || s.src.title}：整理成一份提示词，交给 ChatGPT 等 App 用语音模式陪你练。`" :width="660" @close="emit('close')">
     <div class="sp">
       <div class="sp-steps">
         <div class="sp-step" :class="{ done: s.copied }"><span class="sp-n"><Icon v-if="s.copied" name="check" size="xs" /><template v-else>1</template></span><Icon name="list" /><b>复制资料</b><p>点下面的「复制给 AI 陪练」</p></div>
@@ -57,7 +57,7 @@ const BANDS = [5.5, 6, 6.5, 7, 7.5, 8];
 
       <div class="sp-opts">
         <div class="sp-opt"><span>练习模式</span><div class="seg sm"><button :class="{ on: o.mode === 'exam' }" @click="o.mode = 'exam'">考试模拟</button><button :class="{ on: o.mode === 'coach' }" @click="o.mode = 'coach'">教练模式</button></div><em>{{ o.mode === "exam" ? "全程不打断，结束后统一反馈" : "每答完一题给一句建议再继续" }}</em></div>
-        <div class="sp-opt"><span>反馈语言</span><div class="seg sm"><button :class="{ on: o.lang === 'zh' }" @click="o.lang = 'zh'">中文</button><button :class="{ on: o.lang === 'en' }" @click="o.lang = 'en'">英文</button></div><em>考试过程始终用英文</em></div>
+        <div class="sp-opt"><span>反馈语言</span><div class="seg sm"><button :class="{ on: o.lang === 'zh' }" @click="o.lang = 'zh'">中文</button><button :class="{ on: o.lang === 'en' }" @click="o.lang = 'en'">英文</button></div><em>考官全程用英文提问，开启语音后直接问第一题；结束后用所选语言反馈</em></div>
         <div class="sp-opt"><span>目标分</span><div class="seg sm"><button v-for="b in BANDS" :key="b" :class="{ on: o.target === b }" @click="o.target = b; s.targetFromPlan = false">{{ b.toFixed(1) }}</button></div><em>{{ s.targetFromPlan ? "取自学习计划" : "改写示范按这个分数段" }}</em></div>
       </div>
 
@@ -99,5 +99,7 @@ const BANDS = [5.5, 6, 6.5, 7, 7.5, 8];
 .sp-sum b { font-weight: 600; color: var(--c-text); }
 .sp-pre { font-family: var(--font-mono); font-size: 12px; line-height: 1.55; resize: vertical; user-select: text; }
 .sp-note { font-size: var(--fs-11); color: var(--c-text-3); line-height: 1.6; }
+/* 资料包弹窗打开时，复制/下载的提示移到窗口顶部，不挡住弹窗底部的按钮 */
+body:has(.modal .sp) .toasts { top: 24px; bottom: auto; }
 @media (max-width: 1100px) { .sp-opt { grid-template-columns: 72px 1fr; } .sp-opt em { grid-column: 2; } .sp-arrow { display: none; } }
 </style>

@@ -150,12 +150,12 @@ const practiceType = (t: TypeStat): Finding => ({ key: `${t.channel}:${t.key}`, 
             <p v-else class="dx-none">还没有错题。</p>
           </section>
           <section class="card pl-sec">
-            <div class="card-head"><h3>趋势</h3><span class="meta">最近一半的题 vs 之前</span></div>
+            <div class="card-head"><h3>趋势</h3><span class="meta">近 7 天 vs 前 7 天的正确率</span></div>
             <div class="dx-trends">
               <div v-for="t in a.trends" :key="t.channel" class="dx-trend">
                 <div class="row gap-2"><b>{{ CH_LABEL[t.channel] }}</b><span class="grow" />
                   <template v-if="t.recentAcc != null && t.prevAcc != null"><span class="num">{{ Math.round(t.prevAcc * 100) }}% → <b>{{ Math.round(t.recentAcc * 100) }}%</b></span><span class="tag" :class="t.recentAcc - t.prevAcc >= 0.03 ? 'ok' : t.recentAcc - t.prevAcc <= -0.03 ? 'bad' : ''">{{ t.recentAcc - t.prevAcc >= 0 ? "+" : "" }}{{ Math.round((t.recentAcc - t.prevAcc) * 100) }}</span></template>
-                  <span v-else class="muted" style="font-size: var(--fs-12)">题量不足 10 题</span></div>
+                  <span v-else class="muted" style="font-size: var(--fs-12)">{{ t.recentAcc == null ? "近 7 天没有记录，暂时没法对比" : "前 7 天（第 8–14 天前）没有记录，暂时没法对比" }}</span></div>
                 <svg v-if="t.points.length >= 2" :viewBox="`-4 -4 ${W + 8} ${H + 8}`" class="dx-spark" :class="t.channel"><line x1="0" :y1="H * 0.3" :x2="W" :y2="H * 0.3" class="ref" /><path :d="spark(t.points)" /><circle v-for="(p, i) in t.points" :key="i" :cx="(i / (t.points.length - 1)) * W" :cy="H - p.acc * H" r="2.8"><title>{{ p.date }} {{ Math.round(p.acc * 100) }}%</title></circle></svg>
                 <p v-else class="muted" style="font-size: var(--fs-12); padding: 8px 0">多练几天就能看到走势。</p>
               </div>

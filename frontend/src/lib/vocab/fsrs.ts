@@ -6,7 +6,9 @@ export type Rating = 1 | 2 | 3 | 4;
 export interface Card {
   id: string; book: string; s: number; d: number; reps: number; lapses: number;
   state: 0 | 1 | 2 | 3; // 新 / 学习中 / 复习 / 重学
-  due: string; last: string | null; mastered?: boolean; wrong?: number; addedAt?: string; learnedAt?: string;
+  due: string; last: string | null; mastered?: boolean; addedAt?: string; learnedAt?: string;
+  /** 客观答错次数（选错、拼错）；自评“不认识”另记 unsure，两者都不由 FSRS 评分推算 */
+  wrong?: number; unsure?: number;
 }
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const d0 = (g: Rating) => clamp(W[4] - Math.exp(W[5] * (g - 1)) + 1, 1, 10);
@@ -30,7 +32,7 @@ export function review(c: Card, g: Rating, now = Date.now()): Card {
   }
   n.s = clamp(n.s, 0.05, 36500);
   n.reps = c.reps + 1;
-  if (g === 1) { n.lapses = c.lapses + (c.state === 2 ? 1 : 0); n.state = c.state === 0 ? 1 : 3; n.wrong = (c.wrong || 0) + 1; }
+  if (g === 1) { n.lapses = c.lapses + (c.state === 2 ? 1 : 0); n.state = c.state === 0 ? 1 : 3; }
   else n.state = 2;
   const ivlMs = g === 1 ? 10 * 60000 : Math.max(1, Math.round(intervalDays(n.s))) * 86400000;
   n.due = new Date(now + ivlMs).toISOString();

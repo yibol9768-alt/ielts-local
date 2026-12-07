@@ -5,28 +5,34 @@ import { useRoute } from "vue-router";
 import Icon from "@/components/ui/Icon.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import WordCard from "@/vocab/WordCard.vue";
-import { currentBook, loadVocab, searchWords, statusOf, unkill, vs, wrongIds, type Entry } from "@/lib/vocab/store";
+import { currentBook, loadVocab, searchWords, statusOf, unkill, vs, wrongIds, wrongLabel, type Entry } from "@/lib/vocab/store";
+import { isMastered } from "@/lib/vocab/fsrs";
 import { meaningLine } from "@/lib/vocab/quiz";
 
 const route = useRoute();
-const tab = ref(String(route.query.tab || (route.query.q ? "search" : "book")));
+// 查词不是一个标签：有关键词时显示搜索结果，清空后回到所选标签（默认词书）
+const tabKeys = ["book", "star", "wrong", "mastered", "kill"];
+const tabOf = (t: unknown) => (tabKeys.includes(String(t)) ? String(t) : "book");
+const tab = ref(tabOf(route.query.tab));
 const q = ref(String(route.query.q || ""));
 const sel = ref<string>("");
 const limit = ref(200);
 onMounted(async () => { await loadVocab(); if (!sel.value) sel.value = rows.value[0]?.id || ""; });
-watch(() => route.query, (v) => { if (v.tab) tab.value = String(v.tab); if (v.q != null) { q.value = String(v.q); tab.value = "search"; } });
+watch(() => route.query, (v) => { if (v.tab) tab.value = tabOf(v.tab); if (v.q != null) q.value = String(v.q); });
 const rows = computed<{ id: string; e: Entry | null; word: string; extra?: string }[]>(() => {
   void vs.stamp; void vs.log.length; void Object.keys(vs.stars).length;
-  if (tab.value === "search" || q.value.trim()) return searchWords(q.value, 120).map((e) => ({ id: e.id, e, word: e.headword }));
+  if (q.value.trim()) return searchWords(q.value, 120).map((e) => ({ id: e.id, e, word: e.headword }));
   if (tab.value === "star") return Object.entries(vs.stars).sort((a, b) => b[1].at.localeCompare(a[1].at)).map(([k, s]) => ({ id: k, e: vs.byId[k] || null, word: s.word, extra: s.source?.title }));
-  if (tab.value === "wrong") return wrongIds().map((id) => ({ id, e: vs.byId[id], word: vs.byId[id].headword, extra: `错 ${vs.cards[id].wrong} 次` }));
+  if (tab.value === "wrong") return wrongIds().map((id) => ({ id, e: vs.byId[id], word: vs.byId[id].headword, extra: wrongLabel(id) }));
+  // 已掌握：与首页“已掌握”数字同口径（当前词书里稳定性 ≥ 21 天或已斩的词）
+  if (tab.value === "mastered") { const b = currentBook(); return ((b && vs.entries[b.packId]) || []).filter((e) => isMastered(vs.cards[e.id])).map((e) => ({ id: e.id, e, word: e.headword })); }
   if (tab.value === "kill") return Object.values(vs.cards).filter((c) => c.mastered && vs.byId[c.id]).map((c) => ({ id: c.id, e: vs.byId[c.id], word: vs.byId[c.id].headword }));
   const b = currentBook();
   return ((b && vs.entries[b.packId]) || []).slice(0, limit.value).map((e) => ({ id: e.id, e, word: e.headword }));
 });
 const total = computed(() => (tab.value === "book" && !q.value.trim() ? (currentBook() && vs.entries[currentBook()!.packId]?.length) || 0 : rows.value.length));
 const cur = computed(() => rows.value.find((r) => r.id === sel.value) || rows.value[0]);
-const tabs = [{ k: "book", l: "词书" }, { k: "star", l: "生词本" }, { k: "wrong", l: "错词本" }, { k: "kill", l: "已斩" }];
+const tabs = [{ k: "book", l: "词书" }, { k: "star", l: "生词本" }, { k: "wrong", l: "错词本" }, { k: "mastered", l: "已掌握" }, { k: "kill", l: "已斩" }];
 </script>
 
 <template>
@@ -34,7 +40,7 @@ const tabs = [{ k: "book", l: "词书" }, { k: "star", l: "生词本" }, { k: "w
     <div class="toolbar drag">
       <RouterLink to="/vocab" class="btn ghost sm icon" title="返回"><Icon name="chev-l" /></RouterLink>
       <h1 class="serif">单词本</h1>
-      <label class="input search no-drag"><Icon name="search" size="sm" /><input v-model="q" placeholder="查词：英文、词形或中文释义" spellcheck="false" /><button v-if="q" class="clear" @click="q = ''"><Icon name="x" size="xs" /></button></label>
+      <label class="input search no-drag"><Icon name="search" size="sm" /><input v-model="q" placeholder="查词：英文、词形或中文释义" spellcheck="false" /><button v-if="q" class="clear" title="清除，回到列表" @click="q = ''; sel = ''"><Icon name="x" size="xs" /></button></label>
     </div>
     <div class="vw-body">
       <section class="vw-list">
@@ -50,7 +56,7 @@ const tabs = [{ k: "book", l: "词书" }, { k: "star", l: "生词本" }, { k: "w
             <span v-if="r.e && statusOf(r.id).label !== '未学'" class="tag" :class="statusOf(r.id).cls === 'ok' ? 'ok' : statusOf(r.id).cls === 'kill' ? 'primary' : ''">{{ statusOf(r.id).label }}</span>
           </button>
           <button v-if="tab === 'book' && !q.trim() && total > limit" class="btn ghost sm more" @click="limit += 300">再显示 300 个</button>
-          <EmptyState v-if="vs.loaded && !rows.length" :icon="tab === 'wrong' ? 'check' : 'words'" :title="q ? '没有找到' : tab === 'star' ? '生词本是空的' : tab === 'wrong' ? '还没有错词' : tab === 'kill' ? '还没有斩过的词' : '没有词'"
+          <EmptyState v-if="vs.loaded && !rows.length" :icon="tab === 'wrong' ? 'check' : 'words'" :title="q ? '没有找到' : tab === 'star' ? '生词本是空的' : tab === 'wrong' ? '还没有错词' : tab === 'kill' ? '还没有斩过的词' : tab === 'mastered' ? '还没有掌握的词' : '没有词'"
             :body="tab === 'star' ? '做题或看解析时选中一个单词，点“查词”，就能一键加入生词本。' : ''" />
         </div>
       </section>

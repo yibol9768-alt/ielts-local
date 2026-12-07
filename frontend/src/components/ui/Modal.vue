@@ -1,11 +1,17 @@
+<script lang="ts">
+// 打开中的弹窗（后开的在上）：Esc 只交给最上面那一个
+const stack: object[] = [];
+</script>
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 import Icon from "./Icon.vue";
-const props = defineProps<{ title?: string; subtitle?: string; width?: number; closable?: boolean; scrim?: "light" | "strong" }>();
+// 默认可关闭（Esc、点遮罩、右上角关闭）；只有确实不能关的弹窗显式传 :closable="false"
+const props = withDefaults(defineProps<{ title?: string; subtitle?: string; width?: number; closable?: boolean; scrim?: "light" | "strong" }>(), { closable: true });
 const emit = defineEmits<{ close: [] }>();
-function onKey(e: KeyboardEvent) { if (e.key === "Escape" && props.closable !== false) { e.stopPropagation(); emit("close"); } }
-onMounted(() => window.addEventListener("keydown", onKey, true));
-onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
+const me = {};
+function onKey(e: KeyboardEvent) { if (e.key !== "Escape" || stack[stack.length - 1] !== me) return; e.stopPropagation(); if (props.closable) emit("close"); }
+onMounted(() => { stack.push(me); window.addEventListener("keydown", onKey, true); });
+onBeforeUnmount(() => { const i = stack.indexOf(me); if (i >= 0) stack.splice(i, 1); window.removeEventListener("keydown", onKey, true); });
 </script>
 <template>
   <Teleport to="body">

@@ -19,6 +19,8 @@ const t = computed(() => spk.topics.find((x) => x.id === id));
 const qs = computed(() => (t.value ? topicQs(t.value) : []));
 const prog = computed(() => (t.value ? topicProgress(t.value) : { done: 0, total: 0 }));
 function go(start = 0) { router.push({ path: "/speaking/practice", query: { topic: id, start: String(start) } }); }
+// 「继续练习」从第一道还没练的题开始；全练过或全没练时从第 1 题开始
+const resumeAt = computed(() => { const i = qs.value.findIndex((q) => !spk.practiced[q.key]); return prog.value.done && i > 0 ? i : 0; });
 function toggle(k: string) { s.open = s.open === k ? "" : k; }
 </script>
 
@@ -41,7 +43,7 @@ function toggle(k: string) { s.open = s.open === k ? "" : k; }
             <p class="muted-2">{{ t.titleZh }} · {{ prog.total }} 题 · 已练 {{ prog.done }}</p>
           </div>
           <button class="btn lg" @click="s.pack = true"><Icon name="chat" size="sm" />复制给 AI 陪练</button>
-          <button class="btn primary lg" @click="go(0)"><Icon name="mic" size="sm" />{{ prog.done && prog.done < prog.total ? "继续练习" : "开始练习" }}</button>
+          <button class="btn primary lg" @click="go(resumeAt)"><Icon name="mic" size="sm" />{{ prog.done && prog.done < prog.total ? "继续练习" : "开始练习" }}</button>
         </header>
 
         <!-- Part 2 题卡 -->

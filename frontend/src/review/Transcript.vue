@@ -12,6 +12,8 @@ const host = ref<HTMLElement | null>(null);
 const sentences = computed<Sentence[]>(() => props.article.paragraphs.flatMap((p) => p.sentences).filter((s) => s.start != null));
 const curSi = ref<number | null>(null);
 let repeatLeft = 0;
+// 区间播放（多句答案）：从 from 播到 to；单句复读时整个区间复读，播到区间末尾回到 from
+let range: { from: number; to: number; si: number[] } | null = null;
 let words: { el: HTMLElement; start: number; end: number }[] = [];
 let lastWord: HTMLElement | null = null;
 let raf = 0;
@@ -28,10 +30,18 @@ function frame() {
   const t = props.audio.currentTime;
   const w = findWord(t);
   if (w?.el !== lastWord) { lastWord?.classList.remove("on"); w?.el.classList.add("on"); lastWord = w?.el || null; }
+  // 拖动/跳到区间外：退出区间播放
+  if (range && (t < range.from - 0.5 || t > range.to + 0.5)) range = null;
   const s = sentences.value.find((x) => t >= (x.start ?? 0) && t < (x.end ?? 0));
-  if (s && s.index !== curSi.value && !(props.repeat > 0 && curSi.value != null && repeatLeft > 0)) { curSi.value = s.index; scrollTo(s.index); }
-  // 单句复读：播到句尾回到句首
-  if (props.repeat > 0 && curSi.value != null) {
+  const inRange = !!range && !!s && range.si.includes(s.index);
+  if (s && s.index !== curSi.value && (inRange || !(props.repeat > 0 && curSi.value != null && repeatLeft > 0))) { curSi.value = s.index; scrollTo(s.index); }
+  if (range) {
+    if (props.repeat > 0 && !props.audio.paused && t >= range.to - 0.02) {
+      if (repeatLeft > 1) { repeatLeft--; props.audio.currentTime = range.from; }
+      else { props.audio.pause(); props.audio.currentTime = range.from; repeatLeft = props.repeat; }
+    }
+  } else if (props.repeat > 0 && curSi.value != null) {
+    // 单句复读：播到句尾回到句首
     const cs = sentences.value.find((x) => x.index === curSi.value);
     if (cs && t >= (cs.end ?? 0) - 0.02) {
       if (repeatLeft > 1) { repeatLeft--; props.audio.currentTime = cs.start ?? 0; }
@@ -50,11 +60,24 @@ function scrollTo(si: number) {
 }
 function playSentence(si: number) {
   const s = sentences.value.find((x) => x.index === si); if (!s) return;
+  range = null;
   curSi.value = si; repeatLeft = props.repeat; scrollTo(si);
   props.audio.currentTime = s.start ?? 0;
   props.audio.play().catch(() => null);
 }
+/** 播放一段答案句（sentenceIndex 区间），from 指定从区间里的哪一句开始 */
+function playRange(set: number[], from?: number) {
+  const list = sentences.value.filter((x) => set.includes(x.index));
+  if (!list.length) return;
+  if (list.length === 1) { playSentence(list[0].index); return; }
+  const first = list.find((x) => x.index === from) || list[0], last = list[list.length - 1];
+  range = { from: first.start ?? 0, to: last.end ?? last.start ?? 0, si: list.map((x) => x.index) };
+  curSi.value = first.index; repeatLeft = props.repeat; scrollTo(first.index);
+  props.audio.currentTime = range.from;
+  props.audio.play().catch(() => null);
+}
 function move(d: number) {
+  range = null;
   const list = sentences.value; if (!list.length) return;
   const i = Math.max(0, list.findIndex((x) => x.index === curSi.value));
   const n = list[Math.max(0, Math.min(list.length - 1, i + d))];
@@ -62,11 +85,11 @@ function move(d: number) {
 }
 function toggle() {
   if (props.audio.paused) {
-    if (curSi.value == null && props.focusSi?.length) { playSentence(props.focusSi[0]); return; }
+    if (curSi.value == null && props.focusSi?.length) { playRange(props.focusSi); return; }
     repeatLeft = props.repeat || 0; props.audio.play().catch(() => null);
   } else props.audio.pause();
 }
-defineExpose({ playSentence, move, toggle });
+defineExpose({ playSentence, playRange, move, toggle });
 function clickS(si: number) {
   emit("sentence", si);
   if (window.getSelection()?.toString()) return;

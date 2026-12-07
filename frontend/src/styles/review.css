@@ -114,3 +114,9 @@
   .ai-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(380px, 86vw); z-index: 20; box-shadow: var(--sh-pop); animation: ai-drawer var(--dur) var(--ease); }
 }
 @keyframes ai-drawer { from { transform: translateX(24px); opacity: 0; } }
+/* 多句答案：整段播放 + 从区间内某句开始 */
+.ans-play { flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.ans-play .ans-from { font-size: var(--fs-12); }
+.chip-btn { height: 26px; min-width: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--c-border-strong); background: var(--c-surface, var(--n-0)); color: var(--c-text-2); font-size: var(--fs-12); cursor: pointer; }
+.chip-btn:hover { background: var(--c-hover); }
+.chip-btn.hit { background: var(--c-correct-soft); border-color: transparent; color: var(--c-correct-text); font-weight: 600; }

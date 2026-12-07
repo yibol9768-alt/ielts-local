@@ -10,7 +10,7 @@ import { dayKey } from "./dates";
 import type { Skill, TaskTarget } from "./types";
 
 // ------------------------------------------------------------ 类型
-export interface BandEst { skill: Skill; band: number | null; low: number | null; high: number | null; n: number; basisZh: string }
+export interface BandEst { skill: Skill; band: number | null; low: number | null; high: number | null; n: number; basisZh: string; blankAttempts?: number }
 export interface TypeStat { key: string; channel: "reading" | "listening"; labelZh: string; n: number; correct: number; acc: number; lowSample: boolean; wrongRefs?: QRef[] }
 export interface QRef { resultId: string; qNumber: string; title?: string; titleZh: string; questionId?: string; href?: string; unitId?: string }
 export interface PartStat { channel: "reading" | "listening"; part: string; n: number; acc: number }
@@ -28,7 +28,7 @@ export interface Analysis {
   source?: "backend" | "local";
 }
 export interface Report { text: string; generatedAt: string; source: "ai" | "rule" }
-export interface DiagStep { key: string; kind: "listening" | "reading" | "writing" | "speaking"; titleZh: string; minutes: number; optional: boolean; target: TaskTarget; done?: boolean }
+export interface DiagStep { key: string; kind: "listening" | "reading" | "writing" | "speaking"; titleZh: string; minutes: number; optional: boolean; target: TaskTarget; done?: boolean; blankAt?: string }
 export interface DiagPlan { id?: string; steps: DiagStep[]; startedAt: string; completedAt?: string | null; status?: "todo" | "done" | "needs_materials" | string }
 export interface PracticeItem { unitId: string; albumId?: string; partId?: string; channel: string; titleZh: string; questionCount?: number; done?: boolean; myAccuracy?: number | null; qNumber?: string; questionId?: string; questionIds?: string[] }
 export interface DiagApi {
@@ -66,8 +66,9 @@ const half = (x: number) => Math.round(x * 2) / 2;
 interface Rec { recordId: string; channel: string; titleEn?: string; titleZh?: string; accuracy: number | null; completedAt: string; reviewTarget?: { attemptId: string } }
 let cache: { at: number; a: Analysis } | null = null;
 const DIAG_KEY = "trainer.diag.v1";
-interface DiagState { lastAt: string | null; plan: DiagPlan | null; report: (Report & { sig: string }) | null }
-export function diagState(): DiagState { try { return { lastAt: null, plan: null, report: null, ...JSON.parse(localStorage.getItem(DIAG_KEY) || "{}") }; } catch { return { lastAt: null, plan: null, report: null }; } }
+// awaiting：已出诊断结果、还没按它排计划（"start" 入门诊断 / "update" 更新诊断）。离开页面再回来时直接回到结果页
+interface DiagState { lastAt: string | null; plan: DiagPlan | null; report: (Report & { sig: string }) | null; awaiting?: "start" | "update" | null }
+export function diagState(): DiagState { try { return { lastAt: null, plan: null, report: null, awaiting: null, ...JSON.parse(localStorage.getItem(DIAG_KEY) || "{}") }; } catch { return { lastAt: null, plan: null, report: null, awaiting: null }; } }
 export function saveDiagState(p: Partial<DiagState>) { try { localStorage.setItem(DIAG_KEY, JSON.stringify({ ...diagState(), ...p })); } catch { /* */ } cache = null; }
 
 function lev(a: string, b: string) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }

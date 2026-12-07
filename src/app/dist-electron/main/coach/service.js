@@ -159,6 +159,8 @@ export class CoachService {
       onProgress("正在从题包挑选每天的练习");
       const activePriorities = priorities.length ? this.diagnostic.priorities(analysis, activeCatalog) : priorities;
       const days = expandSchedule({ profile, strategy, from, to, catalog: activeCatalog, records: latest.records, previous, adjustment, priorities: activePriorities });
+      const plannedAt = latest.now.toISOString();
+      for (const day of days) for (const task of day.tasks) task.plannedAt ??= plannedAt;
       if (reasonZh) {
         const historicalPhases = latest.plan.strategy.phases.filter((phase) => phase.from < from)
           .map((phase) => ({ ...phase, to: phase.to < from ? phase.to : addDays(from, -1) }));
@@ -174,7 +176,8 @@ export class CoachService {
         strategySource: result.strategy ? "ai" : "rules", strategyAttempts: result.attempts,
         ...(result.reason ? { strategyFallbackCode: result.reason } : {}),
         ...(Object.keys(bands).length && (profile.currentBand == null || Object.keys(verified).length) ? { estimatedCurrentBand: bands } : {}),
-        ...(reasonZh ? { adjustedAt: latest.now.toISOString(), adjustmentReasonZh: reasonZh } : {}),
+        ...(reasonZh ? { adjustedAt: latest.now.toISOString(), adjustmentReasonZh: reasonZh,
+          adjustment: { start: adjustment.start, end: adjustment.end, minutes: adjustment.minutes, boost: adjustment.boost } } : {}),
         revision: randomUUID()
       };
       strategy.source = result.strategy ? "ai" : "rule";

@@ -3,7 +3,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { cleanHtml } from "@/lib/html";
 import type { Group } from "@/lib/types";
-import { firstAnswer, groupOptions, optText, useCtx, verdictClass } from "./ctx";
+import { firstAnswer, groupOptions, isWrong, optText, useCtx, verdictClass } from "./ctx";
 import { startPointerDrag } from "./dnd";
 import { focusIn } from "@/lib/scroll";
 
@@ -44,8 +44,8 @@ function sync() {
     el.classList.remove("ok", "bad", "un");
     if (ctx.mode === "review" && r) el.classList.add(verdictClass(r));
     const ra = el.querySelector<HTMLElement>(".ra")!;
-    const showRa = ctx.mode === "review" && ctx.showAnswers && r && r.state === "0" && r.rightAnswer;
-    ra.textContent = showRa ? (props.kind === "slot" ? firstAnswer(r!.rightAnswer) : firstAnswer(r!.rightAnswer)) : "";
+    const showRa = ctx.mode === "review" && ctx.showAnswers && isWrong(r) && r!.rightAnswer;
+    ra.textContent = showRa ? (props.kind === "slot" && optMap.value.get(firstAnswer(r!.rightAnswer)) ? `${firstAnswer(r!.rightAnswer)} ${optMap.value.get(firstAnswer(r!.rightAnswer))}` : firstAnswer(r!.rightAnswer)) : "";
     ra.hidden = !showRa;
     if (props.kind === "blank") {
       const inp = el.querySelector("input")!;

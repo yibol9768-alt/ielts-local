@@ -9,7 +9,7 @@ import CoachBar from "@/components/coach/CoachBar.vue";
 import TaskRow from "@/components/coach/TaskRow.vue";
 import SetupWizard from "@/components/coach/SetupWizard.vue";
 import AdjustDialog from "@/components/coach/AdjustDialog.vue";
-import { addDays, coach, cs, dayKey, dayStatus, daysBetween, examDay, FOCUS_KEYS, FOCUS_ZH, KIND, loadCoach, mdShort, mdZh, parseDay, setPlan, taskWeight, WEEK_ZH, weekdayZh, type Plan } from "@/lib/coach";
+import { addDays, coach, cs, dayKey, diagState, dayStatus, daysBetween, examDay, FOCUS_KEYS, FOCUS_ZH, KIND, loadCoach, mdShort, mdZh, parseDay, setPlan, taskWeight, WEEK_ZH, weekdayZh, type Plan } from "@/lib/coach";
 import { aiState, openAccessCode, refreshAi } from "@/lib/ai";
 import { toast } from "@/lib/overlay";
 
@@ -17,6 +17,7 @@ const route = useRoute(); const router = useRouter();
 const ui = reactive({ edit: route.query.edit === "1", adjust: false, regen: false, regenAi: true, regenBusy: false, regenStage: "", month: "", sel: dayKey() });
 onMounted(async () => { await loadCoach(true); refreshAi(); const k = dayKey(); ui.month = k.slice(0, 7); });
 const plan = computed(() => cs.plan);
+const diagAwaiting = diagState().awaiting === "start";
 const today = dayKey();
 const exam = computed(() => examDay(cs.profile, plan.value));
 const daysLeft = computed(() => (exam.value ? daysBetween(today, exam.value) : null));
@@ -85,6 +86,7 @@ async function regen() {
     </CoachBar>
     <div class="co-scroll">
       <SetupWizard v-if="ui.edit && cs.loaded" :initial="cs.profile" editing @done="onEdited" @cancel="ui.edit = false; router.replace({ query: {} })" />
+      <EmptyState v-else-if="cs.loaded && !plan && diagAwaiting" icon="target" title="诊断结果已出，还没排计划" body="回到诊断结果，按诊断结果生成学习计划。"><RouterLink to="/today" class="btn primary">回到诊断结果</RouterLink></EmptyState>
       <EmptyState v-else-if="cs.loaded && !plan" icon="target" title="还没有学习计划" body="先回答几个问题，按你的考试时间和每天能学的时长排好计划。"><RouterLink to="/today" class="btn primary">开始设定</RouterLink></EmptyState>
       <div v-else-if="plan" class="co-inner">
         <div class="pl-tiles">
@@ -97,7 +99,7 @@ async function regen() {
         <section class="card pl-summary">
           <span class="coach-av"><Icon name="chat" /></span>
           <div class="grow">
-            <div class="row gap-2" style="margin-bottom: 6px"><span class="label" style="margin: 0">策略</span><span class="tag" :class="plan.strategy.source === 'ai' ? 'primary' : ''">{{ plan.strategy.source === "ai" ? "AI 教练制定" : plan.strategy.source === "rule" ? "规则模板" : "已生成" }}</span><span class="muted" style="font-size: var(--fs-11)">{{ mdZh(plan.createdAt.slice(0, 10)) }}生成</span></div>
+            <div class="row gap-2" style="margin-bottom: 6px"><span class="label" style="margin: 0">策略</span><span class="tag" :class="plan.strategy.source === 'ai' ? 'primary' : ''">{{ plan.strategy.source === "ai" ? "AI 教练制定" : plan.strategy.source === "rule" ? "规则模板" : "已生成" }}</span><span class="muted" style="font-size: var(--fs-11)">{{ mdZh(dayKey(new Date(plan.createdAt))) }}生成</span></div>
             <p class="selectable">{{ plan.strategy.summaryZh }}</p>
             <p v-if="plan.strategy.source === 'rule' && !aiState.configured" class="set-note" style="margin-top: 8px"><a class="link" @click="openAccessCode">填访问码启用 AI 教练</a>，可以按你的薄弱项重新制定策略。</p>
           </div>

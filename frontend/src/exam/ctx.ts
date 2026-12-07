@@ -41,5 +41,7 @@ export function navItems(g: Group): { key: string; nums: string[]; label: string
   return nums.map((n) => ({ key: n, nums: [n], label: n }));
 }
 export function verdictClass(r?: QResult) { return !r ? "" : r.state == null ? "un" : r.state === "1" ? "ok" : "bad"; }
+/** 已判分且没答对：本地后端 "2"=答错、"0"=留空，都算错，题内要给出正确答案 */
+export function isWrong(r?: QResult | null) { return !!r && r.state != null && r.state !== "1"; }
 /** 标准答案的第一种写法（用于显示） */
 export function firstAnswer(ra?: string | null) { return ra ? String(ra).split("|")[0] : ""; }

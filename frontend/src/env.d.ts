@@ -15,7 +15,7 @@ interface TrainerBridge {
   bank: {
     getConfig(): Promise<{ sourceUrl: string; accessCode: string }>;
     setConfig(c: { sourceUrl?: string; accessCode?: string }): Promise<{ sourceUrl: string; accessCode: string }>;
-    catalog(): Promise<{ ok: boolean; packs?: BankPack[]; jobs?: BankJob[]; error?: string; offline?: boolean }>;
+    catalog(probe?: { sourceUrl?: string; accessCode?: string }): Promise<{ ok: boolean; packs?: BankPack[]; jobs?: BankJob[]; error?: string; code?: string | null; offline?: boolean; sourceUrl?: string | null }>;
     jobs(): Promise<BankJob[]>;
     download(p: BankPack): Promise<{ ok: boolean; job?: BankJob; error?: string }>;
     pause(id: string): Promise<boolean>;

@@ -19,7 +19,10 @@ export function promptText(p: WPart): string {
   return q.join("\n\n");
 }
 export const images = (p: WPart) => [...(p.assets || [])].filter((a) => /image|png|jpe?g|gif|webp/i.test(a.mimeType || a.url)).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)).map((a) => mediaUrl(a.url)!);
-export const countWords = (t: string) => (t.trim().match(/[A-Za-z0-9’'-]+/g) || []).length;
+// 词＝字母或数字开头结尾、中间可带连字符或撇号（well-known、don't 算 1 个）；单独的标点（---、'）不算
+export const countWords = (t: string) => (t.match(/[A-Za-z0-9]+(?:[’'-][A-Za-z0-9]+)*/g) || []).length;
+/** Task 1 改卷时交给 AI 的图表数据：优先用题包参考里的图表文字转写（可核对考生报的数字） */
+export const chartText = (p: WPart) => (p.reference?.chartSummary || "").trim().slice(0, 12000);
 export async function albums() { const r = await api.get<{ list?: WAlbum[]; albums?: WAlbum[] }>("/practice/v1/units/writing/albums"); return r?.list || r?.albums || []; }
 export async function albumUnits(id: string) { const r = await api.get<{ list?: WUnitRow[]; units?: WUnitRow[]; taskTypeTabs?: { code: string; label: string; count: number }[] }>(`/practice/v1/units/writing/albums/${id}/units`); return { list: r?.list || r?.units || [], tabs: r?.taskTypeTabs || [] }; }
 export const getUnit = (id: string) => api.get<WUnit>(`/practice/v1/units/writing/${id}`);

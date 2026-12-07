@@ -11,6 +11,7 @@ import { kvGet } from "@/lib/kv";
 import { dateTime } from "@/lib/format";
 import { loadSpeaking, spk, tagZh, topicProgress, type Topic } from "@/lib/speaking";
 import { focusIn } from "@/lib/scroll";
+import { isMac } from "@/lib/mic";
 
 const route = useRoute(); const router = useRouter();
 type Tab = "p1" | "p2" | "mock";
@@ -54,7 +55,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
         <button :class="{ on: s.tab === 'p2' }" @click="setTab('p2')">Part 2 &amp; 3 题卡<em v-if="counts.p2">{{ counts.p2 }}</em></button>
         <button :class="{ on: s.tab === 'mock' }" @click="setTab('mock')">模考与记录</button>
       </div>
-      <label v-if="s.tab !== 'mock' && spk.topics.length" class="input search"><Icon name="search" size="sm" /><input ref="searchEl" v-model="s.q" placeholder="搜索话题或题目" /><button v-if="s.q" class="clear" @click="s.q = ''"><Icon name="x" size="xs" /></button><span v-else class="kbd">⌘K</span></label>
+      <label v-if="s.tab !== 'mock' && spk.topics.length" class="input search"><Icon name="search" size="sm" /><input ref="searchEl" v-model="s.q" placeholder="搜索话题或题目" /><button v-if="s.q" class="clear" @click="s.q = ''"><Icon name="x" size="xs" /></button><span v-else class="kbd">{{ isMac ? "⌘K" : "Ctrl+K" }}</span></label>
     </div>
 
     <div class="spk-scroll">
@@ -107,7 +108,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
       <div v-else class="spk-inner">
         <section class="card spk-hero">
           <div class="grow"><div class="label">AI 口语陪练</div><h2 class="serif">像考场一样练一整套</h2>
-            <p class="muted-2">考官播报题目，你录音作答；每题都能看示范回答、让 AI 按四项标准评分或陪你练。<b>AI 评分仅供参考</b>，发音分只基于转写文本。</p>
+            <p class="muted-2">考官播报题目，你录音作答；每题都能看示范回答、让 AI 按流利、词汇、语法三项评分或陪你练。<b>AI 评分仅供参考</b>，只凭回答文字评不了发音，发音不打分。</p>
             <p v-if="aiState.checked && !aiState.configured" class="warn-t"><Icon name="info" size="sm" />填访问码即可使用录音转写、AI 评分和陪练；示范回答照常可看。<a class="link" @click="openAccessCode">填访问码</a></p></div>
           <button v-if="spk.topics.some((t) => t.part === 2)" class="btn primary lg" @click="router.push({ path: '/speaking/practice', query: { mock: 'random' } })"><Icon name="play" size="sm" />随机一套模考</button>
         </section>

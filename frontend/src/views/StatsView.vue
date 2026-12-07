@@ -32,10 +32,13 @@ onMounted(async () => {
 const qs = computed(() => s.reviews.flatMap(({ rec, d }) => d.parts.flatMap((p) => p.groups.flatMap((g) => g.questions.map((q) => ({ ch: rec.channel, day: dayKey(new Date(rec.completedAt.replace(" ", "T"))), type: typeLabel({ type: g.type, subtype: g.questionSubtype }, rec.channel), g, q }))))));
 const graded = computed(() => qs.value.filter((x) => x.q.state != null));
 const acc = (list: typeof graded.value) => (list.length ? (list.filter((x) => x.q.state === "1").length / list.length) * 100 : null);
+// 已判分 ≠ 作答：空着交卷的题也会判分（判错），分开写，和下面错因里的“没作答”对得上
+const answered = (x: { q: { userAnswer?: unknown } }) => String(x.q.userAnswer ?? "").trim() !== "";
+function gradedSub(ch: string) { const list = graded.value.filter((x) => x.ch === ch); const n = list.filter(answered).length; return n === list.length ? `${list.length} 题已判分` : `${list.length} 题已判分 · 作答 ${n} 题`; }
 const tiles = computed(() => [
   { k: "做题", v: `${s.recs.length}`, sub: `篇 · ${qs.value.length} 题` },
-  { k: "阅读正确率", v: pct(acc(graded.value.filter((x) => x.ch === "reading"))), sub: `${graded.value.filter((x) => x.ch === "reading").length} 题有答案` },
-  { k: "听力正确率", v: pct(acc(graded.value.filter((x) => x.ch === "listening"))), sub: `${graded.value.filter((x) => x.ch === "listening").length} 题有答案` },
+  { k: "阅读正确率", v: pct(acc(graded.value.filter((x) => x.ch === "reading"))), sub: gradedSub("reading") },
+  { k: "听力正确率", v: pct(acc(graded.value.filter((x) => x.ch === "listening"))), sub: gradedSub("listening") },
   { k: "写作", v: `${s.writing.length}`, sub: s.writing.some((w) => w.band) ? `篇 · AI 均分 ${(s.writing.filter((w) => w.band).reduce((a, w) => a + (w.band || 0), 0) / s.writing.filter((w) => w.band).length).toFixed(1)}` : "篇" },
   { k: "单词", v: `${Object.values(vs.cards).filter((c) => c.state !== 0).length}`, sub: `已学 · 掌握 ${Object.values(vs.cards).filter(isMastered).length}` },
   { k: "连续打卡", v: `${streak()}`, sub: "天（背单词）" }
@@ -63,7 +66,8 @@ const types = computed(() => {
 function lev(a: string, b: string) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 const causes = computed(() => {
   const c = { blank: 0, spell: 0, form: 0, tfng: 0, choice: 0 };
-  for (const x of graded.value.filter((y) => y.q.state === "0")) {
+  // 非正确即错：state "0"（留空）和 "2"（答错）等所有非 "1" 的已判分题都计入
+  for (const x of graded.value.filter((y) => y.q.state !== "1")) {
     const u = String(x.q.userAnswer || "").trim().toLowerCase(); const r = String(x.q.rightAnswer || "").split("|").map((t) => t.trim().toLowerCase());
     if (!u) c.blank++;
     else if (x.g.type === "fill-in-the-blank") { if (r.some((t) => t.replace(/s$/, "") === u.replace(/s$/, "") || t.replace(/^(the|a|an) /, "") === u.replace(/^(the|a|an) /, ""))) c.form++; else if (r.some((t) => lev(t, u) <= 2)) c.spell++; else c.choice++; }

@@ -14,6 +14,7 @@ const defaultProfile = path.join(appData, "ielts-trainer");
 const userDataOverride = app.commandLine.getSwitchValue("user-data-dir");
 const profile = userDataOverride || migrateUserData(appData, defaultProfile) || defaultProfile;
 app.setName(appName);
+if (process.platform === "win32") app.setAppUserModelId("org.ieltstrainer.desktop");
 fs.mkdirSync(profile, { recursive: true });
 app.setPath("userData", profile);
 
@@ -42,7 +43,7 @@ function openWindow() {
   }
   const win = new BrowserWindow({
     ...savedSize(), minWidth: 1024, minHeight: 700, title: appName,
-    titleBarStyle: "hiddenInset", ...newUiWindowOptions(),
+    titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default", ...newUiWindowOptions(),
     webPreferences: {
       preload: path.join(app.getAppPath(), "dist-electron", "preload", "index.cjs"),
       contextIsolation: true, nodeIntegration: false, sandbox: true
@@ -90,23 +91,35 @@ else app.whenReady().then(async () => {
   registerTrainerBridge();
   ipcMain.handle("window:set-overlay-color", () => null);
   registerAiRendererAccess(session.defaultSession, LOCAL_ORIGIN, [indexUrl.href]);
-  const backend = await startLocalBackend({ app, safeStorage });
-  if (!backend.ok) throw backend.error;
+  // 中文界面（在启动本地服务前设置，避免先出现 Electron 默认英文菜单）：系统默认角色菜单项（About、Services、Hide、Quit、Undo…）都给中文标签
+  const mac = process.platform === "darwin";
+  const sep = { type: "separator" };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { role: "appMenu" },
+    { label: appName, submenu: [
+      { role: "about", label: `关于${appName}` }, sep,
+      ...(mac ? [{ role: "services", label: "服务" }, sep, { role: "hide", label: `隐藏${appName}` }, { role: "hideOthers", label: "隐藏其他" }, { role: "unhide", label: "全部显示" }, sep] : []),
+      { role: "quit", label: `退出${appName}` }
+    ] },
     { label: "文件", submenu: [
       { label: "导入题包…", accelerator: "CmdOrCtrl+O", click: importPack },
       { role: "reload", label: "重新加载" },
       { role: "close", label: "关闭窗口" }
     ] },
-    { role: "editMenu", label: "编辑" },
-    { label: "显示", submenu: [{ role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { role: "togglefullscreen" }] },
+    { label: "编辑", submenu: [
+      { role: "undo", label: "撤销" }, { role: "redo", label: "重做" }, sep,
+      { role: "cut", label: "剪切" }, { role: "copy", label: "拷贝" }, { role: "paste", label: "粘贴" }, { role: "selectAll", label: "全选" }
+    ] },
+    { label: "显示", submenu: [{ role: "resetZoom", label: "实际大小" }, { role: "zoomIn", label: "放大" }, { role: "zoomOut", label: "缩小" }, sep, { role: "togglefullscreen", label: "切换全屏" }] },
     { label: "历史", submenu: [
       { label: "后退", accelerator: "CmdOrCtrl+[", click: () => mainWindow?.webContents.send("menu:command", "nav-back") },
       { label: "前进", accelerator: "CmdOrCtrl+]", click: () => mainWindow?.webContents.send("menu:command", "nav-forward") }
     ] },
-    { role: "windowMenu", label: "窗口" }
+    { role: "windowMenu", label: "窗口", submenu: [
+      { role: "minimize", label: "最小化" }, ...(mac ? [{ role: "zoom", label: "缩放" }, sep, { role: "front", label: "前置全部窗口" }] : [{ role: "close", label: "关闭" }])
+    ] }
   ]));
+  const backend = await startLocalBackend({ app, safeStorage });
+  if (!backend.ok) throw backend.error;
   openWindow();
   app.on("activate", openWindow);
   app.on("second-instance", openWindow);

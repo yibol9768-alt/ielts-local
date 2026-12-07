@@ -1,5 +1,6 @@
 import { addDays, dates, localDate } from "./strategy.js";
 import { readJson } from "./catalog.js";
+import { answeredCount } from "./analysis.js";
 
 const clamp = (value, max) => Math.min(max, Math.max(0, value));
 const percent = (fraction) => Math.round(fraction * 1000) / 10;
@@ -28,7 +29,7 @@ export function loadRecords(backend, { from, today, now }) {
   const cutoff = now.toISOString();
   const rows = backend.db.prepare(`
     SELECT id, kind, unit_id, channel, created_at, correct, total, graded,
-      CASE WHEN kind='mixed' THEN result END AS mixed_result
+      CASE WHEN kind='mixed' THEN result END AS mixed_result, CASE WHEN kind='exam' THEN payload END AS exam_payload
     FROM attempts WHERE kind IN ('exam', 'mixed', 'writing') AND created_at <= ?
     ORDER BY created_at, rowid
   `).all(cutoff);
@@ -44,7 +45,10 @@ export function loadRecords(backend, { from, today, now }) {
       continue;
     }
     if (row.kind === "exam" && !examKinds.has(row.channel)) continue;
-    const acc = row.graded && row.total > 0 ? row.correct / row.total * 100 : null;
+    // 空卷（一题没答）照样算“做过这篇”，但不当正确率证据：不估分，也不派生错题复盘
+    const payload = row.kind === "exam" ? readJson(row.exam_payload) : null;
+    const blankSheet = Array.isArray(payload?.parts) && payload.parts.length > 0 && answeredCount(payload) === 0;
+    const acc = row.graded && row.total > 0 && !blankSheet ? row.correct / row.total * 100 : null;
     units.set(row.unit_id, { ...record, accuracy: acc });
     if (date >= from) {
       bucket(bucket(byDay, date, dayRecord).units, row.unit_id, () => []).push(record);
@@ -124,11 +128,14 @@ export function loadRecords(backend, { from, today, now }) {
   };
 }
 
-function taskEvidence(task, record, claimed) {
+function taskEvidence(task, record, claimed, planSince) {
   const result = (entries, total, done = entries.length) => ({ entries, progress: { done, total } });
   if (!record) return result([], 0);
   const target = task.target;
-  const unused = (entry) => entry && !claimed.has(entry.key);
+  // 只认任务排进计划之后的练习：生成计划前做过的（如诊断卷、派生复盘的原记录）不能直接完成新任务
+  // 旧计划的任务没有 plannedAt，用计划生成时间兜底
+  const since = task.plannedAt ?? planSince;
+  const unused = (entry) => entry && !claimed.has(entry.key) && (!since || !entry.at || entry.at >= since);
   const unit = (id) => record.units.get(id)?.find(unused);
   if (task.kind === "mock") {
     const ids = [...new Set(target.unitIds || [])];
@@ -154,13 +161,28 @@ function taskEvidence(task, record, claimed) {
     });
     return result([...new Map(entries.map((entry) => [entry.key, entry])).values()], questions.length);
   }
+  if (task.kind === "review" && target.reviewResultId) {
+    // 错题复盘：只认原记录之后的重做，派生出这个任务的那次练习本身不算
+    const list = record.units.get(target.unitId) ?? [];
+    const origin = list.find((entry) => entry.id === target.reviewResultId);
+    const redo = list.find((entry) => unused(entry) && entry.id !== target.reviewResultId && (!origin || entry.at > origin.at));
+    return result(redo ? [redo] : [], 1);
+  }
   const practice = unit(target.writingUnitId ?? target.unitId);
   return result(practice ? [practice] : [], 1);
+}
+// 旧版按题目 ID 认领，会把派生复盘任务的原记录当成完成证据；这类误判的完成状态要撤回
+function claimedByOrigin(task, records) {
+  if (task.kind !== "review" || !task.target?.reviewResultId || !task.doneAt) return false;
+  const list = records.byDay.get(dated(task.doneAt))?.units.get(task.target.unitId) ?? [];
+  return list.some((entry) => entry.id === task.target.reviewResultId && entry.at === task.doneAt);
 }
 
 export function refreshProgress(plan, records, today) {
   if (!plan) return null;
   const claimed = new Set();
+  const planSince = plan.createdAt;
+  const evidenceOf = (task, record) => taskEvidence(task, record, claimed, planSince);
   const tasks = plan.days.flatMap((day) => [...day.tasks]
     .sort((a, b) => Number(b.kind === "mock") - Number(a.kind === "mock"))
     .map((task) => ({ task, date: day.date })));
@@ -186,13 +208,17 @@ export function refreshProgress(plan, records, today) {
 
   // 先保留已确认的证据，再按日期匹配；一次练习只能归给一个任务。
   for (const { task } of tasks) {
+    if (task.status === "done" && claimedByOrigin(task, records)) update(task, "todo", { done: 0, total: 1 });
+    // 旧版把排进计划之前的练习（如诊断卷）认成完成的，撤回
+    const since = task.plannedAt ?? planSince;
+    if (task.status === "done" && task.doneAt && since && task.doneAt < since) update(task, "todo", { done: 0, total: 1 });
     if (task.status !== "done" || !task.doneAt) continue;
-    const evidence = taskEvidence(task, records.byDay.get(dated(task.doneAt)), claimed);
+    const evidence = evidenceOf(task, records.byDay.get(dated(task.doneAt)));
     claim(evidence.entries);
   }
   for (const { task, date } of tasks) {
     if (date > today || task.status === "done") continue;
-    const evidence = taskEvidence(task, records.byDay.get(date), claimed);
+    const evidence = evidenceOf(task, records.byDay.get(date));
     const { progress, entries } = evidence;
     claim(entries);
     if (complete(evidence)) update(task, "done", progress, entries.map((entry) => entry.at).sort().at(-1));
@@ -200,7 +226,7 @@ export function refreshProgress(plan, records, today) {
   }
   for (const { task, date } of tasks) {
     if (date <= today || task.status === "done" || task.kind === "vocab") continue;
-    const evidence = taskEvidence(task, records.byDay.get(today), claimed);
+    const evidence = evidenceOf(task, records.byDay.get(today));
     if (!complete(evidence)) continue;
     claim(evidence.entries);
     update(task, "done", evidence.progress, evidence.entries.map((entry) => entry.at).sort().at(-1));

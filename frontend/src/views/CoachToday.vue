@@ -16,7 +16,7 @@ import { examPacks, isVocabPack, lib, loadPacks } from "@/lib/library";
 import { shortDate } from "@/lib/format";
 
 const m = reactive({ text: "", streaming: false, loading: false, err: "", at: "", stale: false, refreshing: false });
-const ui = reactive({ adjust: false, diag: !!diagState().plan, practice: null as Finding | null });
+const ui = reactive({ adjust: false, diag: !!diagState().plan || diagState().awaiting === "start", practice: null as Finding | null });
 const an = reactive({ a: null as Analysis | null });
 async function loadFocus() { try { an.a = await coach.profileAnalysis(); } catch { an.a = null; } }
 /** 读当天点评。today().stale 表示旧点评已因进度变化失效：先撤掉旧文字，再按最新进度重新生成 */
@@ -115,7 +115,7 @@ const noPacks = computed(() => lib.loaded && !examPacks().length);
           <div class="grow">
             <h2>{{ greet }}，今天是 {{ title }}</h2>
             <div class="sub">
-              <span v-if="daysLeft != null">{{ daysLeft > 0 ? `距考试还有 ${daysLeft} 天` : daysLeft === 0 ? "今天考试，加油" : "计划已结束" }}</span><i v-if="phase" />
+              <span v-if="daysLeft != null">{{ cs.profile?.examDate ? (daysLeft > 0 ? `距考试还有 ${daysLeft} 天` : daysLeft === 0 ? "今天考试，加油" : "考试日已过") : daysLeft > 0 ? `距计划结束还有 ${daysLeft} 天` : daysLeft === 0 ? "今天是计划最后一天" : "计划已结束" }}</span><i v-if="phase" />
               <span v-if="phase">{{ phase.name }}</span><i />
               <span>计划第 {{ dayNo }} 天</span>
             </div>
@@ -196,7 +196,7 @@ const noPacks = computed(() => lib.loaded && !examPacks().length);
               <div class="wk-stats"><div><b class="num">{{ week.ok }}/{{ week.tasks }}</b><span>任务完成</span></div><div><b class="num">{{ h(week.done) }}</b><span>已学 / 计划 {{ h(week.plan) }}</span></div></div>
             </section>
             <section v-if="daysLeft != null && daysLeft >= 0" class="card side-card">
-              <div class="label"><Icon name="clock" size="sm" />考试倒计时</div>
+              <div class="label"><Icon name="clock" size="sm" />{{ cs.profile?.examDate ? "考试倒计时" : "距计划结束" }}</div>
               <div class="count-big"><b class="num">{{ daysLeft }}</b><span class="muted">天</span></div>
               <div class="count-sub">{{ exam ? mdZh(exam) : "" }}{{ cs.profile?.examDate ? "考试" : "计划结束" }} · 目标 {{ cs.profile?.targetBand.overall?.toFixed(1) }}</div>
             </section>

@@ -12,21 +12,24 @@ import { refreshAi } from "@/lib/ai";
 const emit = defineEmits<{ started: []; finish: [] }>();
 const bridge = window.trainer?.bank;
 const s = reactive({
-  step: 1 as 1 | 2 | 3, code: "", showCode: false, checking: false, codeErr: "", codeOk: false, hadCode: false,
+  step: 1 as 1 | 2 | 3, code: "", showCode: false, checking: false, codeErr: "", codeOk: false, hadCode: false, savedCodeBad: false,
   loading: true, ok: false, error: "", packs: [] as BankPack[], pick: {} as Record<string, boolean>, jobs: {} as Record<string, BankJob>, started: [] as string[]
 });
-function explain(err?: string) {
-  if (!err) return "";
-  if (/403/.test(err)) return "访问码不正确，请核对后再试（注意大小写和连字符）。";
-  if (/429/.test(err)) return "尝试次数太多，请过几分钟再试。";
-  if (/401/.test(err)) return "这些题包需要访问码。";
-  return err;
+// 主进程返回结构化错误码（ACCESS_CODE_INVALID 等）；旧版只有文字，保留按文字兜底
+function explain(err?: string, code?: string | null) {
+  if (!err && !code) return "";
+  if (code === "ACCESS_CODE_INVALID" || /403/.test(err || "")) return "访问码不正确，请核对后再试（注意大小写和连字符）。";
+  if (code === "RATE_LIMITED" || /429/.test(err || "")) return "尝试次数太多，请过几分钟再试。";
+  if (code === "ACCESS_CODE_REQUIRED" || /401/.test(err || "")) return "这些题包需要访问码。";
+  if (code === "NETWORK") return "连不上题库服务，请检查网络后重试。";
+  return err || "题库服务出错了";
 }
 async function loadCatalog() {
   s.loading = true;
   try {
     const r = await bridge!.catalog();
-    s.ok = r.ok; s.error = r.ok ? "" : r.offline ? "连不上题库服务，请检查网络后重试。" : explain(r.error); s.packs = r.packs || [];
+    s.ok = r.ok; s.error = r.ok ? "" : r.offline ? "连不上题库服务，请检查网络后重试。" : explain(r.error, r.code); s.packs = r.packs || [];
+    s.savedCodeBad = !r.ok && (r.code === "ACCESS_CODE_INVALID" || r.code === "ACCESS_CODE_REQUIRED");
     for (const j of r.jobs || []) s.jobs[j.id] = j;
     return r;
   } catch (e: any) {
@@ -51,20 +54,24 @@ onMounted(() => {
 });
 onBeforeUnmount(() => off?.());
 
+// 先用填入的访问码试连目录（不写配置），确认能解锁题包后才保存；失败时原配置和公开题包入口都不受影响
 async function checkCode() {
   if (!bridge) return;
+  const code = s.code.trim();
   s.checking = true; s.codeErr = "";
-  let r: Awaited<ReturnType<typeof loadCatalog>>;
-  try { await bridge.setConfig({ accessCode: s.code.trim() }); r = await loadCatalog(); }
-  catch (e: any) { s.codeErr = e?.message || "没有保存成功"; return; }
+  try {
+    const r = await bridge.catalog({ accessCode: code });
+    if (!r.ok) { s.codeErr = r.offline ? "连不上题库服务，请检查网络后重试。" : explain(r.error, r.code); return; }
+    if (code && !(r.packs || []).some((p) => p.access === "code" && !p.locked)) { s.codeErr = "访问码不正确，或它没有可下载的题包。"; return; }
+    await bridge.setConfig({ accessCode: code });
+    s.ok = true; s.error = ""; s.savedCodeBad = false; s.packs = r.packs || []; for (const j of r.jobs || []) s.jobs[j.id] = j;
+    s.hadCode = !!code; s.codeOk = !!code; recommend(); s.step = 2;
+    refreshAi(); // 填了访问码，内置 AI 随即可用
+  } catch (e: any) { s.codeErr = e?.message || "没有保存成功"; }
   finally { s.checking = false; }
-  if (!r.ok) { s.codeErr = s.error; if (/403|429/.test(r.error || "")) { await bridge.setConfig({ accessCode: "" }); await loadCatalog(); } return; }
-  const unlocked = s.packs.filter((p) => p.access === "code" && !p.locked);
-  if (s.code.trim() && !unlocked.length) { s.codeErr = "访问码不正确，或它没有可下载的题包。"; return; }
-  s.codeOk = !!s.code.trim(); recommend(); s.step = 2;
-  refreshAi(); // 填了访问码，内置 AI 随即可用
 }
-async function skipCode() { if (bridge && !s.hadCode) await bridge.setConfig({ accessCode: "" }); await loadCatalog(); s.codeOk = false; recommend(); s.step = 2; }
+// 已保存的访问码失效时（旧版本先存后验留下的错码），跳过即清掉它，回到公开题包
+async function skipCode() { if (bridge && (!s.hadCode || s.savedCodeBad)) await bridge.setConfig({ accessCode: "" }); await loadCatalog(); s.codeOk = false; recommend(); s.step = 2; }
 
 const installed = (id: string) => lib.packs.some((p) => p.packId === id);
 const avail = computed(() => s.packs.filter((p) => !p.locked));
@@ -121,7 +128,7 @@ const jobText = (id: string) => { const j = s.jobs[id]; if (!j) return installed
       </div>
       <p v-if="s.codeErr" class="err-t code-err"><Icon name="info" size="sm" />{{ s.codeErr }}</p>
       <p v-else-if="!s.loading && !s.ok" class="err-t code-err"><Icon name="offline" size="sm" />{{ s.error }} <button class="btn ghost sm" @click="loadCatalog">重试</button></p>
-      <div class="onb-foot"><button class="btn ghost" :disabled="!s.ok" @click="skipCode">没有访问码，先用公开题包<Icon name="chev-r" size="sm" /></button><span class="grow" /><RouterLink to="/settings?section=source" class="muted small-link">题库源设置</RouterLink></div>
+      <div class="onb-foot"><button class="btn ghost" :disabled="s.loading || (!s.ok && !s.savedCodeBad)" @click="skipCode">没有访问码，先用公开题包<Icon name="chev-r" size="sm" /></button><span class="grow" /><RouterLink to="/settings?section=source" class="muted small-link">题库源设置</RouterLink></div>
     </section>
 
     <!-- 2 选择 -->

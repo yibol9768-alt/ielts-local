@@ -34,8 +34,13 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
     }
   }
   const keep = new Map();
+  // 临时调整（“这周/下周/某几天”）只重排范围内的日子；范围外的日子原样保留，连同未完成任务
+  const temporary = !!adjustment && (!!adjustment.end || adjustment.start > from);
+  const outside = (date) => temporary && (date < adjustment.start || (!!adjustment.end && date > adjustment.end));
+  const untouched = new Map();
   for (const day of previous) {
-    const tasks = day.date < from ? day.tasks : day.tasks.filter((task) => task.status === "done");
+    if (day.date >= from && outside(day.date)) untouched.set(day.date, day);
+    const tasks = day.date < from || untouched.has(day.date) ? day.tasks : day.tasks.filter((task) => task.status === "done");
     if (day.date >= from) keep.set(day.date, tasks);
     for (const task of tasks) {
       if (task.kind !== "vocab" || day.date >= from) reserve(task);
@@ -99,6 +104,13 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
 
   const days = [];
   for (const date of dates(from, to)) {
+    const same = untouched.get(date);
+    if (same) {
+      const { overBudgetZh: _note, ...rest } = same;
+      days.push({ ...rest, tasks: [...same.tasks] });
+      if (same.tasks.some((task) => task.kind === "mock")) lastMock = date;
+      continue;
+    }
     const phase = strategy.phases.find((p) => between(date, p.from, p.to));
     if (phase.id !== phaseId) {
       phaseId = phase.id;
@@ -109,7 +121,11 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
     for (const task of day.tasks) for (const id of resourceKeys(task)) day.used.add(id);
     const changed = adjustment && date >= adjustment.start && (!adjustment.end || date <= adjustment.end);
     day.budget = profile.studyDays.includes(weekday(date)) ? (changed ? adjustment.minutes ?? profile.dailyMinutes : profile.dailyMinutes) : 0;
-    let remaining = Math.max(0, day.budget - day.tasks.reduce((total, task) => total + task.minutes, 0));
+    const doneMinutes = day.tasks.reduce((total, task) => total + task.minutes, 0);
+    let remaining = Math.max(0, day.budget - doneMinutes);
+    // 已完成的任务保留，可能已超过调整后的时长：标出来，预览里解释“为什么没减到”
+    const overBudgetZh = changed && doneMinutes > day.budget
+      ? `已完成 ${doneMinutes} 分钟，超过调整后的 ${day.budget} 分钟；已完成的任务保留，当天不再加新任务` : null;
     const weights = SKILLS.map((skill) => {
       if (!catalog[skill].length) return 0;
       return phase.focus[skill] + (changed && adjustment.boost.includes(skill) ? .35 : 0)
@@ -178,6 +194,7 @@ export function expandSchedule({ profile, strategy, from, to, catalog, records, 
       add(makeTask(kind, title, minutes, target), skill);
     }
     days.push({ date, tasks: day.tasks, budgetMinutes: day.budget, unallocatedMinutes: remaining,
+      ...(changed ? { adjusted: true } : {}), ...(overBudgetZh ? { overBudgetZh } : {}),
       ...(priorities.length ? { priorityTypes: priorities.map(({ questionType, labelZh }) => ({ questionType, labelZh })) } : {}),
       ...(day.budget > 0 && !day.tasks.length ? { needsMaterials: true } : {}) });
   }

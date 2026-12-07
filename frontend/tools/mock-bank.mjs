@@ -30,8 +30,11 @@ function log(...a) { console.log(new Date().toISOString(), ...a); }
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   const code = req.headers["x-access-code"] || "";
+  // 与真实 bankserver 一致：没带码只列 public；带了错码 → 403 bad_access_code（--legacy-locked 时沿用旧行为：显示为 locked）
+  const allCodes = new Set(cfg.packs.flatMap((p) => p.codes || []));
+  if (code && !allCodes.has(code) && !args.includes("--legacy-locked")) { res.writeHead(403, { "Content-Type": "application/json" }); log("bad code", url.pathname); return res.end(JSON.stringify({ error: "bad_access_code" })); }
   if (url.pathname === "/v1/catalog") {
-    const packs = cfg.packs.map((p) => {
+    const packs = cfg.packs.filter((p) => args.includes("--legacy-locked") || canSee(p, code)).map((p) => {
       const f = packFile(p); const st = fs.statSync(f);
       const base = { id: p.id, name: p.name, description: p.description || "", category: p.category, version: String(p.version),
         sizeBytes: st.size, unitCount: p.unitCount ?? null, updatedAt: p.updatedAt || st.mtime.toISOString(), access: p.access || "public" };

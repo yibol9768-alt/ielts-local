@@ -49,11 +49,13 @@ async function testSource() {
   src.testing = true; src.result = "";
   const t0 = performance.now();
   let r: Awaited<ReturnType<NonNullable<typeof window.trainer>["bank"]["catalog"]>>;
-  try { r = await window.trainer.bank.catalog(); }
+  // 测的是表单里当前填写的地址和访问码（不必先保存），结果标明实际探测的地址
+  try { r = await window.trainer.bank.catalog({ sourceUrl: src.sourceUrl, accessCode: src.accessCode }); }
   catch (e: any) { src.ok = false; src.result = e?.message || "连接失败"; return; }
   finally { src.testing = false; }
   src.ok = r.ok;
-  src.result = r.ok ? `连接正常 · ${r.packs?.length ?? 0} 个题包${r.packs?.some((p) => p.locked) ? `（${r.packs.filter((p) => p.locked).length} 个需要访问码）` : ""} · ${Math.round(performance.now() - t0)} ms` : r.error || "连接失败";
+  const where = r.sourceUrl ? `${r.sourceUrl} · ` : "";
+  src.result = where + (r.ok ? `连接正常 · ${r.packs?.length ?? 0} 个题包${r.packs?.some((p) => p.locked) ? `（${r.packs.filter((p) => p.locked).length} 个需要访问码）` : ""} · ${Math.round(performance.now() - t0)} ms` : r.code === "ACCESS_CODE_INVALID" ? "地址可以连上，但访问码不正确" : r.error || "连接失败");
 }
 async function toggle(packId: string, enabled: boolean) {
   try { await api.put(`/local/packs/${encodeURIComponent(packId)}`, { enabled }); await loadPacks(); loadLibrary(true); }

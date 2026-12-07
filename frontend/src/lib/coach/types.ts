@@ -27,7 +27,9 @@ export interface Phase { id: string; name: string; from: string; to: string; goa
 export interface Plan {
   id: string; createdAt: string; startDate: string; endDate: string;
   strategy: { summaryZh: string; phases: Phase[]; milestones: { date: string; titleZh: string }[]; source?: "ai" | "rule" };
-  days: { date: string; tasks: Task[] }[];
+  days: { date: string; tasks: Task[]; budgetMinutes?: number; adjusted?: boolean; overBudgetZh?: string }[];
+  /** 最近一次调整的适用范围（end 为空 = 从 start 起一直生效）；minutes 为空表示没改每天时长 */
+  adjustment?: { start: string; end: string | null; minutes: number | null; boost: string[] };
 }
 export interface Pace { expectedPct: number; actualPct: number; status: "ahead" | "on_track" | "behind"; deltaDays: number }
 /** stale：生成过程中进度又变了，这段是按最新数据写的规则点评，下次调用可重新生成 AI 点评 */

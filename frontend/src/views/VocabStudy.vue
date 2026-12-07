@@ -10,7 +10,7 @@ import { confirmDialog } from "@/lib/overlay";
 import { speak, stopSpeech } from "@/lib/vocab/speech";
 import { clozeOf, makeQuestion, reviewType, type QType, type Question } from "@/lib/vocab/quiz";
 import { toast } from "@/lib/overlay";
-import { checkinIfDone, currentBook, dueCards, todayEvents, flush, kill, loadVocab, logEvent, newQueue, plan, rate, streak, vs, wrongIds, type Entry } from "@/lib/vocab/store";
+import { checkinIfDone, currentBook, dueCards, todayEvents, flush, kill, loadVocab, logEvent, newQueue, plan, rate, saveSettings, streak, vs, wrongIds, type Entry } from "@/lib/vocab/store";
 import type { Rating } from "@/lib/vocab/fsrs";
 import { focusIn } from "@/lib/scroll";
 
@@ -28,8 +28,9 @@ const newBudget = () => (mode === "extra" ? 10 : quotaN != null ? Math.min(10, q
 
 type Step = { kind: "q"; t: QType; id: string; retry?: boolean } | { kind: "card"; id: string; rate: boolean } | { kind: "groupEnd" } | { kind: "finish" };
 const s = reactive({
-  loading: true, steps: [] as Step[], i: 0, group: [] as string[], groupNo: 1, total: 0, done: 0,
-  stats: {} as Record<string, { errors: number; self?: 1 | 2 | 3; killed?: boolean }>,
+  loading: true, steps: [] as Step[], i: 0, group: [] as string[], groupNo: 1, done: 0,
+  // errors：客观答错的题数；spellMiss：拼写错输后靠提示改对的次数；hinted：拼写用过提示（含主动点提示）
+  stats: {} as Record<string, { errors: number; spellMiss?: number; hinted?: boolean; self?: 1 | 2 | 3; killed?: boolean }>,
   answered: null as null | { key: string; correct: boolean }, q: null as Question | null, t0: 0,
   spell: "", spellTries: 0, spellHints: 0, spellWrong: false, reveal: false,
   correct: 0, wrong: 0, startedAt: Date.now(), checkedIn: false, empty: ""
@@ -60,7 +61,6 @@ function nextNewGroup() {
   if (!list.length) return false;
   quotaLeft -= list.length;
   s.steps = [...s.steps.slice(0, s.i + 1), ...buildNewGroup(list)];
-  s.total += s.steps.length - s.i - 1;
   return true;
 }
 onMounted(async () => {
@@ -73,13 +73,13 @@ onMounted(async () => {
     const n = newBudget();
     const list = n > 0 ? newQueue(n, bookId()) : [];
     if (!list.length) s.empty = mode === "extra" ? "这本词书的词都学过了" : quotaN != null ? `今天计划的 ${quotaN} 个新词已经学完` : "今天的新词已经学完";
-    else { quotaLeft -= list.length; s.steps = buildNewGroup(list); s.total = s.steps.length; }
+    else { quotaLeft -= list.length; s.steps = buildNewGroup(list); }
   } else {
     const due = dueCards().filter((c) => !taskBook || !vs.books.some((b) => b.packId === taskBook) || c.book === taskBook);
     const ids = mode === "wrong" ? wrongIds().slice(0, 30) : due.slice(0, quotaR != null ? quotaR : plan().reviewLeft).map((c) => c.id);
     if (!ids.length) s.empty = mode === "wrong" ? "错词本是空的" : "今天没有要复习的词";
     for (const id of shuffle(ids)) { const c = vs.cards[id]; const e = vs.byId[id]; s.stats[id] = { errors: 0 }; s.steps.push({ kind: "q", t: reviewType(c?.reps || 1, !!clozeOf(e)), id }); }
-    s.steps.push({ kind: "finish" }); s.total = s.steps.length - 1;
+    s.steps.push({ kind: "finish" });
   }
   s.loading = false;
   enter();
@@ -104,12 +104,16 @@ function judge(correct: boolean, key = "") {
   const st = step.value as Extract<Step, { kind: "q" }>;
   s.answered = { key, correct };
   const id = st.id;
-  if (correct) s.correct++; else { s.wrong++; s.stats[id].errors++; }
+  // 拼写：错输后靠提示改对、或主动要过提示，算“提示后答对”，不计入首答正确
+  const assisted = correct && st.t === "spell" && (s.spellTries > 0 || s.spellHints > 0);
+  if (assisted) { s.stats[id].hinted = true; s.stats[id].spellMiss = (s.stats[id].spellMiss || 0) + s.spellTries; }
+  if (correct && !assisted) s.correct++; else s.wrong++;
+  if (!correct) s.stats[id].errors++;
   const ms = Date.now() - s.t0;
   const reviewing = mode === "review" || mode === "wrong";
   if (reviewing && !st.retry) {
     const g: Rating = !correct ? 1 : s.spellHints > 0 ? 2 : 3;
-    rate(id, g, { kind: "review", mode: st.t, correct, ms });
+    rate(id, g, { kind: "review", mode: st.t, correct, ms, wrong: correct ? s.spellTries : 1 });
   } else logEvent({ id, book: vs.cards[id]?.book || currentBook()?.packId, kind: "test", mode: st.t, correct, ms });
   if (!correct && st.t !== "meaning") {
     // 答错：先看详情卡，再在本组/本轮末尾补考一次（补考只一次）
@@ -117,7 +121,6 @@ function judge(correct: boolean, key = "") {
     if (!st.retry) {
       const end = s.steps.findIndex((x, j) => j > s.i && (x.kind === "groupEnd" || x.kind === "finish"));
       s.steps.splice(end >= 0 ? end : s.steps.length, 0, { kind: "q", t: st.t, id, retry: true });
-      s.total += 1;
     }
   }
   if (correct) setTimeout(() => { if (s.answered?.correct && step.value === st) next(); }, st.t === "meaning" ? 650 : 750);
@@ -152,8 +155,9 @@ function commitGroup() {
   for (const id of s.group) {
     const st = s.stats[id]; if (!st || st.killed) continue;
     let g: Rating = (st.self ?? 3) === 3 ? 3 : st.self === 2 ? 2 : 1;
-    if (st.errors >= 2) g = 1; else if (st.errors === 1 && g > 2) g = 2;
-    rate(id, g, { kind: "new", mode: "group" });
+    if (st.errors >= 2) g = 1; else if ((st.errors === 1 || st.spellMiss || st.hinted) && g > 2) g = 2;
+    // 错词本按客观答错入账（含拼写错输），自评“不认识”单独标注
+    rate(id, g, { kind: "new", mode: "group", wrong: st.errors + (st.spellMiss || 0), unsure: st.self === 1 });
   }
   flush();
 }
@@ -163,7 +167,18 @@ function atGroupEnd() { if (!committed.has(s.i)) { committed.add(s.i); commitGro
 function continueNext() { s.groupNo++; if (nextNewGroup()) next(); else finish(); }
 function finish() { s.steps.push({ kind: "finish" }); s.i = s.steps.length - 1; s.checkedIn = checkinIfDone() || s.checkedIn; flush(); }
 const isEnd = computed(() => step.value?.kind === "groupEnd" || step.value?.kind === "finish");
-const pct = computed(() => (s.total ? Math.min(100, (s.i / s.total) * 100) : 0));
+// 进度只数题目和详情卡，不计组结算/完成页；到结算页时满格
+const isStep = (x: Step) => x.kind !== "groupEnd" && x.kind !== "finish";
+const total = computed(() => s.steps.filter(isStep).length);
+const doneSteps = computed(() => s.steps.slice(0, s.i).filter(isStep).length);
+const pct = computed(() => (total.value ? Math.min(100, (doneSteps.value / total.value) * 100) : 0));
+function wordResult(st?: { errors: number; spellMiss?: number; hinted?: boolean; self?: number; killed?: boolean }) {
+  if (!st) return "";
+  if (st.killed) return "已斩";
+  const main = st.errors ? `错 ${st.errors} 次` : st.spellMiss ? `拼错 ${st.spellMiss} 次，提示后答对` : st.hinted ? "提示后答对" : "全对";
+  return st.self === 1 ? `${main} · 自评不认识` : main;
+}
+function setAccent(a: "en-GB" | "en-US") { vs.settings.accent = a; saveSettings(); }
 const accuracy = computed(() => (s.correct + s.wrong ? Math.round((s.correct / (s.correct + s.wrong)) * 100) : 0));
 const minutes = computed(() => Math.max(1, Math.round((Date.now() - s.startedAt) / 60000)));
 
@@ -192,8 +207,8 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
       <button class="btn ghost sm icon" title="退出（Esc）" @click="exit"><Icon name="x" /></button>
       <b class="serif">{{ title }}</b>
       <div class="vs-prog"><div class="bar"><i :style="{ width: pct + '%' }" /></div></div>
-      <span class="muted num">{{ Math.min(s.i, s.total) }} / {{ s.total }}</span>
-      <div class="seg sm"><button :class="{ on: vs.settings.accent === 'en-GB' }" @click="vs.settings.accent = 'en-GB'">英音</button><button :class="{ on: vs.settings.accent === 'en-US' }" @click="vs.settings.accent = 'en-US'">美音</button></div>
+      <span class="muted num">{{ doneSteps }} / {{ total }}</span>
+      <div class="seg sm" title="与学习设置里的发音偏好同步保存"><button :class="{ on: vs.settings.accent === 'en-GB' }" @click="setAccent('en-GB')">英音</button><button :class="{ on: vs.settings.accent === 'en-US' }" @click="setAccent('en-US')">美音</button></div>
     </header>
 
     <main class="vs-main">
@@ -270,11 +285,11 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
         <div class="end-head">
           <div class="end-ic"><Icon name="check" size="xl" /></div>
           <h2 class="serif">{{ step?.kind === "groupEnd" ? `第 ${s.groupNo} 组完成` : "本次学习完成" }}</h2>
-          <p class="muted-2">正确率 {{ accuracy }}% · 用时约 {{ minutes }} 分钟<template v-if="s.checkedIn"> · <b class="checkin">今日已打卡，连续 {{ streak() }} 天</b></template></p>
+          <p class="muted-2" title="首答正确率：每道题第一次就答对的比例，拼写靠提示改对不算首答正确">首答正确率 {{ accuracy }}% · 用时约 {{ minutes }} 分钟<template v-if="s.checkedIn"> · <b class="checkin">今日已打卡，连续 {{ streak() }} 天</b></template></p>
         </div>
         <div v-if="step?.kind === 'groupEnd'" class="end-grid">
-          <div v-for="r in groupRows" :key="r.id" class="end-w" :class="{ k: r.st?.killed, e: (r.st?.errors || 0) > 0 }">
-            <b class="serif">{{ r.e?.headword }}</b><span>{{ r.st?.killed ? "已斩" : r.st?.errors ? `错 ${r.st.errors} 次` : "全对" }}</span>
+          <div v-for="r in groupRows" :key="r.id" class="end-w" :class="{ k: r.st?.killed, e: (r.st?.errors || 0) > 0, h: !r.st?.errors && (r.st?.spellMiss || r.st?.hinted) }">
+            <b class="serif">{{ r.e?.headword }}</b><span>{{ wordResult(r.st) }}</span>
           </div>
         </div>
         <div class="row gap-2 end-act">
@@ -362,6 +377,6 @@ const qLabel: Record<QType, string> = { meaning: "看词选义", listen: "听音
 .end-w { padding: 10px 14px; border-radius: 12px; background: var(--c-surface); border: 1px solid var(--c-border); display: flex; flex-direction: column; }
 .end-w b { font-size: 18px; font-weight: 500; }
 .end-w span { font-size: var(--fs-12); color: var(--c-correct-text); }
-.end-w.e span { color: var(--c-wrong-text); } .end-w.k span { color: var(--c-primary); }
+.end-w.e span { color: var(--c-wrong-text); } .end-w.k span { color: var(--c-primary); } .end-w.h span { color: var(--c-warn-text, var(--c-warn)); }
 .end-act { justify-content: center; margin-top: 28px; }
 </style>

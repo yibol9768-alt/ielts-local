@@ -113,9 +113,12 @@ export async function flush() {
 window.addEventListener("beforeunload", () => { flush(); });
 export function putCard(c: Card) { vs.cards[c.id] = c; dirty.set(c.id, c); schedule(); }
 export function logEvent(e: Omit<LogEvent, "at">) { const ev = { ...e, at: new Date().toISOString() }; vs.log.push(ev); pendingLog.push(ev); schedule(); }
-export function rate(entryId: string, g: Rating, meta: { kind: LogEvent["kind"]; mode?: string; correct?: boolean | null; ms?: number }) {
+// wrong：本次客观答错次数（进错词本）；unsure：本次自评“不认识”（单独标注，不算答错）
+export function rate(entryId: string, g: Rating, meta: { kind: LogEvent["kind"]; mode?: string; correct?: boolean | null; ms?: number; wrong?: number; unsure?: boolean }) {
   const book = vs.cards[entryId]?.book || currentBook()?.packId || "";
   const c = review(vs.cards[entryId] || newCard(entryId, book), g);
+  if (meta.wrong) c.wrong = (c.wrong || 0) + meta.wrong;
+  if (meta.unsure) c.unsure = (c.unsure || 0) + 1;
   putCard(c);
   logEvent({ id: entryId, book, kind: meta.kind, mode: meta.mode, rating: g, correct: meta.correct ?? null, ms: meta.ms ?? null });
   return c;
@@ -182,8 +185,14 @@ export function streak() {
   while (set.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
+// 错词本：客观答错过的词在前（按错的次数），只是自评“不认识”的词排在后面
 export function wrongIds() {
-  return Object.values(vs.cards).filter((c) => (c.wrong || 0) > 0 && !c.mastered && vs.byId[c.id]).sort((a, b) => (b.wrong || 0) - (a.wrong || 0)).map((c) => c.id);
+  return Object.values(vs.cards).filter((c) => ((c.wrong || 0) > 0 || (c.unsure || 0) > 0) && !c.mastered && vs.byId[c.id])
+    .sort((a, b) => (b.wrong || 0) - (a.wrong || 0) || (b.unsure || 0) - (a.unsure || 0)).map((c) => c.id);
+}
+export function wrongLabel(id: string) {
+  const c = vs.cards[id]; if (!c) return "";
+  return [c.wrong ? `答错 ${c.wrong} 次` : "", c.unsure ? "自评不认识" : ""].filter(Boolean).join(" · ");
 }
 export function statusOf(id: string): { label: string; cls: string } {
   const c = vs.cards[id];

@@ -128,7 +128,8 @@ h1, h2, h3, h4, h5, p { margin: 0; }
 .pop-leave-to { opacity: 0; }
 
 /* Mac 红绿灯占位（仅预览/截图：真实 Mac 上由系统绘制） */
-.fake-lights { position: fixed; left: 20px; top: 21px; display: flex; gap: 8px; z-index: 200; pointer-events: none; }
+.fake-lights { position: fixed; left: 20px; top: 21px; display: none; gap: 8px; z-index: 200; pointer-events: none; }
+:root[data-fake-mac="1"] .fake-lights { display: flex; }
 .fake-lights i { width: 12px; height: 12px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.18); }
 .fake-lights i:nth-child(1) { background: #FF5F57; } .fake-lights i:nth-child(2) { background: #FEBC2E; } .fake-lights i:nth-child(3) { background: #28C840; }
 

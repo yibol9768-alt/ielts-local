@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { bandLine, BAND_NOTE, critText, fmtBand, rangeText } from "@/lib/band";
 import { ai, aiErrorText, aiState, openAccessCode, refreshAi, usageText, type Grade } from "@/lib/ai";
 import { clock, dateTime } from "@/lib/format";
-import { countWords, getGrade, hasRef, history, images, promptText, saveGrade, setBand, taskOf, type WPart, type WRecord } from "@/lib/writing";
+import { chartText, countWords, getGrade, hasRef, history, images, promptText, saveGrade, setBand, taskOf, type WPart, type WRecord } from "@/lib/writing";
 import WritingReference from "@/components/WritingReference.vue";
 import { reveal } from "@/lib/scroll";
 
@@ -37,8 +37,8 @@ async function grade() {
   s.grading = true; s.gErr = ""; s.saveErr = "";
   let g: Grade | null = null;
   try {
-    const imgs = images(s.part);
-    g = await ai.gradeWriting({ task: task.value, question: promptText(s.part), answerText: s.text, ...(imgs.length ? { chartDescription: "（题目附图，图表数据见题干；如有需要请按考生描述判断）" } : {}) });
+    const imgs = images(s.part); const chart = task.value === "task1" ? chartText(s.part) : "";
+    g = await ai.gradeWriting({ task: task.value, question: promptText(s.part), answerText: s.text, ...(chart ? { chartDescription: chart } : imgs.length ? { chartDescription: "（题目附图，图表数据见题干；如有需要请按考生描述判断）" } : {}) });
   } catch (e: any) { if (my === gradeSeq) s.gErr = aiErrorText(e, " AI 改卷"); }
   finally { if (my === gradeSeq) s.grading = false; }
   if (!g || my !== gradeSeq) return;
@@ -51,22 +51,30 @@ async function grade() {
 }
 const LABELS: Record<string, string> = { taskAchievement: "任务完成", taskResponse: "任务回应", coherenceAndCohesion: "连贯与衔接", lexicalResource: "词汇丰富度", grammaticalRangeAndAccuracy: "语法多样性与准确性" };
 const TYPES: Record<string, string> = { grammar: "语法", vocabulary: "用词", lexical: "用词", logic: "逻辑", coherence: "衔接", spelling: "拼写", task: "切题", punctuation: "标点" };
-// 作文切成片段：批注区间高亮
+// 作文切成片段：批注区间高亮。批注可以重叠（整句批注里再套用词批注），按所有起止点切段，
+// 每段记下覆盖它的全部批注；点击时选最具体（最短）的那条，再点同一处在重叠的批注之间轮换。
 const segs = computed(() => {
-  const t = s.text; const anns = (s.grade?.annotations || []).map((a, i) => ({ ...a, i })).filter((a) => a.end > a.start && a.start >= 0 && a.end <= t.length).sort((a, b) => a.start - b.start);
-  const out: { text: string; ann?: number; type?: string }[] = []; let pos = 0;
-  for (const a of anns) { if (a.start < pos) continue; if (a.start > pos) out.push({ text: t.slice(pos, a.start) }); out.push({ text: t.slice(a.start, a.end), ann: a.i, type: a.type }); pos = a.end; }
-  out.push({ text: t.slice(pos) });
+  const t = s.text; const anns = (s.grade?.annotations || []).map((a, i) => ({ ...a, i })).filter((a) => a.end > a.start && a.start >= 0 && a.end <= t.length);
+  const cuts = [...new Set([0, t.length, ...anns.flatMap((a) => [a.start, a.end])])].sort((a, b) => a - b);
+  const out: { text: string; anns: number[]; type?: string }[] = [];
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const a0 = cuts[k], a1 = cuts[k + 1];
+    const cover = anns.filter((a) => a.start <= a0 && a.end >= a1).sort((x, y) => (x.end - x.start) - (y.end - y.start));
+    const prev = out[out.length - 1];
+    if (prev && !cover.length && !prev.anns.length) { prev.text += t.slice(a0, a1); continue; }
+    out.push({ text: t.slice(a0, a1), anns: cover.map((a) => a.i), type: cover[0]?.type });
+  }
   return out;
 });
-function pick(i: number) { s.sel = i; reveal(document.getElementById(`ann-${i}`), { block: "nearest", behavior: "smooth", margin: 8 }); reveal(document.querySelector(`.essay-view [data-ann="${i}"]`), { block: "center", behavior: "smooth" }); }
+function clickSeg(list: number[]) { const k = list.indexOf(s.sel); pick(list[k >= 0 ? (k + 1) % list.length : 0]); }
+function pick(i: number) { s.sel = i; reveal(document.getElementById(`ann-${i}`), { block: "nearest", behavior: "smooth", margin: 8 }); reveal(document.querySelector(`.essay-view [data-ann~="${i}"]`), { block: "center", behavior: "smooth" }); }
 const words = computed(() => countWords(s.text));
 </script>
 
 <template>
   <div class="review wreview">
     <header class="rv-bar drag">
-      <button class="btn ghost sm icon" title="返回写作" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : '/writing')"><Icon name="chev-l" /></button>
+      <button class="btn ghost sm icon" title="返回写作" @click="router.push(route.query.from === 'today' || route.query.from === 'diagnosis' ? `/${route.query.from}` : route.query.from === 'history' ? '/writing?view=history' : '/writing')"><Icon name="chev-l" /></button>
       <h1 class="serif ellipsis">{{ s.unit?.titleZh || s.unit?.title || "写作复盘" }}</h1>
       <span class="tag outline">{{ task === "task1" ? "Task 1" : "Task 2" }}</span>
       <div class="score-strip"><span class="row gap-1 muted-2"><Icon name="clock" size="sm" />用时 {{ clock(s.elapsed) }}</span><span class="muted-2 num">{{ words }} 词</span><span class="muted num">{{ dateTime(s.at) }}</span></div>
@@ -81,7 +89,7 @@ const words = computed(() => countWords(s.text));
         <div class="rv-scroll selectable">
           <div v-if="s.part" class="w-q"><div class="label">题目</div><p v-for="(p, i) in promptText(s.part).split(/\n\n/)" :key="i">{{ p }}</p><ZoomImage v-for="src in images(s.part)" :key="src" :src="src" class="w-img" /></div>
           <div class="label">我的作文</div>
-          <div class="essay-view"><template v-for="(g, i) in segs" :key="i"><mark v-if="g.ann != null" :data-ann="g.ann" class="ann" :class="[g.type, { on: s.sel === g.ann }]" @click="pick(g.ann)">{{ g.text }}</mark><template v-else>{{ g.text }}</template></template></div>
+          <div class="essay-view"><template v-for="(g, i) in segs" :key="i"><mark v-if="g.anns.length" :data-ann="g.anns.join(' ')" class="ann" :class="[`k-${g.type}`, { on: g.anns.includes(s.sel), multi: g.anns.length > 1 }]" :title="g.anns.length > 1 ? `这里有 ${g.anns.length} 条批注，再点一次切换` : undefined" @click="clickSeg(g.anns)">{{ g.text }}</mark><template v-else>{{ g.text }}</template></template></div>
         </div>
       </section>
       <section class="rv-q w-right">
@@ -115,14 +123,14 @@ const words = computed(() => countWords(s.text));
             </div>
             <div class="card g-sec"><div class="label">逐句批注 · {{ s.grade.annotations.length }} 处</div>
               <button v-for="(a, i) in s.grade.annotations" :id="`ann-${i}`" :key="i" class="ann-row" :class="{ on: s.sel === i }" @click="pick(i)">
-                <span class="tag" :class="a.type">{{ TYPES[a.type] || a.type }}</span>
+                <span class="tag" :class="`k-${a.type}`">{{ TYPES[a.type] || a.type }}</span>
                 <div><p class="q-src">“{{ s.text.slice(a.start, a.end) }}”</p><p>{{ a.comment }}</p><p v-if="a.suggestion" class="sugg-t">建议：{{ a.suggestion }}</p></div>
               </button>
             </div>
             <div class="card g-sec"><div class="label">提分清单</div><ol class="check"><li v-for="(c, i) in s.grade.improvementChecklist" :key="i">{{ c }}</li></ol></div>
             <div class="card g-sec"><div class="label">改写范文（保持原意，升一档）</div><div class="rewrite selectable">{{ s.grade.rewrite }}</div></div>
             <div v-if="s.hist.length > 1" class="card g-sec"><div class="label">同题历次</div>
-              <button v-for="h in s.hist" :key="h.attemptId" class="hist-row3" :class="{ on: h.attemptId === id }" @click="router.push(`/write/review/${h.attemptId}`)"><span class="num">{{ dateTime(h.at) }}</span><span class="muted num">{{ h.words }} 词</span><span class="grow" /><b class="num">{{ h.band != null ? `约 ${fmtBand(h.band)}` : "未改" }}</b></button>
+              <button v-for="h in s.hist" :key="h.attemptId" class="hist-row3" :class="{ on: h.attemptId === id }" @click="router.push({ path: `/write/review/${h.attemptId}`, query: route.query.from ? { from: String(route.query.from) } : {} })"><span class="num">{{ dateTime(h.at) }}</span><span class="muted num">{{ h.words }} 词</span><span class="grow" /><b class="num">{{ h.band != null ? `约 ${fmtBand(h.band)}` : "未改" }}</b></button>
             </div>
             <p class="disc">{{ s.grade.disclaimer || "AI 评分仅供参考" }}<template v-for="l in s.grade.limitations" :key="l"> · {{ l }}</template><template v-if="s.grade.usage"> · {{ usageText(s.grade.usage) }}</template></p>
           </template>

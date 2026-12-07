@@ -45,8 +45,8 @@ PL="$APP/Contents/Info.plist"
 OLD_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PL")
 OLD_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PL")
 
-# 2. 替换 asar（better-sqlite3 在 unpacked 里，是原版 universal .node）
-rm -rf "$R/app.asar" "$R/app.asar.unpacked"
+# 2. 替换应用载荷。官方 Electron 底包的默认应用用不到。
+rm -rf "$R/app.asar" "$R/app.asar.unpacked" "$R/default_app.asar"
 ditto "$HERE/app.asar" "$R/app.asar"
 ditto "$HERE/app.asar.unpacked" "$R/app.asar.unpacked"
 file "$R/app.asar.unpacked/node_modules/better-sqlite3-multiple-ciphers/build/Release/better_sqlite3.node"
@@ -70,7 +70,8 @@ plutil -replace CFBundleExecutable -string "$NEW_NAME" "$PL"
 for helper in "$APP/Contents/Frameworks/$OLD_EXEC Helper"*.app; do
   [ -d "$helper" ] || continue
   helper_plist="$helper/Contents/Info.plist"
-  helper_exec=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$helper_plist")
+  # 官方 Electron 的 Helper 省略此字段，系统默认使用 .app 的基名。
+  helper_exec=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$helper_plist" 2>/dev/null || basename "$helper" .app)
   helper_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$helper_plist")
   helper_name="$NEW_NAME${helper_exec#"$OLD_EXEC"}"
   if [ "$helper_exec" != "$helper_name" ]; then
@@ -98,7 +99,12 @@ done
 /usr/libexec/PlistBuddy -c "Delete :NSHumanReadableCopyright" "$PL" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PL" 2>/dev/null || true   # 不再认领 xxgg:// 深链（避免和原版抢）
 HASH=$(cat "$HERE/asar-integrity.txt")
-/usr/libexec/PlistBuddy -c "Set :ElectronAsarIntegrity:Resources/app.asar:hash $HASH" "$PL"
+[[ "$HASH" =~ ^[a-f0-9]{64}$ ]] || { echo "ASAR 完整性哈希无效"; exit 1; }
+/usr/libexec/PlistBuddy -c "Delete :ElectronAsarIntegrity" "$PL" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :ElectronAsarIntegrity dict" "$PL"
+/usr/libexec/PlistBuddy -c "Add :ElectronAsarIntegrity:Resources/app.asar dict" "$PL"
+/usr/libexec/PlistBuddy -c "Add :ElectronAsarIntegrity:Resources/app.asar:algorithm string SHA256" "$PL"
+/usr/libexec/PlistBuddy -c "Add :ElectronAsarIntegrity:Resources/app.asar:hash string $HASH" "$PL"
 # 各语言的 InfoPlist.strings 里若有显示名，一并改掉
 for f in "$R"/*.lproj/InfoPlist.strings; do
   [ -f "$f" ] || continue
@@ -122,6 +128,7 @@ else
   echo "未找到新版图标，暂用 macOS 通用应用图标。"
 fi
 plutil -replace CFBundleIconFile -string icon.icns "$PL"
+rm -f "$R/electron.icns"
 
 # 5. 去掉原签名与公证票据，ad-hoc 重签（不加 --options runtime，就不需要 JIT entitlements）
 rm -rf "$APP/Contents/_CodeSignature" "$APP/Contents/CodeResources"

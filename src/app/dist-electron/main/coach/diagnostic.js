@@ -39,9 +39,9 @@ export class DiagnosticService {
     const session = this.session(analysis);
     const cached = this.backend.kvGet(REPORT);
     const baseline = cached?.report.generatedAt ?? session?.completedAt;
-    const setsSince = analysis.completedSets.filter((set) => isoAfter(set.at, baseline)).length;
+    const setsSince = analysis.completedSets.filter((set) => !set.blank && isoAfter(set.at, baseline)).length;
     const bandList = Object.values(analysis.bands).map((item) => ({ ...item, n: item.sampleSize,
-      basisZh: item.band == null ? "还没有可估分的记录" : item.raw40 != null ? `${item.sampleSize} 题，折合 40 题约 ${item.raw40} 题${item.belowTable ? "，低分段粗估" : ""}`
+      basisZh: item.band == null ? (item.blankAttempts ? `交了 ${item.blankAttempts} 篇空卷（没有作答），不计入估分，建议重做` : "还没有可估分的记录") : item.raw40 != null ? `${item.sampleSize} 题，折合 40 题约 ${item.raw40} 题${item.belowTable ? "，低分段粗估" : ""}`
         : `${item.sampleSize} 份 AI 评分` }));
     const totalBand = (key) => bandList.every((row) => row[key] != null)
       ? Math.round(bandList.reduce((sum, row) => sum + row[key], 0) / 2) / 2 : null;
@@ -94,9 +94,13 @@ export class DiagnosticService {
       const target = task.target;
       if (task.status === "done") return task;
       if (task.kind === "mock") {
-        const match = analysis.completedSets.find((set) => set.channel === target.compose.channel &&
+        const sets = analysis.completedSets.filter((set) => set.channel === target.compose.channel &&
           set.at >= started && target.unitIds.every((id) => set.unitIds.includes(id)));
-        return match ? { ...task, status: "done", doneAt: match.at, resultId: match.id } : task;
+        // 空卷交卷不算完成诊断：标出来，让用户重做
+        const match = sets.find((set) => !set.blank);
+        if (!match) return sets.length ? { ...task, blankAt: sets[0].at } : task;
+        const { blankAt: _blank, ...rest } = task;
+        return { ...rest, status: "done", doneAt: match.at, resultId: match.id };
       }
       if (task.kind === "writing") {
         const match = attempts.find((item) => item.unit_id === target.writingUnitId);

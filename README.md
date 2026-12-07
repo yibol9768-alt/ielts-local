@@ -1,6 +1,6 @@
 # 雅思训练 / IELTS Trainer
 
-在 Mac 上练习雅思机考。题包安装后，做题、播放音频、交卷、判分、复盘和学习记录都可以离线使用。
+在 macOS 或 Windows 上练习雅思机考。题包安装后，做题、播放音频、交卷、判分、复盘和学习记录都可以离线使用。
 
 - **机考模拟**：阅读、听力、写作和口语，支持计时、暂停、组卷、笔记与错题复盘。
 - **学习计划和强弱项**：设置考试目标、做入门诊断，按每天的可用时间制定计划。练习完成后，「今天」自动更新任务进度。
@@ -20,7 +20,7 @@ bash scripts/make-mac-app.sh "$PWD/original.dmg"
 
 将 `original.dmg` 换成你自己的安装包路径。构建生成 `~/Applications/雅思训练.app`，可用 `--out` 修改输出目录。也可提供原版 `.app` 路径。首次启动如果受 macOS 拦截，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。口语录音时，macOS 会询问麦克风权限。
 
-安装和升级方式见 [Mac 安装说明](docs/INSTALL-mac.md)，本次版本的变化见 [0.2.1 更新说明](docs/RELEASE-NOTES.md)。
+可在题库站下载 macOS 通用版或 Windows x64 安装包。Mac 安装与升级见 [Mac 安装说明](docs/INSTALL-mac.md)，本次版本的变化见 [0.2.2 更新说明](docs/RELEASE-NOTES.md)。 [题库站](https://ielts.deepresearcharena.com)
 
 ### 分步构建
 

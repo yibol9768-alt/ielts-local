@@ -13,13 +13,12 @@ const legacyAlbumNames = new Map([
 ]);
 
 const sourceLabel = /(?<![a-zａ-ｚ])[a-zａ-ｚ]\s*家(?!庭|人|长|园|乡|具|用|族|居|国)/giu;
-const brand = /\u4e5d分\s*学长(?:考雅)?|(?:www\.)?9\x66nnn(?:\.com)?/gi;
 
 export function cleanDisplayText(text) {
   if (typeof text !== "string") return text;
   if (/^[a-zａ-ｚ]\s*家\s*未收录$/iu.test(text.trim())) return "增补";
   const clean = text.replace(/[（(][a-zａ-ｚ]\s*家\s*未收录[）)]/giu, "")
-    .replace(sourceLabel, "").replace(brand, "").replace(/\u5404家题库(?:集合)?/g, "题库");
+    .replace(sourceLabel, "").replace(/\u5404家题库(?:集合)?/g, "题库");
   return clean === text ? text : clean.trim();
 }
 

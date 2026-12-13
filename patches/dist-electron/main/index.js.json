@@ -1,347 +1,10912 @@
 {
   "file": "dist-electron/main/index.js",
   "origSha256": "8fdf8df6ab8df58a188725d43ef410f4c2480c6d5aff3706f6f2dc5e35dae164",
-  "patchedSha256": "30c5be36c9ab1a422e8708f84ee389b4a658b6ef5cf1146b9310e55ffccb138d",
+  "patchedSha256": "123cff916c2c141474f3949889a8918929bcdce5774f9a9093442c50e48114f1",
   "edits": [
     {
-      "start": 415,
-      "end": 415,
-      "replace": "import { registerTrainerBridge as localappRegisterTrainer, NEW_UI as localappNewUI, newUiWindowOptions as localappNewUiWindow, newUiIndexHtml as localappNewUiHtml } from \"./trainerBridge.js\"; // localapp: 默认使用新前端，XXGG_UI=legacy 可切回。\nimport { startLocalBackend as localappStartBackend, LOCAL_ORIGIN as localappOrigin, importPackFromMenu as localappImportPack } from \"./localBackend.js\"; // localapp: 本地后端\nimport { registerAiRendererAccess } from \"./ai/routes.js\"; // localapp: 限制浏览器访问 AI 接口\nimport { migrateUserData } from \"./profile.js\"; // localapp: 迁移本地用户资料\n"
+      "start": 0,
+      "end": 6,
+      "replace": "//"
     },
     {
-      "start": 13072,
+      "start": 7,
+      "end": 8,
+      "replace": "雅思训练"
+    },
+    {
+      "start": 9,
+      "end": 13,
+      "replace": "/"
+    },
+    {
+      "start": 14,
+      "end": 31,
+      "replace": "IELTS"
+    },
+    {
+      "start": 32,
+      "end": 33,
+      "replace": "Trainer"
+    },
+    {
+      "start": 34,
+      "end": 47,
+      "replace": "—"
+    },
+    {
+      "start": 48,
+      "end": 50,
+      "replace": "Electron"
+    },
+    {
+      "start": 51,
+      "end": 75,
+      "replace": "主进程入口（开发与本地运行版，纯自研外壳）。"
+    },
+    {
+      "start": 83,
+      "end": 84,
+      "replace": "fs"
+    },
+    {
+      "start": 96,
+      "end": 100,
+      "replace": "fs"
+    },
+    {
+      "start": 110,
+      "end": 112,
+      "replace": "path"
+    },
+    {
+      "start": 124,
+      "end": 126,
+      "replace": "path"
+    },
+    {
+      "start": 136,
+      "end": 140,
+      "replace": ""
+    },
+    {
+      "start": 142,
+      "end": 152,
+      "replace": "createRequire"
+    },
+    {
+      "start": 153,
+      "end": 159,
+      "replace": ""
+    },
+    {
+      "start": 172,
+      "end": 178,
+      "replace": "module"
+    },
+    {
+      "start": 190,
+      "end": 209,
+      "replace": "fileURLToPath"
+    },
+    {
+      "start": 211,
+      "end": 214,
+      "replace": "pathToFileURL"
+    },
+    {
+      "start": 215,
+      "end": 242,
+      "replace": ""
+    },
+    {
+      "start": 268,
+      "end": 318,
+      "replace": ""
+    },
+    {
+      "start": 319,
+      "end": 319,
+      "replace": "\n  registerTrainerBridge"
+    },
+    {
+      "start": 320,
+      "end": 326,
+      "replace": ""
+    },
+    {
+      "start": 329,
+      "end": 447,
+      "replace": "localappRegisterTrainer"
+    },
+    {
+      "start": 451,
+      "end": 460,
+      "replace": "makeBackendServices"
+    },
+    {
+      "start": 461,
+      "end": 490,
+      "replace": "as"
+    },
+    {
+      "start": 491,
+      "end": 504,
+      "replace": "localappMakeBackendServices"
+    },
+    {
+      "start": 508,
+      "end": 536,
+      "replace": "newUiWindowOptions"
+    },
+    {
+      "start": 540,
+      "end": 588,
+      "replace": "newUiIndexHtml"
+    },
+    {
+      "start": 592,
+      "end": 1022,
+      "replace": "startBankUpdates"
+    },
+    {
+      "start": 1024,
+      "end": 1025,
+      "replace": ""
+    },
+    {
+      "start": 1026,
+      "end": 1028,
+      "replace": "from"
+    },
+    {
+      "start": 1029,
+      "end": 1031,
+      "replace": ""
+    },
+    {
+      "start": 1033,
+      "end": 1073,
+      "replace": ""
+    },
+    {
+      "start": 1074,
+      "end": 1143,
+      "replace": "trainerBridge"
+    },
+    {
+      "start": 1144,
+      "end": 1211,
+      "replace": "js"
+    },
+    {
+      "start": 1212,
+      "end": 1240,
+      "replace": ""
+    },
+    {
+      "start": 1242,
+      "end": 1252,
+      "replace": "import"
+    },
+    {
+      "start": 1253,
+      "end": 1262,
+      "replace": ""
+    },
+    {
+      "start": 1263,
+      "end": 1271,
+      "replace": ""
+    },
+    {
+      "start": 1272,
+      "end": 1273,
+      "replace": "getAccountApi"
+    },
+    {
+      "start": 1274,
+      "end": 1275,
+      "replace": "as"
+    },
+    {
+      "start": 1276,
+      "end": 1282,
+      "replace": "localappGetAccountApi"
+    },
+    {
+      "start": 1283,
+      "end": 1284,
+      "replace": "}"
+    },
+    {
+      "start": 1285,
+      "end": 1286,
+      "replace": "from"
+    },
+    {
+      "start": 1287,
+      "end": 1371,
+      "replace": ""
+    },
+    {
+      "start": 1372,
+      "end": 1383,
+      "replace": ""
+    },
+    {
+      "start": 1384,
+      "end": 1396,
+      "replace": "/account/api"
+    },
+    {
+      "start": 1397,
+      "end": 1398,
+      "replace": "js"
+    },
+    {
+      "start": 1399,
+      "end": 1420,
+      "replace": ""
+    },
+    {
+      "start": 1422,
+      "end": 1432,
+      "replace": "import"
+    },
+    {
+      "start": 1433,
+      "end": 1439,
+      "replace": ""
+    },
+    {
+      "start": 1443,
+      "end": 1448,
+      "replace": "startLocalBackend"
+    },
+    {
+      "start": 1449,
+      "end": 1471,
+      "replace": "as"
+    },
+    {
+      "start": 1472,
+      "end": 1473,
+      "replace": "localappStartBackend"
+    },
+    {
+      "start": 1474,
+      "end": 1612,
+      "replace": ""
+    },
+    {
+      "start": 1615,
+      "end": 1616,
+      "replace": "LOCAL_ORIGIN"
+    },
+    {
+      "start": 1617,
+      "end": 1618,
+      "replace": "as"
+    },
+    {
+      "start": 1619,
+      "end": 1626,
+      "replace": "localappOrigin"
+    },
+    {
+      "start": 1627,
+      "end": 1689,
+      "replace": ""
+    },
+    {
+      "start": 1692,
+      "end": 1694,
+      "replace": "LOCAL_PORT"
+    },
+    {
+      "start": 1695,
+      "end": 1698,
+      "replace": "as"
+    },
+    {
+      "start": 1699,
+      "end": 1935,
+      "replace": "localappPort"
+    },
+    {
+      "start": 1936,
+      "end": 1983,
+      "replace": ""
+    },
+    {
+      "start": 1986,
+      "end": 2248,
+      "replace": "importPackFromMenu\n"
+    },
+    {
+      "start": 2250,
+      "end": 2255,
+      "replace": "from"
+    },
+    {
+      "start": 2256,
+      "end": 3130,
+      "replace": ""
+    },
+    {
+      "start": 3131,
+      "end": 3205,
+      "replace": ""
+    },
+    {
+      "start": 3206,
+      "end": 3238,
+      "replace": "/localBackend"
+    },
+    {
+      "start": 3239,
+      "end": 3371,
+      "replace": "js"
+    },
+    {
+      "start": 3372,
+      "end": 3386,
+      "replace": ""
+    },
+    {
+      "start": 3387,
+      "end": 3537,
+      "replace": ""
+    },
+    {
+      "start": 3538,
+      "end": 3548,
+      "replace": "import"
+    },
+    {
+      "start": 3549,
+      "end": 3558,
+      "replace": ""
+    },
+    {
+      "start": 3560,
+      "end": 3569,
+      "replace": "PORT_ARG"
+    },
+    {
+      "start": 3570,
+      "end": 3571,
+      "replace": "as"
+    },
+    {
+      "start": 3572,
+      "end": 3573,
+      "replace": "localappPortArg"
+    },
+    {
+      "start": 3574,
+      "end": 3591,
+      "replace": ""
+    },
+    {
+      "start": 3593,
+      "end": 3594,
+      "replace": "from"
+    },
+    {
+      "start": 3595,
+      "end": 3769,
+      "replace": ""
+    },
+    {
+      "start": 3770,
+      "end": 3921,
+      "replace": ""
+    },
+    {
+      "start": 3922,
+      "end": 4009,
+      "replace": "/localPort"
+    },
+    {
+      "start": 4010,
+      "end": 4059,
+      "replace": "js"
+    },
+    {
+      "start": 4060,
+      "end": 4096,
+      "replace": ""
+    },
+    {
+      "start": 4097,
+      "end": 4102,
+      "replace": "\nimport"
+    },
+    {
+      "start": 4103,
+      "end": 4117,
+      "replace": ""
+    },
+    {
+      "start": 4118,
+      "end": 4128,
+      "replace": ""
+    },
+    {
+      "start": 4129,
+      "end": 4131,
+      "replace": "registerAiRendererAccess"
+    },
+    {
+      "start": 4132,
+      "end": 4185,
+      "replace": ""
+    },
+    {
+      "start": 4186,
+      "end": 4187,
+      "replace": ""
+    },
+    {
+      "start": 4188,
+      "end": 4189,
+      "replace": "from"
+    },
+    {
+      "start": 4190,
+      "end": 4221,
+      "replace": "\""
+    },
+    {
+      "start": 4222,
+      "end": 4295,
+      "replace": "/ai/routes"
+    },
+    {
+      "start": 4296,
+      "end": 4301,
+      "replace": "js"
+    },
+    {
+      "start": 4302,
+      "end": 4338,
+      "replace": ""
+    },
+    {
+      "start": 4339,
+      "end": 4344,
+      "replace": "\nimport"
+    },
+    {
+      "start": 4345,
+      "end": 4362,
+      "replace": ""
+    },
+    {
+      "start": 4363,
+      "end": 4438,
+      "replace": ""
+    },
+    {
+      "start": 4441,
+      "end": 4442,
+      "replace": "resolveUiIndex"
+    },
+    {
+      "start": 4443,
+      "end": 4506,
+      "replace": ""
+    },
+    {
+      "start": 4509,
+      "end": 4510,
+      "replace": "watchUiWindow"
+    },
+    {
+      "start": 4511,
+      "end": 4958,
+      "replace": ""
+    },
+    {
+      "start": 4961,
+      "end": 4962,
+      "replace": "uiPageUrls"
+    },
+    {
+      "start": 4963,
+      "end": 4995,
+      "replace": ""
+    },
+    {
+      "start": 4998,
+      "end": 4998,
+      "replace": "onUiPages\n"
+    },
+    {
+      "start": 4999,
+      "end": 5009,
+      "replace": ""
+    },
+    {
+      "start": 5010,
+      "end": 5045,
+      "replace": "from"
+    },
+    {
+      "start": 5046,
+      "end": 5055,
+      "replace": ""
+    },
+    {
+      "start": 5056,
+      "end": 5092,
+      "replace": ""
+    },
+    {
+      "start": 5093,
+      "end": 5105,
+      "replace": "/updater/hotui"
+    },
+    {
+      "start": 5106,
+      "end": 5133,
+      "replace": "runtime"
+    },
+    {
+      "start": 5134,
+      "end": 5137,
+      "replace": "js"
+    },
+    {
+      "start": 5138,
+      "end": 5599,
+      "replace": ""
+    },
+    {
+      "start": 5600,
+      "end": 5650,
+      "replace": ""
+    },
+    {
+      "start": 5651,
+      "end": 5667,
+      "replace": ""
+    },
+    {
+      "start": 5673,
+      "end": 5684,
+      "replace": ""
+    },
+    {
+      "start": 5687,
+      "end": 5691,
+      "replace": "prepareUserData"
+    },
+    {
+      "start": 5692,
+      "end": 5695,
+      "replace": ""
+    },
+    {
+      "start": 5697,
+      "end": 5698,
+      "replace": "from"
+    },
+    {
+      "start": 5699,
+      "end": 5702,
+      "replace": ""
+    },
+    {
+      "start": 5703,
+      "end": 5783,
+      "replace": ""
+    },
+    {
+      "start": 5784,
+      "end": 5791,
+      "replace": "/profile"
+    },
+    {
+      "start": 5792,
+      "end": 5800,
+      "replace": "js"
+    },
+    {
+      "start": 5801,
+      "end": 5948,
+      "replace": ""
+    },
+    {
+      "start": 5949,
+      "end": 5982,
+      "replace": "\n\n"
+    },
+    {
+      "start": 5988,
+      "end": 5989,
+      "replace": "__dirname"
+    },
+    {
+      "start": 5992,
+      "end": 6006,
+      "replace": "path"
+    },
+    {
+      "start": 6007,
+      "end": 6013,
+      "replace": "dirname"
+    },
+    {
+      "start": 6014,
+      "end": 6038,
+      "replace": "fileURLToPath"
+    },
+    {
+      "start": 6039,
+      "end": 6097,
+      "replace": "import"
+    },
+    {
+      "start": 6098,
+      "end": 6126,
+      "replace": "meta"
+    },
+    {
+      "start": 6127,
+      "end": 6158,
+      "replace": "url"
+    },
+    {
+      "start": 6159,
+      "end": 6169,
+      "replace": ""
+    },
+    {
+      "start": 6170,
+      "end": 6223,
+      "replace": ""
+    },
+    {
+      "start": 6224,
+      "end": 6887,
+      "replace": ""
+    },
+    {
+      "start": 6888,
+      "end": 6955,
+      "replace": ""
+    },
+    {
+      "start": 6961,
+      "end": 6963,
+      "replace": "require"
+    },
+    {
+      "start": 6966,
+      "end": 6968,
+      "replace": "createRequire"
+    },
+    {
+      "start": 6985,
+      "end": 6986,
+      "replace": ";\nconst"
+    },
+    {
+      "start": 6988,
+      "end": 6989,
+      "replace": "\n  "
+    },
+    {
+      "start": 6992,
+      "end": 6996,
+      "replace": ""
+    },
+    {
+      "start": 6997,
+      "end": 7103,
+      "replace": ""
+    },
+    {
+      "start": 7106,
+      "end": 7126,
+      "replace": "BrowserWindow"
+    },
+    {
+      "start": 7130,
+      "end": 7160,
+      "replace": "Menu"
+    },
+    {
+      "start": 7164,
+      "end": 7184,
+      "replace": "ipcMain"
+    },
+    {
+      "start": 7188,
+      "end": 7228,
+      "replace": "dialog"
+    },
+    {
+      "start": 7232,
+      "end": 7260,
+      "replace": "screen"
+    },
+    {
+      "start": 7264,
+      "end": 7288,
+      "replace": "safeStorage"
+    },
+    {
+      "start": 7292,
+      "end": 7435,
+      "replace": "session"
+    },
+    {
+      "start": 7437,
+      "end": 7444,
+      "replace": ""
+    },
+    {
+      "start": 7445,
+      "end": 7472,
+      "replace": ""
+    },
+    {
+      "start": 7474,
+      "end": 7487,
+      "replace": "require"
+    },
+    {
+      "start": 7488,
+      "end": 7590,
+      "replace": ""
+    },
+    {
+      "start": 7591,
+      "end": 7598,
+      "replace": "electron"
+    },
+    {
+      "start": 7600,
+      "end": 7659,
+      "replace": ""
+    },
+    {
+      "start": 7660,
+      "end": 7737,
+      "replace": "\n"
+    },
+    {
+      "start": 7743,
+      "end": 7744,
+      "replace": "pkg"
+    },
+    {
+      "start": 7747,
+      "end": 7755,
+      "replace": "require"
+    },
+    {
+      "start": 7756,
+      "end": 7801,
+      "replace": ""
+    },
+    {
+      "start": 7802,
+      "end": 7820,
+      "replace": ""
+    },
+    {
+      "start": 7821,
+      "end": 7863,
+      "replace": ""
+    },
+    {
+      "start": 7864,
+      "end": 7939,
+      "replace": "/"
+    },
+    {
+      "start": 7940,
+      "end": 7977,
+      "replace": ""
+    },
+    {
+      "start": 7978,
+      "end": 7997,
+      "replace": "/package"
+    },
+    {
+      "start": 7998,
+      "end": 8045,
+      "replace": ""
+    },
+    {
+      "start": 8051,
+      "end": 8165,
+      "replace": ""
+    },
+    {
+      "start": 8166,
+      "end": 8256,
+      "replace": "\n\n"
+    },
+    {
+      "start": 8262,
+      "end": 8263,
+      "replace": "PRODUCT_NAME"
+    },
+    {
+      "start": 8266,
+      "end": 8267,
+      "replace": "pkg"
+    },
+    {
+      "start": 8268,
+      "end": 8275,
+      "replace": "productName"
+    },
+    {
+      "start": 8276,
+      "end": 8332,
+      "replace": ""
+    },
+    {
+      "start": 8335,
+      "end": 8588,
+      "replace": ""
+    },
+    {
+      "start": 8589,
+      "end": 8624,
+      "replace": "雅思训练"
+    },
+    {
+      "start": 8625,
+      "end": 9013,
+      "replace": ""
+    },
+    {
+      "start": 9014,
+      "end": 9015,
+      "replace": ""
+    },
+    {
+      "start": 9016,
+      "end": 9025,
+      "replace": "IELTS"
+    },
+    {
+      "start": 9026,
+      "end": 9147,
+      "replace": "Trainer\""
+    },
+    {
+      "start": 9148,
+      "end": 9928,
+      "replace": ""
+    },
+    {
+      "start": 9929,
+      "end": 9989,
+      "replace": ""
+    },
+    {
+      "start": 9995,
+      "end": 9996,
+      "replace": "APP_VERSION"
+    },
+    {
+      "start": 9999,
+      "end": 10015,
+      "replace": "pkg"
+    },
+    {
+      "start": 10016,
+      "end": 10021,
+      "replace": "version"
+    },
+    {
+      "start": 10022,
+      "end": 10471,
+      "replace": ""
+    },
+    {
+      "start": 10474,
+      "end": 10545,
+      "replace": ""
+    },
+    {
+      "start": 10546,
+      "end": 11454,
+      "replace": ""
+    },
+    {
+      "start": 11455,
+      "end": 11486,
+      "replace": ""
+    },
+    {
+      "start": 11487,
+      "end": 11494,
+      "replace": "3"
+    },
+    {
+      "start": 11495,
+      "end": 11503,
+      "replace": "3"
+    },
+    {
+      "start": 11504,
+      "end": 11524,
+      "replace": ""
+    },
+    {
+      "start": 11526,
+      "end": 11604,
+      "replace": ""
+    },
+    {
+      "start": 11610,
+      "end": 11611,
+      "replace": "DEV_SERVER_URL"
+    },
+    {
+      "start": 11614,
+      "end": 11628,
+      "replace": "process"
+    },
+    {
+      "start": 11629,
+      "end": 11704,
+      "replace": "env"
+    },
+    {
+      "start": 11705,
+      "end": 11728,
+      "replace": "VITE_DEV_SERVER_URL"
+    },
+    {
+      "start": 11729,
+      "end": 11755,
+      "replace": "||"
+    },
+    {
+      "start": 11758,
+      "end": 11760,
+      "replace": ""
+    },
+    {
+      "start": 11761,
+      "end": 11888,
+      "replace": ""
+    },
+    {
+      "start": 11889,
+      "end": 12039,
+      "replace": ""
+    },
+    {
+      "start": 12045,
+      "end": 12046,
+      "replace": "IS_MAC"
+    },
+    {
+      "start": 12049,
+      "end": 12087,
+      "replace": "process"
+    },
+    {
+      "start": 12088,
+      "end": 12102,
+      "replace": "platform"
+    },
+    {
+      "start": 12103,
+      "end": 12105,
+      "replace": ""
+    },
+    {
+      "start": 12106,
+      "end": 12126,
+      "replace": ""
+    },
+    {
+      "start": 12127,
+      "end": 12142,
+      "replace": ""
+    },
+    {
+      "start": 12144,
+      "end": 12378,
+      "replace": ""
+    },
+    {
+      "start": 12379,
+      "end": 12387,
+      "replace": "darwin"
+    },
+    {
+      "start": 12388,
+      "end": 12549,
+      "replace": ""
+    },
+    {
+      "start": 12551,
+      "end": 12575,
+      "replace": ""
+    },
+    {
+      "start": 12581,
+      "end": 12582,
+      "replace": "IS_DEV"
+    },
+    {
+      "start": 12585,
+      "end": 12586,
+      "replace": "Boolean"
+    },
+    {
+      "start": 12587,
+      "end": 12597,
+      "replace": "DEV_SERVER_URL"
+    },
+    {
+      "start": 12598,
+      "end": 12733,
+      "replace": ""
+    },
+    {
+      "start": 12734,
+      "end": 12853,
+      "replace": ""
+    },
+    {
+      "start": 12854,
+      "end": 12905,
+      "replace": ""
+    },
+    {
+      "start": 12911,
+      "end": 12912,
+      "replace": "INDEX_HTML"
+    },
+    {
+      "start": 12915,
+      "end": 12921,
+      "replace": "newUiIndexHtml"
+    },
+    {
+      "start": 12922,
+      "end": 12926,
+      "replace": "__dirname"
+    },
+    {
+      "start": 12928,
+      "end": 13041,
+      "replace": ""
+    },
+    {
+      "start": 13042,
       "end": 13072,
-      "replace": "throw new Error(\"localapp: 本地版不支持导入 .xxpack 资源包（已去掉 powershell 依赖）\"); // localapp: 不再调用 powershell.exe\n  "
+      "replace": ""
     },
     {
-      "start": 44557,
-      "end": 44557,
-      "replace": "localappUpdaterEnabled = !1; // localapp: 关闭 electron-updater 自动更新与更新策略请求\nconst "
+      "start": 13078,
+      "end": 13079,
+      "replace": "CDP_PORT"
     },
     {
-      "start": 45059,
-      "end": 45071,
-      "replace": "localappUpdaterEnabled"
+      "start": 13082,
+      "end": 13158,
+      "replace": "process"
     },
     {
-      "start": 45209,
-      "end": 45221,
-      "replace": "localappUpdaterEnabled"
+      "start": 13159,
+      "end": 13161,
+      "replace": "env"
     },
     {
-      "start": 45331,
-      "end": 45343,
-      "replace": "localappUpdaterEnabled"
+      "start": 13162,
+      "end": 13267,
+      "replace": "TRAINER_LOCAL_CDP_PORT"
     },
     {
-      "start": 45372,
-      "end": 45384,
-      "replace": "localappUpdaterEnabled"
+      "start": 13268,
+      "end": 13301,
+      "replace": "||"
     },
     {
-      "start": 47208,
-      "end": 47220,
-      "replace": "localappUpdaterEnabled"
+      "start": 13302,
+      "end": 13508,
+      "replace": ""
     },
     {
-      "start": 47250,
-      "end": 47262,
-      "replace": "localappUpdaterEnabled"
+      "start": 13519,
+      "end": 13626,
+      "replace": ""
     },
     {
-      "start": 48204,
-      "end": 48216,
-      "replace": "localappUpdaterEnabled"
+      "start": 13627,
+      "end": 13644,
+      "replace": "TRAINER_REMOTE_DEBUGGING_PORT"
     },
     {
-      "start": 51101,
-      "end": 51113,
-      "replace": "localappUpdaterEnabled"
+      "start": 13645,
+      "end": 13768,
+      "replace": ""
+    },
+    {
+      "start": 13771,
+      "end": 14050,
+      "replace": ""
+    },
+    {
+      "start": 14051,
+      "end": 14057,
+      "replace": ""
+    },
+    {
+      "start": 14058,
+      "end": 14260,
+      "replace": ""
+    },
+    {
+      "start": 14261,
+      "end": 14368,
+      "replace": "\n\n"
+    },
+    {
+      "start": 14374,
+      "end": 14375,
+      "replace": "TITLEBAR_HEIGHT"
+    },
+    {
+      "start": 14378,
+      "end": 14431,
+      "replace": "56"
+    },
+    {
+      "start": 14432,
+      "end": 14496,
+      "replace": ""
+    },
+    {
+      "start": 14497,
+      "end": 14527,
+      "replace": ""
+    },
+    {
+      "start": 14533,
+      "end": 14534,
+      "replace": "DEFAULT_SIZE"
+    },
+    {
+      "start": 14537,
+      "end": 14737,
+      "replace": ""
+    },
+    {
+      "start": 14738,
+      "end": 14752,
+      "replace": ""
+    },
+    {
+      "start": 14753,
+      "end": 14791,
+      "replace": "width"
+    },
+    {
+      "start": 14793,
+      "end": 14804,
+      "replace": "1280"
+    },
+    {
+      "start": 14805,
+      "end": 14829,
+      "replace": ""
+    },
+    {
+      "start": 14830,
+      "end": 14844,
+      "replace": "height"
+    },
+    {
+      "start": 14846,
+      "end": 14863,
+      "replace": "820"
+    },
+    {
+      "start": 14864,
+      "end": 15039,
+      "replace": ""
+    },
+    {
+      "start": 15042,
+      "end": 15066,
+      "replace": ""
+    },
+    {
+      "start": 15072,
+      "end": 15073,
+      "replace": "MIN_SIZE"
+    },
+    {
+      "start": 15076,
+      "end": 15207,
+      "replace": ""
+    },
+    {
+      "start": 15208,
+      "end": 15216,
+      "replace": ""
+    },
+    {
+      "start": 15217,
+      "end": 15477,
+      "replace": "width"
+    },
+    {
+      "start": 15479,
+      "end": 15507,
+      "replace": "1024"
+    },
+    {
+      "start": 15508,
+      "end": 15525,
+      "replace": ""
+    },
+    {
+      "start": 15526,
+      "end": 15582,
+      "replace": "height"
+    },
+    {
+      "start": 15584,
+      "end": 15599,
+      "replace": "700"
+    },
+    {
+      "start": 15600,
+      "end": 15621,
+      "replace": ""
+    },
+    {
+      "start": 15622,
+      "end": 15650,
+      "replace": ""
+    },
+    {
+      "start": 15652,
+      "end": 16040,
+      "replace": ""
+    },
+    {
+      "start": 16046,
+      "end": 16047,
+      "replace": "BOUNDS_FILE"
+    },
+    {
+      "start": 16050,
+      "end": 16119,
+      "replace": ""
+    },
+    {
+      "start": 16120,
+      "end": 16187,
+      "replace": "main-window-bounds"
+    },
+    {
+      "start": 16188,
+      "end": 16188,
+      "replace": "json"
+    },
+    {
+      "start": 16189,
+      "end": 16190,
+      "replace": ""
+    },
+    {
+      "start": 16191,
+      "end": 16342,
+      "replace": ""
+    },
+    {
+      "start": 16343,
+      "end": 16369,
+      "replace": ""
+    },
+    {
+      "start": 16375,
+      "end": 16376,
+      "replace": "BOUNDS_DEBOUNCE_MS"
+    },
+    {
+      "start": 16379,
+      "end": 16550,
+      "replace": "300"
+    },
+    {
+      "start": 16551,
+      "end": 16731,
+      "replace": ""
+    },
+    {
+      "start": 16732,
+      "end": 16753,
+      "replace": ""
+    },
+    {
+      "start": 16759,
+      "end": 16760,
+      "replace": "STARTUP_LOG_FILE"
+    },
+    {
+      "start": 16763,
+      "end": 16796,
+      "replace": ""
+    },
+    {
+      "start": 16797,
+      "end": 16850,
+      "replace": "startup"
+    },
+    {
+      "start": 16851,
+      "end": 16863,
+      "replace": "log"
+    },
+    {
+      "start": 16864,
+      "end": 16943,
+      "replace": ""
+    },
+    {
+      "start": 16944,
+      "end": 17103,
+      "replace": ""
+    },
+    {
+      "start": 17104,
+      "end": 17128,
+      "replace": ""
+    },
+    {
+      "start": 17134,
+      "end": 17135,
+      "replace": "STARTUP_LOG_MAX_BYTES"
+    },
+    {
+      "start": 17138,
+      "end": 17153,
+      "replace": "512"
+    },
+    {
+      "start": 17154,
+      "end": 17156,
+      "replace": "*"
+    },
+    {
+      "start": 17157,
+      "end": 17258,
+      "replace": "1024"
+    },
+    {
+      "start": 17259,
+      "end": 17390,
+      "replace": ""
+    },
+    {
+      "start": 17391,
+      "end": 17412,
+      "replace": ""
+    },
+    {
+      "start": 17418,
+      "end": 17419,
+      "replace": "DEFAULT_OVERLAY"
+    },
+    {
+      "start": 17422,
+      "end": 17550,
+      "replace": ""
+    },
+    {
+      "start": 17551,
+      "end": 17576,
+      "replace": ""
+    },
+    {
+      "start": 17577,
+      "end": 17601,
+      "replace": "color"
+    },
+    {
+      "start": 17603,
+      "end": 17675,
+      "replace": ""
+    },
+    {
+      "start": 17676,
+      "end": 17682,
+      "replace": "#F5F4ED"
+    },
+    {
+      "start": 17684,
+      "end": 17697,
+      "replace": ""
+    },
+    {
+      "start": 17698,
+      "end": 18152,
+      "replace": "symbolColor"
+    },
+    {
+      "start": 18154,
+      "end": 18210,
+      "replace": ""
+    },
+    {
+      "start": 18211,
+      "end": 18217,
+      "replace": "#232427"
+    },
+    {
+      "start": 18218,
+      "end": 18220,
+      "replace": ""
+    },
+    {
+      "start": 18221,
+      "end": 18293,
+      "replace": ""
+    },
+    {
+      "start": 18294,
+      "end": 18296,
+      "replace": ""
+    },
+    {
+      "start": 18297,
+      "end": 18302,
+      "replace": "\n\nlet"
+    },
+    {
+      "start": 18303,
+      "end": 18320,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 18321,
+      "end": 18415,
+      "replace": ""
+    },
+    {
+      "start": 18417,
+      "end": 18486,
+      "replace": "null"
+    },
+    {
+      "start": 18487,
+      "end": 19353,
+      "replace": "\n\n"
+    },
+    {
+      "start": 19354,
+      "end": 19356,
+      "replace": ""
+    },
+    {
+      "start": 19357,
+      "end": 19359,
+      "replace": ""
+    },
+    {
+      "start": 19360,
+      "end": 19380,
+      "replace": "----------------------------------------------------------------"
+    },
+    {
+      "start": 19381,
+      "end": 19448,
+      "replace": "用户数据目录与单实例初始化\n"
+    },
+    {
+      "start": 19454,
+      "end": 19455,
+      "replace": "defaultUserData"
+    },
+    {
+      "start": 19456,
+      "end": 19472,
+      "replace": ""
+    },
+    {
+      "start": 19473,
+      "end": 19475,
+      "replace": ""
+    },
+    {
+      "start": 19476,
+      "end": 19555,
+      "replace": ""
+    },
+    {
+      "start": 19559,
+      "end": 19587,
+      "replace": ""
+    },
+    {
+      "start": 19593,
+      "end": 19634,
+      "replace": "app"
+    },
+    {
+      "start": 19635,
+      "end": 19642,
+      "replace": "getPath"
+    },
+    {
+      "start": 19643,
+      "end": 19657,
+      "replace": ""
+    },
+    {
+      "start": 19658,
+      "end": 19659,
+      "replace": "appData"
+    },
+    {
+      "start": 19661,
+      "end": 19662,
+      "replace": ""
+    },
+    {
+      "start": 19664,
+      "end": 19732,
+      "replace": ""
+    },
+    {
+      "start": 19733,
+      "end": 20294,
+      "replace": "ielts"
+    },
+    {
+      "start": 20295,
+      "end": 20301,
+      "replace": "trainer"
+    },
+    {
+      "start": 20302,
+      "end": 20319,
+      "replace": ""
+    },
+    {
+      "start": 20320,
+      "end": 20395,
+      "replace": ""
+    },
+    {
+      "start": 20397,
+      "end": 20421,
+      "replace": ""
+    },
+    {
+      "start": 20427,
+      "end": 20428,
+      "replace": "userDataOverride"
+    },
+    {
+      "start": 20431,
+      "end": 20437,
+      "replace": "app"
+    },
+    {
+      "start": 20438,
+      "end": 20453,
+      "replace": "commandLine?"
+    },
+    {
+      "start": 20454,
+      "end": 20625,
+      "replace": "getSwitchValue"
+    },
+    {
+      "start": 20626,
+      "end": 20641,
+      "replace": ""
+    },
+    {
+      "start": 20642,
+      "end": 20646,
+      "replace": ""
+    },
+    {
+      "start": 20647,
+      "end": 20730,
+      "replace": ""
+    },
+    {
+      "start": 20731,
+      "end": 20917,
+      "replace": "user"
+    },
+    {
+      "start": 20918,
+      "end": 20925,
+      "replace": "data"
+    },
+    {
+      "start": 20926,
+      "end": 20928,
+      "replace": "dir"
+    },
+    {
+      "start": 20929,
+      "end": 20959,
+      "replace": ""
+    },
+    {
+      "start": 20964,
+      "end": 21539,
+      "replace": "undefined"
+    },
+    {
+      "start": 21541,
+      "end": 21562,
+      "replace": ""
+    },
+    {
+      "start": 21568,
+      "end": 21569,
+      "replace": "profile"
+    },
+    {
+      "start": 21572,
+      "end": 21574,
+      "replace": "prepareUserData"
+    },
+    {
+      "start": 21575,
+      "end": 21586,
+      "replace": "app"
+    },
+    {
+      "start": 21587,
+      "end": 21614,
+      "replace": "getPath"
+    },
+    {
+      "start": 21616,
+      "end": 21649,
+      "replace": "appData"
+    },
+    {
+      "start": 21651,
+      "end": 21746,
+      "replace": ""
+    },
+    {
+      "start": 21748,
+      "end": 21886,
+      "replace": "defaultUserData"
+    },
+    {
+      "start": 21888,
+      "end": 21915,
+      "replace": "userDataOverride"
+    },
+    {
+      "start": 21916,
+      "end": 21931,
+      "replace": ""
+    },
+    {
+      "start": 21932,
+      "end": 21937,
+      "replace": "\n"
+    },
+    {
+      "start": 21942,
+      "end": 21943,
+      "replace": "profile"
+    },
+    {
+      "start": 21944,
+      "end": 21956,
+      "replace": "busy"
+    },
+    {
+      "start": 21957,
+      "end": 21970,
+      "replace": ""
+    },
+    {
+      "start": 21971,
+      "end": 22024,
+      "replace": ""
+    },
+    {
+      "start": 22025,
+      "end": 22120,
+      "replace": ""
+    },
+    {
+      "start": 22123,
+      "end": 22222,
+      "replace": ""
+    },
+    {
+      "start": 22227,
+      "end": 22237,
+      "replace": ""
+    },
+    {
+      "start": 22238,
+      "end": 22243,
+      "replace": "fs"
+    },
+    {
+      "start": 22244,
+      "end": 22251,
+      "replace": "mkdirSync"
+    },
+    {
+      "start": 22252,
+      "end": 22505,
+      "replace": "profile"
+    },
+    {
+      "start": 22506,
+      "end": 22652,
+      "replace": "path"
+    },
+    {
+      "start": 22654,
+      "end": 22733,
+      "replace": ""
+    },
+    {
+      "start": 22734,
+      "end": 22767,
+      "replace": ""
+    },
+    {
+      "start": 22768,
+      "end": 23527,
+      "replace": "recursive"
+    },
+    {
+      "start": 23529,
+      "end": 23532,
+      "replace": "true"
+    },
+    {
+      "start": 23533,
+      "end": 23764,
+      "replace": ""
+    },
+    {
+      "start": 23766,
+      "end": 25168,
+      "replace": ""
+    },
+    {
+      "start": 25169,
+      "end": 25180,
+      "replace": ""
+    },
+    {
+      "start": 25181,
+      "end": 25748,
+      "replace": ""
+    },
+    {
+      "start": 25749,
+      "end": 25754,
+      "replace": ""
+    },
+    {
+      "start": 25755,
+      "end": 25762,
+      "replace": "catch"
+    },
+    {
+      "start": 25764,
+      "end": 25782,
+      "replace": ""
+    },
+    {
+      "start": 25783,
+      "end": 25805,
+      "replace": ""
+    },
+    {
+      "start": 25808,
+      "end": 25816,
+      "replace": "app"
+    },
+    {
+      "start": 25817,
+      "end": 25826,
+      "replace": "setPath"
+    },
+    {
+      "start": 25827,
+      "end": 26522,
+      "replace": ""
+    },
+    {
+      "start": 26523,
+      "end": 26523,
+      "replace": "userData"
+    },
+    {
+      "start": 26525,
+      "end": 26539,
+      "replace": ""
+    },
+    {
+      "start": 26540,
+      "end": 26564,
+      "replace": "profile"
+    },
+    {
+      "start": 26565,
+      "end": 26577,
+      "replace": "path"
+    },
+    {
+      "start": 26578,
+      "end": 26717,
+      "replace": ""
+    },
+    {
+      "start": 26721,
+      "end": 26767,
+      "replace": "app"
+    },
+    {
+      "start": 26768,
+      "end": 26843,
+      "replace": "setName"
+    },
+    {
+      "start": 26844,
+      "end": 26854,
+      "replace": "PRODUCT_NAME"
+    },
+    {
+      "start": 26855,
+      "end": 27165,
+      "replace": ""
+    },
+    {
+      "start": 27167,
+      "end": 27177,
+      "replace": "if"
+    },
+    {
+      "start": 27178,
+      "end": 27180,
+      "replace": ""
+    },
+    {
+      "start": 27181,
+      "end": 27201,
+      "replace": "process"
+    },
+    {
+      "start": 27202,
+      "end": 27227,
+      "replace": "platform"
+    },
+    {
+      "start": 27228,
+      "end": 28040,
+      "replace": ""
+    },
+    {
+      "start": 28041,
+      "end": 28064,
+      "replace": ""
+    },
+    {
+      "start": 28065,
+      "end": 28084,
+      "replace": ""
+    },
+    {
+      "start": 28086,
+      "end": 28123,
+      "replace": ""
+    },
+    {
+      "start": 28124,
+      "end": 28124,
+      "replace": "win32"
+    },
+    {
+      "start": 28125,
+      "end": 28130,
+      "replace": ""
+    },
+    {
+      "start": 28131,
+      "end": 29231,
+      "replace": ""
+    },
+    {
+      "start": 29234,
+      "end": 29255,
+      "replace": "typeof"
+    },
+    {
+      "start": 29256,
+      "end": 29268,
+      "replace": "app"
+    },
+    {
+      "start": 29269,
+      "end": 29281,
+      "replace": "setAppUserModelId"
+    },
+    {
+      "start": 29282,
+      "end": 29316,
+      "replace": ""
+    },
+    {
+      "start": 29320,
+      "end": 29974,
+      "replace": ""
+    },
+    {
+      "start": 29975,
+      "end": 29989,
+      "replace": ""
+    },
+    {
+      "start": 29997,
+      "end": 30087,
+      "replace": ""
+    },
+    {
+      "start": 30088,
+      "end": 30097,
+      "replace": ""
+    },
+    {
+      "start": 30098,
+      "end": 30110,
+      "replace": ""
+    },
+    {
+      "start": 30111,
+      "end": 30120,
+      "replace": ""
+    },
+    {
+      "start": 30124,
+      "end": 30209,
+      "replace": "app"
+    },
+    {
+      "start": 30210,
+      "end": 30213,
+      "replace": "setAppUserModelId"
+    },
+    {
+      "start": 30214,
+      "end": 30986,
+      "replace": ""
+    },
+    {
+      "start": 30987,
+      "end": 30990,
+      "replace": "org"
+    },
+    {
+      "start": 30991,
+      "end": 31085,
+      "replace": "ieltstrainer"
+    },
+    {
+      "start": 31086,
+      "end": 31183,
+      "replace": "desktop"
+    },
+    {
+      "start": 31184,
+      "end": 31207,
+      "replace": ""
+    },
+    {
+      "start": 31209,
+      "end": 31246,
+      "replace": ""
+    },
+    {
+      "start": 31249,
+      "end": 31299,
+      "replace": ""
+    },
+    {
+      "start": 31303,
+      "end": 31305,
+      "replace": "CDP_PORT"
+    },
+    {
+      "start": 31307,
+      "end": 31320,
+      "replace": "app"
+    },
+    {
+      "start": 31321,
+      "end": 31381,
+      "replace": "commandLine"
+    },
+    {
+      "start": 31382,
+      "end": 31390,
+      "replace": "appendSwitch"
+    },
+    {
+      "start": 31391,
+      "end": 31543,
+      "replace": ""
+    },
+    {
+      "start": 31544,
+      "end": 31544,
+      "replace": "remote-debugging-port"
+    },
+    {
+      "start": 31545,
+      "end": 31653,
+      "replace": ""
+    },
+    {
+      "start": 31655,
+      "end": 31682,
+      "replace": "CDP_PORT"
+    },
+    {
+      "start": 31684,
+      "end": 31742,
+      "replace": "\n\n"
+    },
+    {
+      "start": 31743,
+      "end": 31745,
+      "replace": ""
+    },
+    {
+      "start": 31746,
+      "end": 31749,
+      "replace": ""
+    },
+    {
+      "start": 31750,
+      "end": 32381,
+      "replace": ""
+    },
+    {
+      "start": 32382,
+      "end": 32424,
+      "replace": ""
+    },
+    {
+      "start": 32425,
+      "end": 32469,
+      "replace": ""
+    },
+    {
+      "start": 32470,
+      "end": 32474,
+      "replace": ""
+    },
+    {
+      "start": 32475,
+      "end": 32479,
+      "replace": ""
+    },
+    {
+      "start": 32480,
+      "end": 32532,
+      "replace": ""
+    },
+    {
+      "start": 32533,
+      "end": 32537,
+      "replace": ""
+    },
+    {
+      "start": 32538,
+      "end": 32542,
+      "replace": ""
+    },
+    {
+      "start": 32543,
+      "end": 32599,
+      "replace": ""
+    },
+    {
+      "start": 32600,
+      "end": 32604,
+      "replace": ""
+    },
+    {
+      "start": 32605,
+      "end": 32610,
+      "replace": ""
+    },
+    {
+      "start": 32611,
+      "end": 32818,
+      "replace": ""
+    },
+    {
+      "start": 32819,
+      "end": 32850,
+      "replace": ""
+    },
+    {
+      "start": 32851,
+      "end": 33072,
+      "replace": ""
+    },
+    {
+      "start": 33073,
+      "end": 33104,
+      "replace": ""
+    },
+    {
+      "start": 33105,
+      "end": 33625,
+      "replace": ""
+    },
+    {
+      "start": 33626,
+      "end": 33628,
+      "replace": ""
+    },
+    {
+      "start": 33629,
+      "end": 33631,
+      "replace": ""
+    },
+    {
+      "start": 33632,
+      "end": 33635,
+      "replace": ""
+    },
+    {
+      "start": 33636,
+      "end": 33653,
+      "replace": "---------------------------------------------"
+    },
+    {
+      "start": 33654,
+      "end": 33665,
+      "replace": "启动诊断日志（自动脱敏）"
+    },
+    {
+      "start": 33666,
+      "end": 33668,
+      "replace": ""
+    },
+    {
+      "start": 33677,
+      "end": 33679,
+      "replace": "redactText"
+    },
+    {
+      "start": 33680,
+      "end": 33681,
+      "replace": "text"
+    },
+    {
+      "start": 33687,
+      "end": 33726,
+      "replace": ""
+    },
+    {
+      "start": 33733,
+      "end": 33936,
+      "replace": ""
+    },
+    {
+      "start": 33943,
+      "end": 33944,
+      "replace": "text"
+    },
+    {
+      "start": 33945,
+      "end": 34009,
+      "replace": ""
+    },
+    {
+      "start": 34014,
+      "end": 34133,
+      "replace": ""
+    },
+    {
+      "start": 34134,
+      "end": 34137,
+      "replace": "replace"
+    },
+    {
+      "start": 34138,
+      "end": 34298,
+      "replace": ""
+    },
+    {
+      "start": 34299,
+      "end": 34330,
+      "replace": ""
+    },
+    {
+      "start": 34331,
+      "end": 34443,
+      "replace": "[?"
+    },
+    {
+      "start": 34444,
+      "end": 34456,
+      "replace": "]"
+    },
+    {
+      "start": 34457,
+      "end": 34506,
+      "replace": ""
+    },
+    {
+      "start": 34507,
+      "end": 34545,
+      "replace": ""
+    },
+    {
+      "start": 34546,
+      "end": 34586,
+      "replace": "code"
+    },
+    {
+      "start": 34587,
+      "end": 34587,
+      "replace": "state"
+    },
+    {
+      "start": 34588,
+      "end": 34620,
+      "replace": "token"
+    },
+    {
+      "start": 34621,
+      "end": 34662,
+      "replace": "password"
+    },
+    {
+      "start": 34663,
+      "end": 34663,
+      "replace": "secret"
+    },
+    {
+      "start": 34664,
+      "end": 34700,
+      "replace": "authorization"
+    },
+    {
+      "start": 34701,
+      "end": 34701,
+      "replace": "access_token"
+    },
+    {
+      "start": 34702,
+      "end": 34729,
+      "replace": "refresh_token"
+    },
+    {
+      "start": 34730,
+      "end": 34793,
+      "replace": ""
+    },
+    {
+      "start": 34794,
+      "end": 34846,
+      "replace": ""
+    },
+    {
+      "start": 34847,
+      "end": 34861,
+      "replace": "[^"
+    },
+    {
+      "start": 34862,
+      "end": 34887,
+      "replace": "\\s]+/gi"
+    },
+    {
+      "start": 34890,
+      "end": 34901,
+      "replace": "$1"
+    },
+    {
+      "start": 34902,
+      "end": 34915,
+      "replace": "redacted"
+    },
+    {
+      "start": 34916,
+      "end": 34945,
+      "replace": ""
+    },
+    {
+      "start": 34946,
+      "end": 35023,
+      "replace": ""
+    },
+    {
+      "start": 35024,
+      "end": 35095,
+      "replace": "\n    "
+    },
+    {
+      "start": 35096,
+      "end": 35100,
+      "replace": "replace"
+    },
+    {
+      "start": 35101,
+      "end": 35216,
+      "replace": ""
+    },
+    {
+      "start": 35220,
+      "end": 35235,
+      "replace": "Bearer\\s"
+    },
+    {
+      "start": 35236,
+      "end": 35242,
+      "replace": ")"
+    },
+    {
+      "start": 35243,
+      "end": 35244,
+      "replace": "A"
+    },
+    {
+      "start": 35245,
+      "end": 35455,
+      "replace": "Za"
+    },
+    {
+      "start": 35456,
+      "end": 35459,
+      "replace": "z0"
+    },
+    {
+      "start": 35460,
+      "end": 35585,
+      "replace": "9"
+    },
+    {
+      "start": 35586,
+      "end": 35876,
+      "replace": "_"
+    },
+    {
+      "start": 35877,
+      "end": 35929,
+      "replace": "]+"
+    },
+    {
+      "start": 35930,
+      "end": 36075,
+      "replace": "gi"
+    },
+    {
+      "start": 36078,
+      "end": 36094,
+      "replace": "$1[redacted]"
+    },
+    {
+      "start": 36095,
+      "end": 36102,
+      "replace": ""
+    },
+    {
+      "start": 36103,
+      "end": 37076,
+      "replace": ""
+    },
+    {
+      "start": 37079,
+      "end": 37080,
+      "replace": "\n\n"
+    },
+    {
+      "start": 37089,
+      "end": 37091,
+      "replace": "serializeValue"
+    },
+    {
+      "start": 37092,
+      "end": 37208,
+      "replace": "val"
+    },
+    {
+      "start": 37209,
+      "end": 37212,
+      "replace": ""
+    },
+    {
+      "start": 37217,
+      "end": 37223,
+      "replace": "if"
+    },
+    {
+      "start": 37224,
+      "end": 37259,
+      "replace": ""
+    },
+    {
+      "start": 37260,
+      "end": 37279,
+      "replace": "val"
+    },
+    {
+      "start": 37280,
+      "end": 37299,
+      "replace": "instanceof"
+    },
+    {
+      "start": 37300,
+      "end": 37303,
+      "replace": "Error"
+    },
+    {
+      "start": 37304,
+      "end": 37315,
+      "replace": ""
+    },
+    {
+      "start": 37316,
+      "end": 37477,
+      "replace": ""
+    },
+    {
+      "start": 37478,
+      "end": 37552,
+      "replace": ""
+    },
+    {
+      "start": 37557,
+      "end": 37827,
+      "replace": ""
+    },
+    {
+      "start": 37834,
+      "end": 37884,
+      "replace": ""
+    },
+    {
+      "start": 37885,
+      "end": 37898,
+      "replace": "\n      name"
+    },
+    {
+      "start": 37900,
+      "end": 37923,
+      "replace": "val"
+    },
+    {
+      "start": 37924,
+      "end": 37942,
+      "replace": "name"
+    },
+    {
+      "start": 37943,
+      "end": 37957,
+      "replace": "\n      message"
+    },
+    {
+      "start": 37959,
+      "end": 38010,
+      "replace": "redactText"
+    },
+    {
+      "start": 38011,
+      "end": 38013,
+      "replace": "val"
+    },
+    {
+      "start": 38014,
+      "end": 38019,
+      "replace": "message"
+    },
+    {
+      "start": 38021,
+      "end": 38021,
+      "replace": "\n      stack:"
+    },
+    {
+      "start": 38022,
+      "end": 38029,
+      "replace": "val"
+    },
+    {
+      "start": 38030,
+      "end": 38044,
+      "replace": "stack"
+    },
+    {
+      "start": 38045,
+      "end": 38076,
+      "replace": ""
+    },
+    {
+      "start": 38078,
+      "end": 38090,
+      "replace": "redactText"
+    },
+    {
+      "start": 38091,
+      "end": 38092,
+      "replace": "val"
+    },
+    {
+      "start": 38093,
+      "end": 38098,
+      "replace": "stack"
+    },
+    {
+      "start": 38100,
+      "end": 38104,
+      "replace": "slice"
+    },
+    {
+      "start": 38105,
+      "end": 38134,
+      "replace": "0"
+    },
+    {
+      "start": 38136,
+      "end": 38154,
+      "replace": "4000"
+    },
+    {
+      "start": 38156,
+      "end": 38173,
+      "replace": ""
+    },
+    {
+      "start": 38175,
+      "end": 38188,
+      "replace": "undefined"
+    },
+    {
+      "start": 38193,
+      "end": 38400,
+      "replace": ""
+    },
+    {
+      "start": 38401,
+      "end": 38402,
+      "replace": ""
+    },
+    {
+      "start": 38403,
+      "end": 38404,
+      "replace": "\n  "
+    },
+    {
+      "start": 38405,
+      "end": 38430,
+      "replace": ""
+    },
+    {
+      "start": 38433,
+      "end": 38441,
+      "replace": ""
+    },
+    {
+      "start": 38448,
+      "end": 38461,
+      "replace": "typeof"
+    },
+    {
+      "start": 38462,
+      "end": 38463,
+      "replace": "val"
+    },
+    {
+      "start": 38465,
+      "end": 38506,
+      "replace": ""
+    },
+    {
+      "start": 38507,
+      "end": 38507,
+      "replace": "="
+    },
+    {
+      "start": 38508,
+      "end": 38888,
+      "replace": ""
+    },
+    {
+      "start": 38889,
+      "end": 38896,
+      "replace": "string"
+    },
+    {
+      "start": 38897,
+      "end": 38912,
+      "replace": ""
+    },
+    {
+      "start": 38913,
+      "end": 38924,
+      "replace": ""
+    },
+    {
+      "start": 38926,
+      "end": 38927,
+      "replace": "redactText"
+    },
+    {
+      "start": 38928,
+      "end": 38938,
+      "replace": "val"
+    },
+    {
+      "start": 38939,
+      "end": 38943,
+      "replace": ""
+    },
+    {
+      "start": 38944,
+      "end": 39053,
+      "replace": ""
+    },
+    {
+      "start": 39062,
+      "end": 39064,
+      "replace": "4000"
+    },
+    {
+      "start": 39068,
+      "end": 39304,
+      "replace": "val"
+    },
+    {
+      "start": 39307,
+      "end": 39308,
+      "replace": "\n\n"
+    },
+    {
+      "start": 39317,
+      "end": 39319,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 39320,
+      "end": 39375,
+      "replace": "event"
+    },
+    {
+      "start": 39377,
+      "end": 39399,
+      "replace": "fields"
+    },
+    {
+      "start": 39400,
+      "end": 39881,
+      "replace": ""
+    },
+    {
+      "start": 39882,
+      "end": 39883,
+      "replace": ""
+    },
+    {
+      "start": 39884,
+      "end": 39886,
+      "replace": ""
+    },
+    {
+      "start": 39887,
+      "end": 39888,
+      "replace": ""
+    },
+    {
+      "start": 39889,
+      "end": 39895,
+      "replace": ""
+    },
+    {
+      "start": 39896,
+      "end": 39918,
+      "replace": ""
+    },
+    {
+      "start": 39919,
+      "end": 40005,
+      "replace": ""
+    },
+    {
+      "start": 40009,
+      "end": 40055,
+      "replace": ""
+    },
+    {
+      "start": 40071,
+      "end": 40072,
+      "replace": "logPath"
+    },
+    {
+      "start": 40075,
+      "end": 40077,
+      "replace": "path.join"
+    },
+    {
+      "start": 40078,
+      "end": 40093,
+      "replace": "app"
+    },
+    {
+      "start": 40094,
+      "end": 40185,
+      "replace": "getPath"
+    },
+    {
+      "start": 40186,
+      "end": 40207,
+      "replace": ""
+    },
+    {
+      "start": 40208,
+      "end": 40216,
+      "replace": "userData"
+    },
+    {
+      "start": 40217,
+      "end": 40217,
+      "replace": "),"
+    },
+    {
+      "start": 40218,
+      "end": 40220,
+      "replace": ""
+    },
+    {
+      "start": 40221,
+      "end": 40229,
+      "replace": "logs"
+    },
+    {
+      "start": 40230,
+      "end": 40240,
+      "replace": ""
+    },
+    {
+      "start": 40241,
+      "end": 40263,
+      "replace": ""
+    },
+    {
+      "start": 40264,
+      "end": 40287,
+      "replace": "STARTUP_LOG_FILE"
+    },
+    {
+      "start": 40294,
+      "end": 40357,
+      "replace": "fs"
+    },
+    {
+      "start": 40368,
+      "end": 40369,
+      "replace": "path.dirname(logPath)"
+    },
+    {
+      "start": 40384,
+      "end": 40386,
+      "replace": "true"
+    },
+    {
+      "start": 40395,
+      "end": 40400,
+      "replace": "if"
+    },
+    {
+      "start": 40401,
+      "end": 40406,
+      "replace": "(fs"
+    },
+    {
+      "start": 40407,
+      "end": 40411,
+      "replace": "existsSync"
+    },
+    {
+      "start": 40412,
+      "end": 40417,
+      "replace": "logPath"
+    },
+    {
+      "start": 40418,
+      "end": 40419,
+      "replace": ""
+    },
+    {
+      "start": 40420,
+      "end": 40421,
+      "replace": "&&"
+    },
+    {
+      "start": 40422,
+      "end": 40429,
+      "replace": "fs"
+    },
+    {
+      "start": 40430,
+      "end": 40471,
+      "replace": ""
+    },
+    {
+      "start": 40480,
+      "end": 40481,
+      "replace": "logPath"
+    },
+    {
+      "start": 40487,
+      "end": 40494,
+      "replace": ""
+    },
+    {
+      "start": 40495,
+      "end": 40568,
+      "replace": ""
+    },
+    {
+      "start": 40570,
+      "end": 40571,
+      "replace": "STARTUP_LOG_MAX_BYTES"
+    },
+    {
+      "start": 40581,
+      "end": 40596,
+      "replace": "fs"
+    },
+    {
+      "start": 40597,
+      "end": 40603,
+      "replace": "renameSync"
+    },
+    {
+      "start": 40604,
+      "end": 40605,
+      "replace": "logPath"
+    },
+    {
+      "start": 40607,
+      "end": 40607,
+      "replace": "`$"
+    },
+    {
+      "start": 40608,
+      "end": 40619,
+      "replace": "logPath"
+    },
+    {
+      "start": 40620,
+      "end": 40668,
+      "replace": ""
+    },
+    {
+      "start": 40669,
+      "end": 40684,
+      "replace": "1`"
+    },
+    {
+      "start": 40686,
+      "end": 40757,
+      "replace": ""
+    },
+    {
+      "start": 40768,
+      "end": 40774,
+      "replace": "const"
+    },
+    {
+      "start": 40775,
+      "end": 40794,
+      "replace": "entry"
+    },
+    {
+      "start": 40795,
+      "end": 40797,
+      "replace": "="
+    },
+    {
+      "start": 40799,
+      "end": 40808,
+      "replace": "\n      ts"
+    },
+    {
+      "start": 40810,
+      "end": 40816,
+      "replace": "new"
+    },
+    {
+      "start": 40817,
+      "end": 40918,
+      "replace": "Date"
+    },
+    {
+      "start": 40919,
+      "end": 40920,
+      "replace": ""
+    },
+    {
+      "start": 40921,
+      "end": 40958,
+      "replace": ""
+    },
+    {
+      "start": 40959,
+      "end": 40981,
+      "replace": "toISOString"
+    },
+    {
+      "start": 40982,
+      "end": 40983,
+      "replace": ""
+    },
+    {
+      "start": 40984,
+      "end": 41000,
+      "replace": ""
+    },
+    {
+      "start": 41001,
+      "end": 41024,
+      "replace": "\n      event"
+    },
+    {
+      "start": 41025,
+      "end": 41074,
+      "replace": "\n      appVersion"
+    },
+    {
+      "start": 41076,
+      "end": 41096,
+      "replace": "APP_VERSION"
+    },
+    {
+      "start": 41097,
+      "end": 41258,
+      "replace": "\n      "
+    },
+    {
+      "start": 41268,
+      "end": 41269,
+      "replace": "process.platform"
+    },
+    {
+      "start": 41270,
+      "end": 41271,
+      "replace": "\n      "
+    },
+    {
+      "start": 41277,
+      "end": 41304,
+      "replace": "process"
+    },
+    {
+      "start": 41305,
+      "end": 41311,
+      "replace": "arch"
+    },
+    {
+      "start": 41312,
+      "end": 41352,
+      "replace": "\n      packaged"
+    },
+    {
+      "start": 41354,
+      "end": 41461,
+      "replace": "app.isPackaged"
+    },
+    {
+      "start": 41466,
+      "end": 41486,
+      "replace": "}"
+    },
+    {
+      "start": 41492,
+      "end": 41494,
+      "replace": "for"
+    },
+    {
+      "start": 41496,
+      "end": 41506,
+      "replace": "const"
+    },
+    {
+      "start": 41507,
+      "end": 41509,
+      "replace": "[k,"
+    },
+    {
+      "start": 41510,
+      "end": 41520,
+      "replace": "v]"
+    },
+    {
+      "start": 41521,
+      "end": 41523,
+      "replace": "of"
+    },
+    {
+      "start": 41524,
+      "end": 41525,
+      "replace": "Object"
+    },
+    {
+      "start": 41526,
+      "end": 41542,
+      "replace": "entries(fields"
+    },
+    {
+      "start": 41543,
+      "end": 41543,
+      "replace": ")"
+    },
+    {
+      "start": 41544,
+      "end": 41550,
+      "replace": "entry[k]"
+    },
+    {
+      "start": 41551,
+      "end": 41569,
+      "replace": ""
+    },
+    {
+      "start": 41571,
+      "end": 41632,
+      "replace": "serializeValue"
+    },
+    {
+      "start": 41633,
+      "end": 41643,
+      "replace": "v"
+    },
+    {
+      "start": 41650,
+      "end": 41658,
+      "replace": "fs"
+    },
+    {
+      "start": 41659,
+      "end": 41685,
+      "replace": "appendFileSync"
+    },
+    {
+      "start": 41686,
+      "end": 41687,
+      "replace": "logPath,"
+    },
+    {
+      "start": 41688,
+      "end": 41738,
+      "replace": ""
+    },
+    {
+      "start": 41741,
+      "end": 41742,
+      "replace": "JSON"
+    },
+    {
+      "start": 41743,
+      "end": 41759,
+      "replace": "stringify"
+    },
+    {
+      "start": 41760,
+      "end": 41770,
+      "replace": "entry"
+    },
+    {
+      "start": 41772,
+      "end": 41795,
+      "replace": "\\n"
+    },
+    {
+      "start": 41798,
+      "end": 41817,
+      "replace": ""
+    },
+    {
+      "start": 41818,
+      "end": 41826,
+      "replace": "utf8"
+    },
+    {
+      "start": 41827,
+      "end": 41830,
+      "replace": ""
+    },
+    {
+      "start": 41831,
+      "end": 41919,
+      "replace": ""
+    },
+    {
+      "start": 41932,
+      "end": 41952,
+      "replace": ""
+    },
+    {
+      "start": 41955,
+      "end": 41956,
+      "replace": "\n\n"
+    },
+    {
+      "start": 41965,
+      "end": 41967,
+      "replace": "summarizeArgv"
+    },
+    {
+      "start": 41968,
+      "end": 41969,
+      "replace": "argv"
+    },
+    {
+      "start": 41975,
+      "end": 42075,
+      "replace": ""
+    },
+    {
+      "start": 42082,
+      "end": 42094,
+      "replace": ""
+    },
+    {
+      "start": 42100,
+      "end": 42154,
+      "replace": "count"
+    },
+    {
+      "start": 42155,
+      "end": 42156,
+      "replace": ""
+    },
+    {
+      "start": 42157,
+      "end": 42161,
+      "replace": "argv"
+    },
+    {
+      "start": 42162,
+      "end": 42284,
+      "replace": "length"
+    },
+    {
+      "start": 42285,
+      "end": 42695,
+      "replace": ""
+    },
+    {
+      "start": 42700,
+      "end": 42708,
+      "replace": "switches"
+    },
+    {
+      "start": 42710,
+      "end": 42711,
+      "replace": "argv"
+    },
+    {
+      "start": 42712,
+      "end": 42745,
+      "replace": "filter"
+    },
+    {
+      "start": 42746,
+      "end": 42861,
+      "replace": ""
+    },
+    {
+      "start": 42862,
+      "end": 42868,
+      "replace": "a"
+    },
+    {
+      "start": 42870,
+      "end": 42960,
+      "replace": ""
+    },
+    {
+      "start": 42961,
+      "end": 42962,
+      "replace": ">"
+    },
+    {
+      "start": 42963,
+      "end": 43053,
+      "replace": ""
+    },
+    {
+      "start": 43060,
+      "end": 43076,
+      "replace": "a"
+    },
+    {
+      "start": 43079,
+      "end": 43079,
+      "replace": "="
+    },
+    {
+      "start": 43092,
+      "end": 43244,
+      "replace": ""
+    },
+    {
+      "start": 43245,
+      "end": 43267,
+      "replace": ""
+    },
+    {
+      "start": 43268,
+      "end": 43281,
+      "replace": "startsWith"
+    },
+    {
+      "start": 43282,
+      "end": 43418,
+      "replace": ""
+    },
+    {
+      "start": 43419,
+      "end": 43458,
+      "replace": ""
+    },
+    {
+      "start": 43459,
+      "end": 43613,
+      "replace": ""
+    },
+    {
+      "start": 43614,
+      "end": 43618,
+      "replace": ""
+    },
+    {
+      "start": 43620,
+      "end": 43631,
+      "replace": ""
+    },
+    {
+      "start": 43632,
+      "end": 43635,
+      "replace": ""
+    },
+    {
+      "start": 43636,
+      "end": 43640,
+      "replace": "map"
+    },
+    {
+      "start": 43641,
+      "end": 43689,
+      "replace": ""
+    },
+    {
+      "start": 43690,
+      "end": 44099,
+      "replace": ""
+    },
+    {
+      "start": 44100,
+      "end": 44101,
+      "replace": ""
+    },
+    {
+      "start": 44102,
+      "end": 44116,
+      "replace": ""
+    },
+    {
+      "start": 44117,
+      "end": 44143,
+      "replace": ""
+    },
+    {
+      "start": 44146,
+      "end": 44155,
+      "replace": "a"
+    },
+    {
+      "start": 44156,
+      "end": 44163,
+      "replace": "split"
+    },
+    {
+      "start": 44164,
+      "end": 44167,
+      "replace": "\""
+    },
+    {
+      "start": 44168,
+      "end": 44189,
+      "replace": "\""
+    },
+    {
+      "start": 44190,
+      "end": 44212,
+      "replace": "[0]"
+    },
+    {
+      "start": 44213,
+      "end": 44232,
+      "replace": ""
+    },
+    {
+      "start": 44233,
+      "end": 44308,
+      "replace": "slice"
+    },
+    {
+      "start": 44309,
+      "end": 44347,
+      "replace": ""
+    },
+    {
+      "start": 44348,
+      "end": 44371,
+      "replace": ""
+    },
+    {
+      "start": 44373,
+      "end": 44394,
+      "replace": "20"
+    },
+    {
+      "start": 44395,
+      "end": 44482,
+      "replace": "\n  "
+    },
+    {
+      "start": 44486,
+      "end": 44487,
+      "replace": "\n\n"
+    },
+    {
+      "start": 44496,
+      "end": 44498,
+      "replace": "registerProcessLogging"
+    },
+    {
+      "start": 44499,
+      "end": 44503,
+      "replace": ""
+    },
+    {
+      "start": 44509,
+      "end": 44518,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 44519,
+      "end": 44637,
+      "replace": ""
+    },
+    {
+      "start": 44638,
+      "end": 44773,
+      "replace": ""
+    },
+    {
+      "start": 44780,
+      "end": 45092,
+      "replace": ""
+    },
+    {
+      "start": 45093,
+      "end": 45097,
+      "replace": "start"
+    },
+    {
+      "start": 45099,
+      "end": 45110,
+      "replace": ""
+    },
+    {
+      "start": 45111,
+      "end": 45546,
+      "replace": ""
+    },
+    {
+      "start": 45547,
+      "end": 45660,
+      "replace": "\n    argv"
+    },
+    {
+      "start": 45662,
+      "end": 45728,
+      "replace": "summarizeArgv"
+    },
+    {
+      "start": 45729,
+      "end": 45763,
+      "replace": "process"
+    },
+    {
+      "start": 45764,
+      "end": 45823,
+      "replace": "argv"
+    },
+    {
+      "start": 45824,
+      "end": 45854,
+      "replace": ""
+    },
+    {
+      "start": 45855,
+      "end": 45898,
+      "replace": ""
+    },
+    {
+      "start": 45903,
+      "end": 45912,
+      "replace": "execPath"
+    },
+    {
+      "start": 45914,
+      "end": 45957,
+      "replace": "path"
+    },
+    {
+      "start": 45958,
+      "end": 45968,
+      "replace": "basename"
+    },
+    {
+      "start": 45969,
+      "end": 45986,
+      "replace": ""
+    },
+    {
+      "start": 45994,
+      "end": 46002,
+      "replace": "execPath)"
+    },
+    {
+      "start": 46008,
+      "end": 46012,
+      "replace": "cwd"
+    },
+    {
+      "start": 46022,
+      "end": 46048,
+      "replace": "cwd"
+    },
+    {
+      "start": 46059,
+      "end": 46080,
+      "replace": "process.on"
+    },
+    {
+      "start": 46081,
+      "end": 46084,
+      "replace": ""
+    },
+    {
+      "start": 46085,
+      "end": 46096,
+      "replace": "uncaughtExceptionMonitor"
+    },
+    {
+      "start": 46097,
+      "end": 46115,
+      "replace": ""
+    },
+    {
+      "start": 46117,
+      "end": 46119,
+      "replace": ""
+    },
+    {
+      "start": 46120,
+      "end": 46130,
+      "replace": "err"
+    },
+    {
+      "start": 46131,
+      "end": 46132,
+      "replace": ""
+    },
+    {
+      "start": 46133,
+      "end": 46216,
+      "replace": ""
+    },
+    {
+      "start": 46217,
+      "end": 46217,
+      "replace": ">"
+    },
+    {
+      "start": 46218,
+      "end": 46269,
+      "replace": ""
+    },
+    {
+      "start": 46270,
+      "end": 46406,
+      "replace": ""
+    },
+    {
+      "start": 46411,
+      "end": 46469,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 46470,
+      "end": 46497,
+      "replace": ""
+    },
+    {
+      "start": 46498,
+      "end": 46656,
+      "replace": "uncaught"
+    },
+    {
+      "start": 46657,
+      "end": 46733,
+      "replace": "exception"
+    },
+    {
+      "start": 46734,
+      "end": 46786,
+      "replace": ""
+    },
+    {
+      "start": 46787,
+      "end": 46800,
+      "replace": ""
+    },
+    {
+      "start": 46801,
+      "end": 46810,
+      "replace": ""
+    },
+    {
+      "start": 46811,
+      "end": 46823,
+      "replace": ""
+    },
+    {
+      "start": 46824,
+      "end": 46825,
+      "replace": ""
+    },
+    {
+      "start": 46830,
+      "end": 46844,
+      "replace": ""
+    },
+    {
+      "start": 46846,
+      "end": 46864,
+      "replace": "err"
+    },
+    {
+      "start": 46865,
+      "end": 46923,
+      "replace": ""
+    },
+    {
+      "start": 46924,
+      "end": 46938,
+      "replace": ""
+    },
+    {
+      "start": 46939,
+      "end": 46997,
+      "replace": ""
+    },
+    {
+      "start": 46998,
+      "end": 47017,
+      "replace": ""
+    },
+    {
+      "start": 47020,
+      "end": 47105,
+      "replace": ""
+    },
+    {
+      "start": 47106,
+      "end": 47125,
+      "replace": ""
+    },
+    {
+      "start": 47126,
+      "end": 47241,
+      "replace": ""
+    },
+    {
+      "start": 47245,
+      "end": 47251,
+      "replace": "process"
+    },
+    {
+      "start": 47252,
+      "end": 47303,
+      "replace": "on("
+    },
+    {
+      "start": 47304,
+      "end": 47317,
+      "replace": "unhandledRejection"
+    },
+    {
+      "start": 47319,
+      "end": 47335,
+      "replace": ""
+    },
+    {
+      "start": 47336,
+      "end": 47494,
+      "replace": ""
+    },
+    {
+      "start": 47495,
+      "end": 47495,
+      "replace": "reason"
+    },
+    {
+      "start": 47496,
+      "end": 47497,
+      "replace": ""
+    },
+    {
+      "start": 47498,
+      "end": 47500,
+      "replace": ""
+    },
+    {
+      "start": 47501,
+      "end": 47501,
+      "replace": ">"
+    },
+    {
+      "start": 47502,
+      "end": 47604,
+      "replace": ""
+    },
+    {
+      "start": 47605,
+      "end": 47688,
+      "replace": ""
+    },
+    {
+      "start": 47693,
+      "end": 47783,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 47784,
+      "end": 47825,
+      "replace": ""
+    },
+    {
+      "start": 47826,
+      "end": 47832,
+      "replace": "unhandled"
+    },
+    {
+      "start": 47833,
+      "end": 47842,
+      "replace": "rejection"
+    },
+    {
+      "start": 47844,
+      "end": 47860,
+      "replace": ""
+    },
+    {
+      "start": 47861,
+      "end": 47869,
+      "replace": "{"
+    },
+    {
+      "start": 47870,
+      "end": 47901,
+      "replace": "reason"
+    },
+    {
+      "start": 47903,
+      "end": 47911,
+      "replace": "reason"
+    },
+    {
+      "start": 47912,
+      "end": 47915,
+      "replace": "instanceof"
+    },
+    {
+      "start": 47916,
+      "end": 47929,
+      "replace": "Error"
+    },
+    {
+      "start": 47930,
+      "end": 47932,
+      "replace": "?"
+    },
+    {
+      "start": 47933,
+      "end": 47937,
+      "replace": "reason"
+    },
+    {
+      "start": 47938,
+      "end": 47977,
+      "replace": ""
+    },
+    {
+      "start": 47979,
+      "end": 48008,
+      "replace": "String"
+    },
+    {
+      "start": 48009,
+      "end": 48042,
+      "replace": "reason"
+    },
+    {
+      "start": 48043,
+      "end": 48060,
+      "replace": ""
+    },
+    {
+      "start": 48061,
+      "end": 48068,
+      "replace": ""
+    },
+    {
+      "start": 48070,
+      "end": 48084,
+      "replace": ""
+    },
+    {
+      "start": 48088,
+      "end": 48103,
+      "replace": "}"
+    },
+    {
+      "start": 48108,
+      "end": 48122,
+      "replace": "app"
+    },
+    {
+      "start": 48123,
+      "end": 48346,
+      "replace": ""
+    },
+    {
+      "start": 48350,
+      "end": 48358,
+      "replace": "render"
+    },
+    {
+      "start": 48359,
+      "end": 48362,
+      "replace": "process"
+    },
+    {
+      "start": 48363,
+      "end": 48369,
+      "replace": "gone"
+    },
+    {
+      "start": 48373,
+      "end": 48450,
+      "replace": "_e"
+    },
+    {
+      "start": 48451,
+      "end": 48467,
+      "replace": ""
+    },
+    {
+      "start": 48468,
+      "end": 48472,
+      "replace": "wc"
+    },
+    {
+      "start": 48473,
+      "end": 48488,
+      "replace": ""
+    },
+    {
+      "start": 48489,
+      "end": 48533,
+      "replace": "details"
+    },
+    {
+      "start": 48534,
+      "end": 48553,
+      "replace": ""
+    },
+    {
+      "start": 48554,
+      "end": 48615,
+      "replace": ""
+    },
+    {
+      "start": 48624,
+      "end": 48640,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 48641,
+      "end": 48688,
+      "replace": ""
+    },
+    {
+      "start": 48689,
+      "end": 48705,
+      "replace": "render-process-gone"
+    },
+    {
+      "start": 48707,
+      "end": 48720,
+      "replace": ""
+    },
+    {
+      "start": 48721,
+      "end": 48760,
+      "replace": ""
+    },
+    {
+      "start": 48761,
+      "end": 48775,
+      "replace": ""
+    },
+    {
+      "start": 48776,
+      "end": 48818,
+      "replace": "url"
+    },
+    {
+      "start": 48820,
+      "end": 48822,
+      "replace": "wc"
+    },
+    {
+      "start": 48823,
+      "end": 48838,
+      "replace": "getURL()"
+    },
+    {
+      "start": 48839,
+      "end": 48864,
+      "replace": ""
+    },
+    {
+      "start": 48865,
+      "end": 48885,
+      "replace": "reason"
+    },
+    {
+      "start": 48887,
+      "end": 48963,
+      "replace": "details"
+    },
+    {
+      "start": 48964,
+      "end": 48965,
+      "replace": "reason"
+    },
+    {
+      "start": 48966,
+      "end": 48983,
+      "replace": ""
+    },
+    {
+      "start": 48984,
+      "end": 49005,
+      "replace": "exitCode"
+    },
+    {
+      "start": 49007,
+      "end": 49013,
+      "replace": "details"
+    },
+    {
+      "start": 49014,
+      "end": 49029,
+      "replace": "exitCode "
+    },
+    {
+      "start": 49037,
+      "end": 49040,
+      "replace": ";\n  app"
+    },
+    {
+      "start": 49045,
+      "end": 49051,
+      "replace": "child"
+    },
+    {
+      "start": 49052,
+      "end": 49055,
+      "replace": "process"
+    },
+    {
+      "start": 49056,
+      "end": 49065,
+      "replace": "gone"
+    },
+    {
+      "start": 49069,
+      "end": 49069,
+      "replace": "_e, details"
+    },
+    {
+      "start": 49080,
+      "end": 49096,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 49097,
+      "end": 49144,
+      "replace": ""
+    },
+    {
+      "start": 49145,
+      "end": 49236,
+      "replace": "child"
+    },
+    {
+      "start": 49237,
+      "end": 49240,
+      "replace": "process"
+    },
+    {
+      "start": 49241,
+      "end": 49250,
+      "replace": "gone"
+    },
+    {
+      "start": 49252,
+      "end": 49276,
+      "replace": ""
+    },
+    {
+      "start": 49277,
+      "end": 49282,
+      "replace": "{"
+    },
+    {
+      "start": 49289,
+      "end": 49306,
+      "replace": "type"
+    },
+    {
+      "start": 49308,
+      "end": 49312,
+      "replace": "details.type"
+    },
+    {
+      "start": 49320,
+      "end": 49328,
+      "replace": "reason"
+    },
+    {
+      "start": 49330,
+      "end": 49402,
+      "replace": "details"
+    },
+    {
+      "start": 49403,
+      "end": 49404,
+      "replace": "reason"
+    },
+    {
+      "start": 49412,
+      "end": 49421,
+      "replace": "exitCode"
+    },
+    {
+      "start": 49423,
+      "end": 49452,
+      "replace": "details"
+    },
+    {
+      "start": 49453,
+      "end": 49476,
+      "replace": "exitCode"
+    },
+    {
+      "start": 49477,
+      "end": 49547,
+      "replace": ""
+    },
+    {
+      "start": 49554,
+      "end": 49560,
+      "replace": "serviceName"
+    },
+    {
+      "start": 49562,
+      "end": 49597,
+      "replace": "details"
+    },
+    {
+      "start": 49598,
+      "end": 49603,
+      "replace": "serviceName"
+    },
+    {
+      "start": 49604,
+      "end": 49649,
+      "replace": ""
+    },
+    {
+      "start": 49656,
+      "end": 49663,
+      "replace": "name"
+    },
+    {
+      "start": 49665,
+      "end": 49684,
+      "replace": "details"
+    },
+    {
+      "start": 49685,
+      "end": 49686,
+      "replace": "name"
+    },
+    {
+      "start": 49699,
+      "end": 49702,
+      "replace": ";\n  app"
+    },
+    {
+      "start": 49707,
+      "end": 49713,
+      "replace": "browser"
+    },
+    {
+      "start": 49714,
+      "end": 49724,
+      "replace": "window-created"
+    },
+    {
+      "start": 49728,
+      "end": 49792,
+      "replace": "_e"
+    },
+    {
+      "start": 49794,
+      "end": 49810,
+      "replace": "win"
+    },
+    {
+      "start": 49821,
+      "end": 49824,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 49825,
+      "end": 50185,
+      "replace": ""
+    },
+    {
+      "start": 50186,
+      "end": 50193,
+      "replace": "browser-window-created"
+    },
+    {
+      "start": 50194,
+      "end": 50195,
+      "replace": ""
+    },
+    {
+      "start": 50196,
+      "end": 50207,
+      "replace": ""
+    },
+    {
+      "start": 50208,
+      "end": 50631,
+      "replace": ""
+    },
+    {
+      "start": 50636,
+      "end": 50675,
+      "replace": "win"
+    },
+    {
+      "start": 50676,
+      "end": 50742,
+      "replace": "on"
+    },
+    {
+      "start": 50743,
+      "end": 50820,
+      "replace": ""
+    },
+    {
+      "start": 50821,
+      "end": 50828,
+      "replace": "unresponsive"
+    },
+    {
+      "start": 50829,
+      "end": 50844,
+      "replace": ""
+    },
+    {
+      "start": 50846,
+      "end": 50894,
+      "replace": ""
+    },
+    {
+      "start": 50895,
+      "end": 50896,
+      "replace": ""
+    },
+    {
+      "start": 50897,
+      "end": 50920,
+      "replace": ""
+    },
+    {
+      "start": 50921,
+      "end": 51198,
+      "replace": ""
+    },
+    {
+      "start": 51199,
+      "end": 51218,
+      "replace": ""
+    },
+    {
+      "start": 51220,
+      "end": 51266,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 51267,
+      "end": 51367,
+      "replace": ""
+    },
+    {
+      "start": 51368,
+      "end": 51376,
+      "replace": "browser-window-unresponsive"
+    },
+    {
+      "start": 51377,
+      "end": 51454,
+      "replace": ""
+    },
+    {
+      "start": 51455,
+      "end": 51504,
+      "replace": ""
+    },
+    {
+      "start": 51506,
+      "end": 51514,
+      "replace": ""
+    },
+    {
+      "start": 51519,
+      "end": 51530,
+      "replace": "win"
+    },
+    {
+      "start": 51531,
+      "end": 51552,
+      "replace": "webContents"
+    },
+    {
+      "start": 51553,
+      "end": 51584,
+      "replace": "on"
+    },
+    {
+      "start": 51585,
+      "end": 51636,
+      "replace": ""
+    },
+    {
+      "start": 51637,
+      "end": 51661,
+      "replace": "did-fail-load"
+    },
+    {
+      "start": 51663,
+      "end": 51678,
+      "replace": ""
+    },
+    {
+      "start": 51679,
+      "end": 51711,
+      "replace": ""
+    },
+    {
+      "start": 51712,
+      "end": 51736,
+      "replace": "_ev"
+    },
+    {
+      "start": 51737,
+      "end": 51763,
+      "replace": ""
+    },
+    {
+      "start": 51764,
+      "end": 51768,
+      "replace": "code"
+    },
+    {
+      "start": 51769,
+      "end": 51787,
+      "replace": ""
+    },
+    {
+      "start": 51788,
+      "end": 51792,
+      "replace": "desc"
+    },
+    {
+      "start": 51793,
+      "end": 51810,
+      "replace": ""
+    },
+    {
+      "start": 51811,
+      "end": 51885,
+      "replace": "url"
+    },
+    {
+      "start": 51886,
+      "end": 51907,
+      "replace": ""
+    },
+    {
+      "start": 51908,
+      "end": 51951,
+      "replace": ""
+    },
+    {
+      "start": 51952,
+      "end": 51954,
+      "replace": ">"
+    },
+    {
+      "start": 51955,
+      "end": 52008,
+      "replace": ""
+    },
+    {
+      "start": 52009,
+      "end": 52028,
+      "replace": ""
+    },
+    {
+      "start": 52035,
+      "end": 52114,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 52115,
+      "end": 52189,
+      "replace": ""
+    },
+    {
+      "start": 52190,
+      "end": 52197,
+      "replace": "webcontents-did-fail-load"
+    },
+    {
+      "start": 52198,
+      "end": 52213,
+      "replace": ""
+    },
+    {
+      "start": 52215,
+      "end": 52224,
+      "replace": ""
+    },
+    {
+      "start": 52225,
+      "end": 52260,
+      "replace": ""
+    },
+    {
+      "start": 52261,
+      "end": 52296,
+      "replace": "errorCode"
+    },
+    {
+      "start": 52298,
+      "end": 52306,
+      "replace": "code"
+    },
+    {
+      "start": 52307,
+      "end": 52333,
+      "replace": ""
+    },
+    {
+      "start": 52334,
+      "end": 52356,
+      "replace": "errorDescription"
+    },
+    {
+      "start": 52358,
+      "end": 52362,
+      "replace": "desc"
+    },
+    {
+      "start": 52363,
+      "end": 52380,
+      "replace": ""
+    },
+    {
+      "start": 52381,
+      "end": 52410,
+      "replace": "url"
+    },
+    {
+      "start": 52411,
+      "end": 52444,
+      "replace": ""
+    },
+    {
+      "start": 52453,
+      "end": 52466,
+      "replace": ")"
+    },
+    {
+      "start": 52471,
+      "end": 52527,
+      "replace": ""
+    },
+    {
+      "start": 52529,
+      "end": 52533,
+      "replace": ""
+    },
+    {
+      "start": 52535,
+      "end": 52547,
+      "replace": "\n\nregisterProcessLogging"
+    },
+    {
+      "start": 52549,
+      "end": 52576,
+      "replace": ""
+    },
+    {
+      "start": 52577,
+      "end": 52585,
+      "replace": "\n\n//"
+    },
+    {
+      "start": 52586,
+      "end": 52649,
+      "replace": ""
+    },
+    {
+      "start": 52650,
+      "end": 52729,
+      "replace": ""
+    },
+    {
+      "start": 52730,
+      "end": 52730,
+      "replace": "--------------------------------------------------------------"
+    },
+    {
+      "start": 52731,
+      "end": 52741,
+      "replace": "窗口位置记忆与边界修正"
+    },
+    {
+      "start": 52742,
+      "end": 52744,
+      "replace": ""
+    },
+    {
+      "start": 52753,
+      "end": 52755,
+      "replace": "boundsFilePath"
+    },
+    {
+      "start": 52762,
+      "end": 52903,
+      "replace": ""
+    },
+    {
+      "start": 52910,
+      "end": 52971,
+      "replace": "path"
+    },
+    {
+      "start": 52972,
+      "end": 52979,
+      "replace": "join"
+    },
+    {
+      "start": 52980,
+      "end": 53022,
+      "replace": "app"
+    },
+    {
+      "start": 53023,
+      "end": 53056,
+      "replace": "getPath"
+    },
+    {
+      "start": 53057,
+      "end": 53103,
+      "replace": ""
+    },
+    {
+      "start": 53104,
+      "end": 53114,
+      "replace": "userData"
+    },
+    {
+      "start": 53115,
+      "end": 53134,
+      "replace": ""
+    },
+    {
+      "start": 53137,
+      "end": 53139,
+      "replace": "BOUNDS_FILE"
+    },
+    {
+      "start": 53141,
+      "end": 53151,
+      "replace": "\n}\n\nfunction"
+    },
+    {
+      "start": 53152,
+      "end": 53158,
+      "replace": "isFiniteNum"
+    },
+    {
+      "start": 53159,
+      "end": 53160,
+      "replace": "n"
+    },
+    {
+      "start": 53161,
+      "end": 53170,
+      "replace": ""
+    },
+    {
+      "start": 53171,
+      "end": 53216,
+      "replace": ""
+    },
+    {
+      "start": 53217,
+      "end": 53236,
+      "replace": "\n  "
+    },
+    {
+      "start": 53243,
+      "end": 53256,
+      "replace": "typeof"
+    },
+    {
+      "start": 53257,
+      "end": 53261,
+      "replace": ""
+    },
+    {
+      "start": 53263,
+      "end": 53269,
+      "replace": ""
+    },
+    {
+      "start": 53270,
+      "end": 53325,
+      "replace": ""
+    },
+    {
+      "start": 53327,
+      "end": 53328,
+      "replace": ""
+    },
+    {
+      "start": 53330,
+      "end": 53346,
+      "replace": "number"
+    },
+    {
+      "start": 53351,
+      "end": 53371,
+      "replace": "Number"
+    },
+    {
+      "start": 53372,
+      "end": 53415,
+      "replace": "isFinite"
+    },
+    {
+      "start": 53416,
+      "end": 53421,
+      "replace": ""
+    },
+    {
+      "start": 53422,
+      "end": 53427,
+      "replace": ""
+    },
+    {
+      "start": 53428,
+      "end": 53435,
+      "replace": ""
+    },
+    {
+      "start": 53436,
+      "end": 53503,
+      "replace": ""
+    },
+    {
+      "start": 53505,
+      "end": 53512,
+      "replace": "\n\n"
+    },
+    {
+      "start": 53521,
+      "end": 53523,
+      "replace": "sanitizeBounds"
+    },
+    {
+      "start": 53524,
+      "end": 53524,
+      "replace": "raw"
+    },
+    {
+      "start": 53530,
+      "end": 53559,
+      "replace": ""
+    },
+    {
+      "start": 53563,
+      "end": 53594,
+      "replace": ""
     },
     {
       "start": 53595,
       "end": 53607,
-      "replace": "localappUpdaterEnabled"
+      "replace": "raw"
     },
     {
-      "start": 54752,
-      "end": 54764,
-      "replace": "localappUpdaterEnabled"
+      "start": 53611,
+      "end": 53619,
+      "replace": "typeof"
     },
     {
-      "start": 55773,
-      "end": 55785,
-      "replace": "localappUpdaterEnabled"
+      "start": 53620,
+      "end": 53623,
+      "replace": "raw"
     },
     {
-      "start": 67140,
-      "end": 67140,
-      "replace": "// localapp: 权益证明上传（阿里云 OSS）整体关闭\n  const localappDisabled = async () => ({ ok: !1, code: \"LOCALAPP_DISABLED\", message: \"本地版不上传权益证明\" });\n  "
-    },
-    {
-      "start": 67153,
-      "end": 67153,
-      "replace": "localappDisabled), e.handle(uo, localappDisabled), e.handle(po, "
-    },
-    {
-      "start": 67160,
-      "end": 67160,
-      "replace": ") => ({ ok: !0, aborted: !1 }));\n  return;\n  e.handle(co, async ("
-    },
-    {
-      "start": 68210,
-      "end": 68254,
+      "start": 53624,
+      "end": 53646,
       "replace": ""
     },
     {
-      "start": 68437,
-      "end": 68437,
+      "start": 53647,
+      "end": 53719,
+      "replace": ""
+    },
+    {
+      "start": 53720,
+      "end": 53743,
+      "replace": ""
+    },
+    {
+      "start": 53745,
+      "end": 53901,
+      "replace": ""
+    },
+    {
+      "start": 53902,
+      "end": 53913,
+      "replace": "object"
+    },
+    {
+      "start": 53914,
+      "end": 53983,
+      "replace": ""
+    },
+    {
+      "start": 53984,
+      "end": 53991,
+      "replace": ""
+    },
+    {
+      "start": 53992,
+      "end": 54135,
+      "replace": ""
+    },
+    {
+      "start": 54142,
+      "end": 54184,
+      "replace": ""
+    },
+    {
+      "start": 54188,
+      "end": 54210,
+      "replace": ""
+    },
+    {
+      "start": 54218,
+      "end": 54243,
+      "replace": ""
+    },
+    {
+      "start": 54244,
+      "end": 54273,
+      "replace": "isFiniteNum"
+    },
+    {
+      "start": 54274,
+      "end": 54374,
+      "replace": "raw"
+    },
+    {
+      "start": 54375,
+      "end": 54376,
+      "replace": "x"
+    },
+    {
+      "start": 54377,
+      "end": 54378,
+      "replace": ""
+    },
+    {
+      "start": 54379,
+      "end": 54396,
+      "replace": "||"
+    },
+    {
+      "start": 54397,
+      "end": 54675,
+      "replace": ""
+    },
+    {
+      "start": 54676,
+      "end": 54681,
+      "replace": "isFiniteNum"
+    },
+    {
+      "start": 54682,
+      "end": 54753,
+      "replace": "raw"
+    },
+    {
+      "start": 54754,
+      "end": 54852,
+      "replace": "y"
+    },
+    {
+      "start": 54853,
+      "end": 54855,
+      "replace": ""
+    },
+    {
+      "start": 54856,
+      "end": 55091,
+      "replace": ""
+    },
+    {
+      "start": 55094,
+      "end": 55108,
+      "replace": ""
+    },
+    {
+      "start": 55109,
+      "end": 55113,
+      "replace": "isFiniteNum(raw"
+    },
+    {
+      "start": 55114,
+      "end": 55130,
+      "replace": "width"
+    },
+    {
+      "start": 55132,
+      "end": 55173,
+      "replace": ""
+    },
+    {
+      "start": 55177,
+      "end": 55179,
+      "replace": "isFiniteNum"
+    },
+    {
+      "start": 55180,
+      "end": 55185,
+      "replace": "raw"
+    },
+    {
+      "start": 55186,
+      "end": 55205,
+      "replace": "height"
+    },
+    {
+      "start": 55215,
+      "end": 55217,
+      "replace": "null"
+    },
+    {
+      "start": 55218,
+      "end": 55226,
+      "replace": "\n  return"
+    },
+    {
+      "start": 55228,
+      "end": 55241,
+      "replace": "\n    x:"
+    },
+    {
+      "start": 55242,
+      "end": 55250,
+      "replace": "Math"
+    },
+    {
+      "start": 55251,
+      "end": 55263,
+      "replace": "round"
+    },
+    {
+      "start": 55264,
+      "end": 55265,
+      "replace": "raw"
+    },
+    {
+      "start": 55266,
+      "end": 55274,
+      "replace": "x"
+    },
+    {
+      "start": 55276,
+      "end": 55280,
+      "replace": ""
+    },
+    {
+      "start": 55285,
+      "end": 55341,
+      "replace": "y"
+    },
+    {
+      "start": 55342,
+      "end": 55359,
+      "replace": ""
+    },
+    {
+      "start": 55360,
+      "end": 55469,
+      "replace": "Math"
+    },
+    {
+      "start": 55470,
+      "end": 55479,
+      "replace": "round"
+    },
+    {
+      "start": 55480,
+      "end": 55481,
+      "replace": "raw.y"
+    },
+    {
+      "start": 55483,
+      "end": 55495,
+      "replace": ""
+    },
+    {
+      "start": 55500,
+      "end": 55527,
+      "replace": "width"
+    },
+    {
+      "start": 55529,
+      "end": 55569,
+      "replace": "Math"
+    },
+    {
+      "start": 55570,
+      "end": 55576,
+      "replace": "max"
+    },
+    {
+      "start": 55577,
+      "end": 55614,
+      "replace": "MIN_SIZE"
+    },
+    {
+      "start": 55615,
+      "end": 55651,
+      "replace": "width"
+    },
+    {
+      "start": 55653,
+      "end": 55654,
+      "replace": "Math"
+    },
+    {
+      "start": 55655,
+      "end": 55661,
+      "replace": "round"
+    },
+    {
+      "start": 55662,
+      "end": 55698,
+      "replace": "raw"
+    },
+    {
+      "start": 55699,
+      "end": 55712,
+      "replace": "width"
+    },
+    {
+      "start": 55713,
+      "end": 55717,
+      "replace": ""
+    },
+    {
+      "start": 55718,
+      "end": 55720,
+      "replace": ""
+    },
+    {
+      "start": 55721,
+      "end": 55739,
+      "replace": "\n    height"
+    },
+    {
+      "start": 55740,
+      "end": 55749,
+      "replace": ""
+    },
+    {
+      "start": 55750,
+      "end": 55774,
+      "replace": "Math"
+    },
+    {
+      "start": 55775,
+      "end": 55824,
+      "replace": "max"
+    },
+    {
+      "start": 55825,
+      "end": 55843,
+      "replace": "MIN_SIZE"
+    },
+    {
+      "start": 55844,
+      "end": 55881,
+      "replace": "height"
+    },
+    {
+      "start": 55883,
+      "end": 55884,
+      "replace": "Math"
+    },
+    {
+      "start": 55885,
+      "end": 55947,
+      "replace": "round"
+    },
+    {
+      "start": 55948,
+      "end": 56077,
+      "replace": "raw"
+    },
+    {
+      "start": 56078,
+      "end": 56085,
+      "replace": "height"
+    },
+    {
+      "start": 56086,
+      "end": 56107,
+      "replace": ""
+    },
+    {
+      "start": 56108,
+      "end": 56115,
+      "replace": ""
+    },
+    {
+      "start": 56119,
+      "end": 56121,
+      "replace": ""
+    },
+    {
+      "start": 56124,
+      "end": 56403,
+      "replace": "\n\n"
+    },
+    {
+      "start": 56412,
+      "end": 56414,
+      "replace": "readSavedBounds"
+    },
+    {
+      "start": 56415,
+      "end": 56419,
+      "replace": ""
+    },
+    {
+      "start": 56425,
+      "end": 56495,
+      "replace": ""
+    },
+    {
+      "start": 56511,
+      "end": 56512,
+      "replace": "file"
+    },
+    {
+      "start": 56515,
+      "end": 56522,
+      "replace": "boundsFilePath"
+    },
+    {
+      "start": 56523,
+      "end": 56524,
+      "replace": ""
+    },
+    {
+      "start": 56535,
+      "end": 56546,
+      "replace": ""
+    },
+    {
+      "start": 56547,
+      "end": 56557,
+      "replace": "fs"
+    },
+    {
+      "start": 56558,
+      "end": 56602,
+      "replace": "existsSync(file"
+    },
+    {
+      "start": 56603,
+      "end": 56603,
+      "replace": ")"
+    },
+    {
+      "start": 56621,
+      "end": 56626,
+      "replace": "return"
+    },
+    {
+      "start": 56627,
+      "end": 56633,
+      "replace": "sanitizeBounds(JSON"
+    },
+    {
+      "start": 56634,
+      "end": 56637,
+      "replace": "parse"
+    },
+    {
+      "start": 56638,
+      "end": 56639,
+      "replace": "fs"
+    },
+    {
+      "start": 56640,
+      "end": 56658,
+      "replace": "readFileSync"
+    },
+    {
+      "start": 56659,
+      "end": 56701,
+      "replace": "file"
+    },
+    {
+      "start": 56704,
+      "end": 56710,
+      "replace": "utf8"
+    },
+    {
+      "start": 56711,
+      "end": 56732,
+      "replace": ""
+    },
+    {
+      "start": 56734,
+      "end": 56828,
+      "replace": ""
+    },
+    {
+      "start": 56829,
+      "end": 56841,
+      "replace": ""
+    },
+    {
+      "start": 56842,
+      "end": 56881,
+      "replace": ""
+    },
+    {
+      "start": 56916,
+      "end": 56944,
+      "replace": "\n\n"
+    },
+    {
+      "start": 56953,
+      "end": 56955,
+      "replace": "overlapArea"
+    },
+    {
+      "start": 56956,
+      "end": 56968,
+      "replace": "a"
+    },
+    {
+      "start": 56970,
+      "end": 57011,
+      "replace": "b"
+    },
+    {
+      "start": 57017,
+      "end": 57045,
+      "replace": ""
+    },
+    {
+      "start": 57051,
+      "end": 57052,
+      "replace": "x1"
+    },
+    {
+      "start": 57055,
+      "end": 57057,
+      "replace": "Math.max"
+    },
+    {
+      "start": 57058,
+      "end": 57059,
+      "replace": "a.x"
+    },
+    {
+      "start": 57061,
+      "end": 57062,
+      "replace": "b.x"
+    },
+    {
+      "start": 57067,
+      "end": 57100,
+      "replace": ""
+    },
+    {
+      "start": 57106,
+      "end": 57107,
+      "replace": "y1"
+    },
+    {
+      "start": 57110,
+      "end": 57117,
+      "replace": "Math.max"
+    },
+    {
+      "start": 57118,
+      "end": 57129,
+      "replace": ""
+    },
+    {
+      "start": 57130,
+      "end": 57167,
+      "replace": ""
+    },
+    {
+      "start": 57168,
+      "end": 57234,
+      "replace": "y"
+    },
+    {
+      "start": 57236,
+      "end": 57250,
+      "replace": "b"
+    },
+    {
+      "start": 57251,
+      "end": 57264,
+      "replace": "y)"
+    },
+    {
+      "start": 57268,
+      "end": 57326,
+      "replace": ""
+    },
+    {
+      "start": 57332,
+      "end": 57333,
+      "replace": "x2"
+    },
+    {
+      "start": 57336,
+      "end": 57337,
+      "replace": "Math"
+    },
+    {
+      "start": 57338,
+      "end": 57353,
+      "replace": "min"
+    },
+    {
+      "start": 57354,
+      "end": 57509,
+      "replace": ""
+    },
+    {
+      "start": 57510,
+      "end": 57522,
+      "replace": ""
+    },
+    {
+      "start": 57523,
+      "end": 57539,
+      "replace": "x"
+    },
+    {
+      "start": 57540,
+      "end": 57563,
+      "replace": ""
+    },
+    {
+      "start": 57564,
+      "end": 57565,
+      "replace": ""
+    },
+    {
+      "start": 57568,
+      "end": 57578,
+      "replace": "width"
+    },
+    {
+      "start": 57580,
+      "end": 57610,
+      "replace": "b"
+    },
+    {
+      "start": 57611,
+      "end": 57620,
+      "replace": "x"
+    },
+    {
+      "start": 57621,
+      "end": 57635,
+      "replace": ""
+    },
+    {
+      "start": 57636,
+      "end": 57637,
+      "replace": ""
+    },
+    {
+      "start": 57638,
+      "end": 57639,
+      "replace": "b"
+    },
+    {
+      "start": 57640,
+      "end": 57664,
+      "replace": "width"
+    },
+    {
+      "start": 57666,
+      "end": 57711,
+      "replace": ""
+    },
+    {
+      "start": 57714,
+      "end": 57884,
+      "replace": ""
+    },
+    {
+      "start": 57890,
+      "end": 57891,
+      "replace": "y2"
+    },
+    {
+      "start": 57894,
+      "end": 58085,
+      "replace": "Math"
+    },
+    {
+      "start": 58086,
+      "end": 58126,
+      "replace": "min"
+    },
+    {
+      "start": 58127,
+      "end": 58128,
+      "replace": "a"
+    },
+    {
+      "start": 58129,
+      "end": 58153,
+      "replace": "y"
+    },
+    {
+      "start": 58154,
+      "end": 58165,
+      "replace": "+"
+    },
+    {
+      "start": 58166,
+      "end": 58183,
+      "replace": "a"
+    },
+    {
+      "start": 58184,
+      "end": 58532,
+      "replace": "height"
+    },
+    {
+      "start": 58534,
+      "end": 58542,
+      "replace": "b"
+    },
+    {
+      "start": 58543,
+      "end": 58549,
+      "replace": "y"
+    },
+    {
+      "start": 58550,
+      "end": 58556,
+      "replace": "+"
+    },
+    {
+      "start": 58557,
+      "end": 58558,
+      "replace": "b"
+    },
+    {
+      "start": 58559,
+      "end": 58566,
+      "replace": "height"
+    },
+    {
+      "start": 58568,
+      "end": 58574,
+      "replace": ""
+    },
+    {
+      "start": 58577,
+      "end": 58667,
+      "replace": ""
+    },
+    {
+      "start": 58674,
+      "end": 58681,
+      "replace": "Math"
+    },
+    {
+      "start": 58682,
+      "end": 58787,
+      "replace": "max"
+    },
+    {
+      "start": 58788,
+      "end": 58789,
+      "replace": "0"
+    },
+    {
+      "start": 58791,
+      "end": 58793,
+      "replace": "x2"
+    },
+    {
+      "start": 58794,
+      "end": 58800,
+      "replace": "-"
+    },
+    {
+      "start": 58801,
+      "end": 58807,
+      "replace": "x1"
+    },
+    {
+      "start": 58809,
+      "end": 58811,
+      "replace": "*"
+    },
+    {
+      "start": 58812,
+      "end": 58813,
+      "replace": "Math"
+    },
+    {
+      "start": 58814,
+      "end": 58946,
+      "replace": "max"
+    },
+    {
+      "start": 58947,
+      "end": 58975,
+      "replace": ""
+    },
+    {
+      "start": 58976,
+      "end": 59021,
+      "replace": ""
+    },
+    {
+      "start": 59023,
+      "end": 59032,
+      "replace": "y2"
+    },
+    {
+      "start": 59033,
+      "end": 59043,
+      "replace": "-"
+    },
+    {
+      "start": 59044,
+      "end": 59084,
+      "replace": "y1"
+    },
+    {
+      "start": 59085,
+      "end": 59114,
+      "replace": ""
+    },
+    {
+      "start": 59115,
+      "end": 59174,
+      "replace": ""
+    },
+    {
+      "start": 59176,
+      "end": 59177,
+      "replace": "\n\n"
+    },
+    {
+      "start": 59186,
+      "end": 59188,
+      "replace": "centeredBounds"
+    },
+    {
+      "start": 59189,
+      "end": 59201,
+      "replace": "area"
+    },
+    {
+      "start": 59207,
+      "end": 59285,
+      "replace": ""
+    },
+    {
+      "start": 59292,
+      "end": 59306,
+      "replace": ""
+    },
+    {
+      "start": 59307,
+      "end": 59356,
+      "replace": "\n    x"
+    },
+    {
+      "start": 59358,
+      "end": 59500,
+      "replace": "Math"
+    },
+    {
+      "start": 59501,
+      "end": 59508,
+      "replace": "round"
+    },
+    {
+      "start": 59509,
+      "end": 59528,
+      "replace": "area"
+    },
+    {
+      "start": 59529,
+      "end": 59602,
+      "replace": "x"
+    },
+    {
+      "start": 59603,
+      "end": 59609,
+      "replace": "+"
+    },
+    {
+      "start": 59610,
+      "end": 59667,
+      "replace": ""
+    },
+    {
+      "start": 59668,
+      "end": 59719,
+      "replace": "area"
+    },
+    {
+      "start": 59720,
+      "end": 59743,
+      "replace": "width"
+    },
+    {
+      "start": 59744,
+      "end": 59746,
+      "replace": "-"
+    },
+    {
+      "start": 59747,
+      "end": 59755,
+      "replace": "DEFAULT_SIZE"
+    },
+    {
+      "start": 59756,
+      "end": 59777,
+      "replace": "width"
+    },
+    {
+      "start": 59779,
+      "end": 60160,
+      "replace": ""
+    },
+    {
+      "start": 60161,
+      "end": 60162,
+      "replace": ""
+    },
+    {
+      "start": 60163,
+      "end": 60184,
+      "replace": "2"
+    },
+    {
+      "start": 60185,
+      "end": 60252,
+      "replace": ""
+    },
+    {
+      "start": 60258,
+      "end": 60672,
+      "replace": "y"
+    },
+    {
+      "start": 60674,
+      "end": 60707,
+      "replace": "Math"
+    },
+    {
+      "start": 60708,
+      "end": 60712,
+      "replace": "round"
+    },
+    {
+      "start": 60713,
+      "end": 60745,
+      "replace": "area"
+    },
+    {
+      "start": 60746,
+      "end": 60755,
+      "replace": "y"
+    },
+    {
+      "start": 60756,
+      "end": 60757,
+      "replace": "+"
+    },
+    {
+      "start": 60758,
+      "end": 60769,
+      "replace": ""
+    },
+    {
+      "start": 60770,
+      "end": 60771,
+      "replace": "area"
+    },
+    {
+      "start": 60772,
+      "end": 60779,
+      "replace": "height"
+    },
+    {
+      "start": 60780,
+      "end": 60793,
+      "replace": "-"
+    },
+    {
+      "start": 60794,
+      "end": 60795,
+      "replace": "DEFAULT_SIZE"
+    },
+    {
+      "start": 60796,
+      "end": 60806,
+      "replace": "height"
+    },
+    {
+      "start": 60808,
+      "end": 60809,
+      "replace": "/"
+    },
+    {
+      "start": 60810,
+      "end": 60838,
+      "replace": "2"
+    },
+    {
+      "start": 60839,
+      "end": 60915,
+      "replace": ""
+    },
+    {
+      "start": 60916,
+      "end": 60921,
+      "replace": "\n    width"
+    },
+    {
+      "start": 60923,
+      "end": 60989,
+      "replace": "DEFAULT_SIZE"
+    },
+    {
+      "start": 60990,
+      "end": 61045,
+      "replace": "width"
+    },
+    {
+      "start": 61046,
+      "end": 61111,
+      "replace": ""
+    },
+    {
+      "start": 61116,
+      "end": 61158,
+      "replace": "height"
+    },
+    {
+      "start": 61160,
+      "end": 61223,
+      "replace": "DEFAULT_SIZE"
+    },
+    {
+      "start": 61224,
+      "end": 61316,
+      "replace": "height"
+    },
+    {
+      "start": 61319,
+      "end": 61440,
+      "replace": ""
+    },
+    {
+      "start": 61442,
+      "end": 61591,
+      "replace": ""
+    },
+    {
+      "start": 61593,
+      "end": 61594,
+      "replace": "\n\n"
+    },
+    {
+      "start": 61603,
+      "end": 61605,
+      "replace": "clampBounds"
+    },
+    {
+      "start": 61606,
+      "end": 61607,
+      "replace": "bounds"
+    },
+    {
+      "start": 61609,
+      "end": 61610,
+      "replace": "area"
+    },
+    {
+      "start": 61616,
+      "end": 61632,
+      "replace": ""
+    },
+    {
+      "start": 61636,
+      "end": 61637,
+      "replace": "area.width"
+    },
+    {
+      "start": 61638,
+      "end": 61640,
+      "replace": "<"
+    },
+    {
+      "start": 61641,
+      "end": 61694,
+      "replace": "MIN_SIZE"
+    },
+    {
+      "start": 61695,
+      "end": 61719,
+      "replace": "width"
+    },
+    {
+      "start": 61720,
+      "end": 61759,
+      "replace": ""
+    },
+    {
+      "start": 61762,
+      "end": 61768,
+      "replace": "area.height"
+    },
+    {
+      "start": 61769,
+      "end": 61770,
+      "replace": "<"
+    },
+    {
+      "start": 61771,
+      "end": 61782,
+      "replace": "MIN_SIZE.height"
+    },
+    {
+      "start": 61784,
+      "end": 61809,
+      "replace": ""
+    },
+    {
+      "start": 61816,
+      "end": 61844,
+      "replace": "centeredBounds"
+    },
+    {
+      "start": 61845,
+      "end": 61846,
+      "replace": "area"
+    },
+    {
+      "start": 61847,
+      "end": 61850,
+      "replace": ""
+    },
+    {
+      "start": 61851,
+      "end": 61870,
+      "replace": ""
+    },
+    {
+      "start": 61879,
+      "end": 61880,
+      "replace": "width"
+    },
+    {
+      "start": 61883,
+      "end": 61898,
+      "replace": "Math"
+    },
+    {
+      "start": 61899,
+      "end": 61904,
+      "replace": "max"
+    },
+    {
+      "start": 61905,
+      "end": 61906,
+      "replace": "MIN_SIZE"
+    },
+    {
+      "start": 61907,
+      "end": 61919,
+      "replace": "width,"
+    },
+    {
+      "start": 61920,
+      "end": 61921,
+      "replace": "Math"
+    },
+    {
+      "start": 61922,
+      "end": 61942,
+      "replace": "min"
+    },
+    {
+      "start": 61943,
+      "end": 61945,
+      "replace": "bounds"
+    },
+    {
+      "start": 61946,
+      "end": 61980,
+      "replace": "width"
+    },
+    {
+      "start": 61982,
+      "end": 61991,
+      "replace": "area.width"
+    },
+    {
+      "start": 61992,
+      "end": 62008,
+      "replace": ""
+    },
+    {
+      "start": 62009,
+      "end": 62019,
+      "replace": ""
+    },
+    {
+      "start": 62029,
+      "end": 62030,
+      "replace": "height"
+    },
+    {
+      "start": 62042,
+      "end": 62049,
+      "replace": "MIN_SIZE"
+    },
+    {
+      "start": 62050,
+      "end": 62055,
+      "replace": "height"
+    },
+    {
+      "start": 62057,
+      "end": 62071,
+      "replace": ""
+    },
+    {
+      "start": 62080,
+      "end": 62081,
+      "replace": "bounds.height"
+    },
+    {
+      "start": 62083,
+      "end": 62087,
+      "replace": "area"
+    },
+    {
+      "start": 62088,
+      "end": 62103,
+      "replace": "height"
+    },
+    {
+      "start": 62106,
+      "end": 62137,
+      "replace": ""
+    },
+    {
+      "start": 62146,
+      "end": 62147,
+      "replace": "x"
+    },
+    {
+      "start": 62148,
+      "end": 62210,
+      "replace": ""
+    },
+    {
+      "start": 62212,
+      "end": 62329,
+      "replace": ""
+    },
+    {
+      "start": 62338,
+      "end": 62354,
+      "replace": "Math"
+    },
+    {
+      "start": 62355,
+      "end": 62363,
+      "replace": "max"
+    },
+    {
+      "start": 62364,
+      "end": 62365,
+      "replace": "bounds.x"
+    },
+    {
+      "start": 62367,
+      "end": 62403,
+      "replace": "area"
+    },
+    {
+      "start": 62404,
+      "end": 62411,
+      "replace": "x"
+    },
+    {
+      "start": 62412,
+      "end": 62464,
+      "replace": ""
+    },
+    {
+      "start": 62466,
+      "end": 62474,
+      "replace": "area"
+    },
+    {
+      "start": 62475,
+      "end": 62478,
+      "replace": "x"
+    },
+    {
+      "start": 62479,
+      "end": 62482,
+      "replace": "+"
+    },
+    {
+      "start": 62483,
+      "end": 62493,
+      "replace": "area.width"
+    },
+    {
+      "start": 62494,
+      "end": 62501,
+      "replace": "-"
+    },
+    {
+      "start": 62502,
+      "end": 62516,
+      "replace": "width"
+    },
+    {
+      "start": 62517,
+      "end": 62541,
+      "replace": ""
+    },
+    {
+      "start": 62542,
+      "end": 62551,
+      "replace": "\n  "
+    },
+    {
+      "start": 62557,
+      "end": 62558,
+      "replace": "y"
+    },
+    {
+      "start": 62561,
+      "end": 62640,
+      "replace": "Math"
+    },
+    {
+      "start": 62641,
+      "end": 62657,
+      "replace": "min"
+    },
+    {
+      "start": 62658,
+      "end": 62672,
+      "replace": "Math"
+    },
+    {
+      "start": 62673,
+      "end": 62689,
+      "replace": "max"
+    },
+    {
+      "start": 62690,
+      "end": 62704,
+      "replace": "bounds"
+    },
+    {
+      "start": 62705,
+      "end": 62729,
+      "replace": "y"
+    },
+    {
+      "start": 62731,
+      "end": 62741,
+      "replace": "area"
+    },
+    {
+      "start": 62742,
+      "end": 62747,
+      "replace": "y"
+    },
+    {
+      "start": 62748,
+      "end": 62759,
+      "replace": ""
+    },
+    {
+      "start": 62761,
+      "end": 62821,
+      "replace": "area"
+    },
+    {
+      "start": 62822,
+      "end": 62835,
+      "replace": "y"
+    },
+    {
+      "start": 62836,
+      "end": 62839,
+      "replace": "+"
+    },
+    {
+      "start": 62840,
+      "end": 62841,
+      "replace": "area"
+    },
+    {
+      "start": 62842,
+      "end": 62855,
+      "replace": "height"
+    },
+    {
+      "start": 62856,
+      "end": 62859,
+      "replace": "-"
+    },
+    {
+      "start": 62860,
+      "end": 62877,
+      "replace": "height"
+    },
+    {
+      "start": 62878,
+      "end": 62892,
+      "replace": ""
+    },
+    {
+      "start": 62893,
+      "end": 62933,
+      "replace": ""
+    },
+    {
+      "start": 62936,
+      "end": 62940,
+      "replace": ""
+    },
+    {
+      "start": 62947,
+      "end": 62978,
+      "replace": ""
+    },
+    {
+      "start": 62979,
+      "end": 62981,
+      "replace": ""
+    },
+    {
+      "start": 62982,
+      "end": 63104,
+      "replace": "x"
+    },
+    {
+      "start": 63106,
+      "end": 63117,
+      "replace": "Math"
+    },
+    {
+      "start": 63118,
+      "end": 63144,
+      "replace": "round"
+    },
+    {
+      "start": 63145,
+      "end": 63156,
+      "replace": "x"
+    },
+    {
+      "start": 63157,
+      "end": 63157,
       "replace": ","
     },
     {
-      "start": 68438,
-      "end": 68438,
-      "replace": "safeStorage: localappSafeStorage, session: localappSession "
+      "start": 63158,
+      "end": 63184,
+      "replace": "y"
     },
     {
-      "start": 68544,
-      "end": 68544,
-      "replace": "localappNewUI ? localappNewUiHtml(ge) /* localapp: 默认加载 ui/ */ : "
+      "start": 63186,
+      "end": 63202,
+      "replace": "Math"
     },
     {
-      "start": 68722,
-      "end": 68722,
-      "replace": "Po("
+      "start": 63203,
+      "end": 63230,
+      "replace": "round"
     },
     {
-      "start": 68723,
-      "end": 68733,
-      "replace": "../../package.json"
+      "start": 63231,
+      "end": 63246,
+      "replace": "y"
     },
     {
-      "start": 68734,
-      "end": 68734,
-      "replace": ").productName /* localapp: 应用名称 */"
+      "start": 63247,
+      "end": 63247,
+      "replace": ","
     },
     {
-      "start": 68741,
-      "end": 68743,
-      "replace": "Po(\""
+      "start": 63248,
+      "end": 63248,
+      "replace": "width"
     },
     {
-      "start": 68744,
-      "end": 68744,
-      "replace": "./../package.json\")."
+      "start": 63250,
+      "end": 63266,
+      "replace": "Math"
     },
     {
-      "start": 69392,
-      "end": 69396,
-      "replace": "ielts"
+      "start": 63267,
+      "end": 63298,
+      "replace": "round"
     },
     {
-      "start": 69397,
-      "end": 69405,
-      "replace": "trainer"
+      "start": 63299,
+      "end": 63318,
+      "replace": "width"
     },
     {
-      "start": 69407,
-      "end": 69407,
-      "replace": " /* localapp: 独立 userData */"
+      "start": 63319,
+      "end": 63324,
+      "replace": ""
     },
     {
-      "start": 69593,
-      "end": 69593,
-      "replace": "const localappProfile = le.overrideApplied ? le.userData : migrateUserData("
+      "start": 63326,
+      "end": 63376,
+      "replace": "height"
     },
     {
-      "start": 69595,
+      "start": 63378,
+      "end": 63401,
+      "replace": "Math"
+    },
+    {
+      "start": 63402,
+      "end": 63425,
+      "replace": "round"
+    },
+    {
+      "start": 63426,
+      "end": 63502,
+      "replace": "height"
+    },
+    {
+      "start": 63503,
+      "end": 63504,
+      "replace": ""
+    },
+    {
+      "start": 63505,
+      "end": 63528,
+      "replace": ""
+    },
+    {
+      "start": 63530,
+      "end": 63535,
+      "replace": "\n}\n\nfunction"
+    },
+    {
+      "start": 63536,
+      "end": 63536,
+      "replace": "resolveInitialBounds"
+    },
+    {
+      "start": 63537,
+      "end": 63551,
+      "replace": ""
+    },
+    {
+      "start": 63553,
+      "end": 63560,
+      "replace": ""
+    },
+    {
+      "start": 63561,
+      "end": 63613,
+      "replace": ""
+    },
+    {
+      "start": 63622,
+      "end": 63623,
+      "replace": "saved"
+    },
+    {
+      "start": 63626,
+      "end": 63628,
+      "replace": "readSavedBounds"
+    },
+    {
+      "start": 63629,
+      "end": 63655,
+      "replace": ""
+    },
+    {
+      "start": 63656,
+      "end": 63703,
+      "replace": ""
+    },
+    {
+      "start": 63707,
+      "end": 63752,
+      "replace": ""
+    },
+    {
+      "start": 63756,
+      "end": 63772,
+      "replace": "saved"
+    },
+    {
+      "start": 63775,
+      "end": 63838,
+      "replace": ""
+    },
+    {
+      "start": 63843,
+      "end": 63910,
+      "replace": ""
+    },
+    {
+      "start": 63914,
+      "end": 63915,
+      "replace": "bestArea"
+    },
+    {
+      "start": 63922,
+      "end": 63932,
+      "replace": ""
+    },
+    {
+      "start": 63938,
+      "end": 64086,
+      "replace": ""
+    },
+    {
+      "start": 64090,
+      "end": 64091,
+      "replace": "bestScore"
+    },
+    {
+      "start": 64095,
+      "end": 64103,
+      "replace": ""
+    },
+    {
+      "start": 64109,
+      "end": 64114,
+      "replace": "for"
+    },
+    {
+      "start": 64115,
+      "end": 64120,
+      "replace": ""
+    },
+    {
+      "start": 64121,
+      "end": 64123,
+      "replace": "const"
+    },
+    {
+      "start": 64124,
+      "end": 64126,
+      "replace": "display"
+    },
+    {
+      "start": 64127,
+      "end": 64128,
+      "replace": "of"
+    },
+    {
+      "start": 64129,
+      "end": 64133,
+      "replace": "screen"
+    },
+    {
+      "start": 64134,
+      "end": 64150,
+      "replace": "getAllDisplays"
+    },
+    {
+      "start": 64151,
+      "end": 64200,
+      "replace": ""
+    },
+    {
+      "start": 64201,
+      "end": 64213,
+      "replace": ""
+    },
+    {
+      "start": 64215,
+      "end": 64218,
+      "replace": ""
+    },
+    {
+      "start": 64226,
+      "end": 64229,
+      "replace": "const"
+    },
+    {
+      "start": 64230,
+      "end": 64245,
+      "replace": "score"
+    },
+    {
+      "start": 64246,
+      "end": 64256,
+      "replace": ""
+    },
+    {
+      "start": 64258,
+      "end": 64323,
+      "replace": "overlapArea"
+    },
+    {
+      "start": 64324,
+      "end": 64359,
+      "replace": "saved"
+    },
+    {
+      "start": 64361,
+      "end": 64445,
+      "replace": "display.workArea"
+    },
+    {
+      "start": 64446,
+      "end": 64457,
+      "replace": ""
+    },
+    {
+      "start": 64458,
+      "end": 64465,
+      "replace": "\n      if"
+    },
+    {
+      "start": 64466,
+      "end": 64471,
+      "replace": ""
+    },
+    {
+      "start": 64472,
+      "end": 64474,
+      "replace": "score"
+    },
+    {
+      "start": 64475,
+      "end": 64476,
+      "replace": ""
+    },
+    {
+      "start": 64478,
+      "end": 64487,
+      "replace": "bestScore)"
+    },
+    {
+      "start": 64488,
+      "end": 64538,
+      "replace": ""
+    },
+    {
+      "start": 64539,
+      "end": 64546,
+      "replace": ""
+    },
+    {
+      "start": 64547,
+      "end": 64560,
+      "replace": "bestScore"
+    },
+    {
+      "start": 64561,
+      "end": 64577,
+      "replace": ""
+    },
+    {
+      "start": 64578,
+      "end": 64588,
+      "replace": ""
+    },
+    {
+      "start": 64589,
+      "end": 64618,
+      "replace": "score"
+    },
+    {
+      "start": 64619,
+      "end": 64626,
+      "replace": ""
+    },
+    {
+      "start": 64627,
+      "end": 64629,
+      "replace": "bestArea"
+    },
+    {
+      "start": 64632,
+      "end": 64666,
+      "replace": "display"
+    },
+    {
+      "start": 64667,
+      "end": 64705,
+      "replace": "workArea"
+    },
+    {
+      "start": 64706,
+      "end": 64714,
+      "replace": ""
+    },
+    {
+      "start": 64715,
+      "end": 64729,
+      "replace": ""
+    },
+    {
+      "start": 64736,
+      "end": 64926,
+      "replace": ""
+    },
+    {
+      "start": 64931,
+      "end": 64939,
+      "replace": "if"
+    },
+    {
+      "start": 64940,
+      "end": 64943,
+      "replace": ""
+    },
+    {
+      "start": 64944,
+      "end": 64957,
+      "replace": "bestArea"
+    },
+    {
+      "start": 64958,
+      "end": 64969,
+      "replace": ""
+    },
+    {
+      "start": 64970,
+      "end": 64972,
+      "replace": "return"
+    },
+    {
+      "start": 64973,
+      "end": 64975,
+      "replace": "clampBounds"
+    },
+    {
+      "start": 64976,
+      "end": 65024,
+      "replace": "saved"
+    },
+    {
+      "start": 65026,
+      "end": 65066,
+      "replace": "bestArea"
+    },
+    {
+      "start": 65067,
+      "end": 65068,
+      "replace": ""
+    },
+    {
+      "start": 65069,
+      "end": 65118,
+      "replace": "\n  "
+    },
+    {
+      "start": 65119,
+      "end": 65119,
+      "replace": "\n  return"
+    },
+    {
+      "start": 65120,
+      "end": 65158,
+      "replace": "centeredBounds"
+    },
+    {
+      "start": 65159,
+      "end": 65177,
+      "replace": "screen.getPrimaryDisplay"
+    },
+    {
+      "start": 65178,
+      "end": 65197,
+      "replace": ""
+    },
+    {
+      "start": 65198,
+      "end": 65220,
+      "replace": ".workArea"
+    },
+    {
+      "start": 65221,
+      "end": 65222,
+      "replace": ""
+    },
+    {
+      "start": 65223,
+      "end": 65228,
+      "replace": "\n"
+    },
+    {
+      "start": 65229,
+      "end": 65230,
+      "replace": "\n\nfunction"
+    },
+    {
+      "start": 65231,
+      "end": 65236,
+      "replace": "saveBounds"
+    },
+    {
+      "start": 65237,
+      "end": 65237,
+      "replace": "win"
+    },
+    {
+      "start": 65239,
+      "end": 65259,
+      "replace": ""
+    },
+    {
+      "start": 65260,
+      "end": 65268,
+      "replace": "\n  if"
+    },
+    {
+      "start": 65269,
+      "end": 65277,
+      "replace": ""
+    },
+    {
+      "start": 65278,
+      "end": 65364,
+      "replace": "win"
+    },
+    {
+      "start": 65365,
+      "end": 65369,
+      "replace": "isDestroyed"
+    },
+    {
+      "start": 65370,
+      "end": 65380,
+      "replace": ""
+    },
+    {
+      "start": 65381,
+      "end": 65382,
+      "replace": ""
+    },
+    {
+      "start": 65383,
+      "end": 65420,
+      "replace": ""
+    },
+    {
+      "start": 65423,
+      "end": 65467,
+      "replace": "win"
+    },
+    {
+      "start": 65468,
+      "end": 65479,
+      "replace": "isMinimized"
+    },
+    {
+      "start": 65480,
+      "end": 65494,
+      "replace": ")"
+    },
+    {
+      "start": 65498,
+      "end": 65499,
+      "replace": "win"
+    },
+    {
+      "start": 65500,
+      "end": 65512,
+      "replace": "isMaximized("
+    },
+    {
+      "start": 65517,
+      "end": 65531,
+      "replace": "win"
+    },
+    {
+      "start": 65532,
+      "end": 65538,
+      "replace": "isFullScreen"
+    },
+    {
+      "start": 65539,
+      "end": 65553,
+      "replace": ""
+    },
+    {
+      "start": 65554,
+      "end": 65561,
+      "replace": ""
+    },
+    {
+      "start": 65562,
+      "end": 65564,
+      "replace": ""
+    },
+    {
+      "start": 65565,
+      "end": 65651,
+      "replace": "return"
+    },
+    {
+      "start": 65652,
+      "end": 65664,
+      "replace": "\n  const"
+    },
+    {
+      "start": 65665,
+      "end": 65676,
+      "replace": "bounds"
+    },
+    {
+      "start": 65677,
+      "end": 65680,
+      "replace": ""
+    },
+    {
+      "start": 65681,
+      "end": 65682,
+      "replace": ""
+    },
+    {
+      "start": 65683,
+      "end": 65721,
+      "replace": "sanitizeBounds"
+    },
+    {
+      "start": 65722,
+      "end": 65768,
+      "replace": "win"
+    },
+    {
+      "start": 65769,
+      "end": 65775,
+      "replace": "getBounds"
+    },
+    {
+      "start": 65776,
+      "end": 65853,
+      "replace": ""
+    },
+    {
+      "start": 65855,
+      "end": 65957,
+      "replace": ""
+    },
+    {
+      "start": 65958,
+      "end": 65987,
+      "replace": "\n  if"
+    },
+    {
+      "start": 65988,
+      "end": 66003,
+      "replace": ""
+    },
+    {
+      "start": 66004,
+      "end": 66010,
+      "replace": ""
+    },
+    {
+      "start": 66011,
+      "end": 66062,
+      "replace": "bounds"
+    },
+    {
+      "start": 66063,
+      "end": 66071,
+      "replace": " "
+    },
+    {
+      "start": 66078,
+      "end": 66078,
+      "replace": "\n  try {"
+    },
+    {
+      "start": 66083,
+      "end": 66090,
+      "replace": "const"
+    },
+    {
+      "start": 66091,
+      "end": 66093,
+      "replace": "file"
+    },
+    {
+      "start": 66094,
+      "end": 66120,
+      "replace": ""
+    },
+    {
+      "start": 66121,
+      "end": 66122,
+      "replace": ""
+    },
+    {
+      "start": 66123,
+      "end": 66133,
+      "replace": "boundsFilePath"
+    },
+    {
+      "start": 66134,
+      "end": 66180,
+      "replace": ""
+    },
+    {
+      "start": 66181,
+      "end": 66182,
+      "replace": ""
+    },
+    {
+      "start": 66188,
+      "end": 66211,
+      "replace": "fs"
+    },
+    {
+      "start": 66212,
+      "end": 66219,
+      "replace": "mkdirSync"
+    },
+    {
+      "start": 66220,
+      "end": 66221,
+      "replace": "path"
+    },
+    {
+      "start": 66222,
+      "end": 66226,
+      "replace": "dirname"
+    },
+    {
+      "start": 66227,
+      "end": 66235,
+      "replace": "file"
+    },
+    {
+      "start": 66236,
+      "end": 66244,
+      "replace": ""
+    },
+    {
+      "start": 66246,
+      "end": 66255,
+      "replace": ""
+    },
+    {
+      "start": 66256,
+      "end": 66275,
+      "replace": ""
+    },
+    {
+      "start": 66276,
+      "end": 66293,
+      "replace": "recursive"
+    },
+    {
+      "start": 66295,
+      "end": 66311,
+      "replace": "true"
+    },
+    {
+      "start": 66312,
+      "end": 66381,
+      "replace": ""
+    },
+    {
+      "start": 66383,
+      "end": 66383,
+      "replace": ";"
+    },
+    {
+      "start": 66388,
+      "end": 66389,
+      "replace": "fs"
+    },
+    {
+      "start": 66390,
+      "end": 66394,
+      "replace": "writeFileSync"
+    },
+    {
+      "start": 66395,
+      "end": 66398,
+      "replace": "file,"
+    },
+    {
+      "start": 66399,
+      "end": 66402,
+      "replace": "`$"
+    },
+    {
+      "start": 66403,
+      "end": 66413,
+      "replace": "JSON.stringify"
+    },
+    {
+      "start": 66414,
+      "end": 66418,
+      "replace": ""
+    },
+    {
+      "start": 66419,
+      "end": 66430,
+      "replace": ""
+    },
+    {
+      "start": 66431,
+      "end": 66453,
+      "replace": ""
+    },
+    {
+      "start": 66454,
+      "end": 66480,
+      "replace": ""
+    },
+    {
+      "start": 66481,
+      "end": 66540,
+      "replace": ""
+    },
+    {
+      "start": 66541,
+      "end": 66606,
+      "replace": "bounds"
+    },
+    {
+      "start": 66608,
+      "end": 66612,
+      "replace": "updatedAt"
+    },
+    {
+      "start": 66614,
+      "end": 66615,
+      "replace": "new"
+    },
+    {
+      "start": 66616,
+      "end": 66710,
+      "replace": "Date("
+    },
+    {
+      "start": 66711,
+      "end": 66766,
+      "replace": ""
+    },
+    {
+      "start": 66767,
+      "end": 66770,
+      "replace": "toISOString"
+    },
+    {
+      "start": 66772,
+      "end": 66783,
+      "replace": ""
+    },
+    {
+      "start": 66784,
+      "end": 66861,
+      "replace": ""
+    },
+    {
+      "start": 66862,
+      "end": 66907,
+      "replace": ""
+    },
+    {
+      "start": 66909,
+      "end": 66915,
+      "replace": "null"
+    },
+    {
+      "start": 66917,
+      "end": 66918,
+      "replace": "2"
+    },
+    {
+      "start": 66919,
+      "end": 66928,
+      "replace": ""
+    },
+    {
+      "start": 66929,
+      "end": 66945,
+      "replace": "\\n`,"
+    },
+    {
+      "start": 66946,
+      "end": 66963,
+      "replace": ""
+    },
+    {
+      "start": 66964,
+      "end": 67002,
+      "replace": "utf8"
+    },
+    {
+      "start": 67004,
+      "end": 67011,
+      "replace": ""
+    },
+    {
+      "start": 67012,
+      "end": 67020,
+      "replace": ""
+    },
+    {
+      "start": 67024,
+      "end": 67034,
+      "replace": ""
+    },
+    {
+      "start": 67035,
+      "end": 67037,
+      "replace": "catch"
+    },
+    {
+      "start": 67038,
+      "end": 67088,
+      "replace": ""
+    },
+    {
+      "start": 67089,
+      "end": 67103,
+      "replace": ""
+    },
+    {
+      "start": 67104,
+      "end": 67118,
+      "replace": ""
+    },
+    {
+      "start": 67120,
+      "end": 67121,
+      "replace": "\n\n"
+    },
+    {
+      "start": 67130,
+      "end": 67132,
+      "replace": "trackWindowBounds"
+    },
+    {
+      "start": 67133,
+      "end": 67134,
+      "replace": "win"
+    },
+    {
+      "start": 67140,
+      "end": 67152,
+      "replace": "let"
+    },
+    {
+      "start": 67153,
+      "end": 67158,
+      "replace": "timer"
+    },
+    {
+      "start": 67159,
+      "end": 67166,
+      "replace": ""
+    },
+    {
+      "start": 67167,
+      "end": 67168,
+      "replace": ""
+    },
+    {
+      "start": 67169,
+      "end": 67176,
+      "replace": "null;\n  const"
+    },
+    {
+      "start": 67177,
+      "end": 67189,
+      "replace": "clear"
+    },
+    {
+      "start": 67190,
+      "end": 67195,
+      "replace": "="
+    },
+    {
+      "start": 67197,
+      "end": 67201,
+      "replace": ""
+    },
+    {
+      "start": 67207,
+      "end": 67217,
+      "replace": ""
+    },
+    {
+      "start": 67218,
+      "end": 67305,
+      "replace": ""
+    },
+    {
+      "start": 67309,
+      "end": 67317,
+      "replace": "timer"
+    },
+    {
+      "start": 67319,
+      "end": 67326,
+      "replace": ""
+    },
+    {
+      "start": 67328,
+      "end": 67404,
+      "replace": "clearTimeout"
+    },
+    {
+      "start": 67405,
+      "end": 67415,
+      "replace": "timer"
+    },
+    {
+      "start": 67416,
+      "end": 67417,
+      "replace": ";"
+    },
+    {
+      "start": 67418,
+      "end": 67419,
+      "replace": "timer"
+    },
+    {
+      "start": 67422,
+      "end": 67443,
+      "replace": "null"
+    },
+    {
+      "start": 67444,
+      "end": 67458,
+      "replace": ""
+    },
+    {
+      "start": 67459,
+      "end": 67460,
+      "replace": "}"
+    },
+    {
+      "start": 67461,
+      "end": 67475,
+      "replace": ""
+    },
+    {
+      "start": 67476,
+      "end": 67477,
+      "replace": ""
+    },
+    {
+      "start": 67478,
+      "end": 67483,
+      "replace": "\n  "
+    },
+    {
+      "start": 67489,
+      "end": 67490,
+      "replace": "schedule"
+    },
+    {
+      "start": 67500,
+      "end": 67575,
+      "replace": ""
+    },
+    {
+      "start": 67580,
+      "end": 67595,
+      "replace": "clear"
+    },
+    {
+      "start": 67596,
+      "end": 67610,
+      "replace": ""
+    },
+    {
+      "start": 67617,
+      "end": 67622,
+      "replace": "timer"
+    },
+    {
+      "start": 67623,
+      "end": 67625,
+      "replace": ""
+    },
+    {
+      "start": 67627,
+      "end": 67627,
+      "replace": "setTimeout"
+    },
+    {
+      "start": 67628,
+      "end": 67657,
+      "replace": ""
+    },
+    {
+      "start": 67660,
+      "end": 67911,
+      "replace": ""
+    },
+    {
+      "start": 67915,
+      "end": 67925,
+      "replace": ""
+    },
+    {
+      "start": 67926,
+      "end": 67927,
+      "replace": "timer"
+    },
+    {
+      "start": 67930,
+      "end": 68035,
+      "replace": "null"
+    },
+    {
+      "start": 68036,
+      "end": 68043,
+      "replace": ""
+    },
+    {
+      "start": 68044,
+      "end": 68044,
+      "replace": "saveBounds"
+    },
+    {
+      "start": 68045,
+      "end": 68046,
+      "replace": "win"
+    },
+    {
+      "start": 68047,
+      "end": 68090,
+      "replace": ""
+    },
+    {
+      "start": 68091,
+      "end": 68099,
+      "replace": ""
+    },
+    {
+      "start": 68100,
+      "end": 68114,
+      "replace": ""
+    },
+    {
+      "start": 68115,
+      "end": 68137,
+      "replace": ""
+    },
+    {
+      "start": 68139,
+      "end": 68152,
+      "replace": "BOUNDS_DEBOUNCE_MS)"
+    },
+    {
+      "start": 68153,
+      "end": 68195,
+      "replace": ""
+    },
+    {
+      "start": 68199,
+      "end": 68200,
+      "replace": ""
+    },
+    {
+      "start": 68201,
+      "end": 68236,
+      "replace": ""
+    },
+    {
+      "start": 68239,
+      "end": 68296,
+      "replace": "win"
+    },
+    {
+      "start": 68297,
+      "end": 68304,
+      "replace": "on"
+    },
+    {
+      "start": 68305,
+      "end": 68445,
+      "replace": ""
+    },
+    {
+      "start": 68446,
+      "end": 68454,
+      "replace": "resize"
+    },
+    {
+      "start": 68455,
+      "end": 68456,
+      "replace": ""
+    },
+    {
+      "start": 68458,
+      "end": 68587,
+      "replace": "schedule"
+    },
+    {
+      "start": 68588,
+      "end": 69324,
+      "replace": ""
+    },
+    {
+      "start": 69325,
+      "end": 69418,
+      "replace": ""
+    },
+    {
+      "start": 69421,
+      "end": 69457,
+      "replace": "win"
+    },
+    {
+      "start": 69458,
       "end": 69602,
-      "replace": "getPath"
+      "replace": "on"
     },
     {
       "start": 69604,
       "end": 69612,
-      "replace": "appData"
-    },
-    {
-      "start": 69613,
-      "end": 69613,
-      "replace": ")"
+      "replace": "move"
     },
     {
       "start": 69615,
-      "end": 69615,
-      "replace": "No) ?? "
-    },
-    {
-      "start": 69626,
       "end": 69626,
-      "replace": "; // localapp: 保留旧目录资料\nk.setPath(\"userData\", localappProfile"
+      "replace": "schedule"
     },
     {
-      "start": 72940,
-      "end": 72940,
-      "replace": "return localappApiConfig(); // localapp: 始终走本地后端，忽略 XXGG_API_MODE=online/test\n  "
+      "start": 69628,
+      "end": 69631,
+      "replace": "\n  win"
     },
     {
-      "start": 73105,
-      "end": 73105,
-      "replace": "localappApiConfig() {\n  // localapp: 本地后端地址（127.0.0.1，避免 localhost 解析到 ::1）\n  return { apiMode: \"local\", practiceApiBaseUrl: `${localappOrigin}/api`, userAuthApiBaseUrl: `${localappOrigin}/api`, apiBaseUrl: `${localappOrigin}/api/listen` };\n}\nfunction "
+      "start": 69632,
+      "end": 69718,
+      "replace": "on"
     },
     {
-      "start": 73158,
-      "end": 73158,
-      "replace": "= e.apiMode, process.env.XXGG_PRACTICE_API_BASE_URL = e.practiceApiBaseUrl, process.env.XXGG_USER_AUTH_API_BASE_URL = e.userAuthApiBaseUrl, process.env.XXGG_API_BASE_URL = e.apiBaseUrl; // localapp: 强制覆盖\n  return;\n  process.env.XXGG_API_MODE "
+      "start": 69720,
+      "end": 69737,
+      "replace": "close"
     },
     {
-      "start": 74016,
-      "end": 74016,
-      "replace": "return; // localapp: 不注册 xxgg:// 深链（微信登录不用；避免抢原版的协议）\n  "
+      "start": 69740,
+      "end": 69833,
+      "replace": ""
     },
     {
-      "start": 74702,
-      "end": 74702,
-      "replace": "localappNewUI ? 56 : "
+      "start": 69834,
+      "end": 69842,
+      "replace": ""
     },
     {
-      "start": 74711,
-      "end": 74711,
-      "replace": "localappNewUI ? "
+      "start": 69843,
+      "end": 69886,
+      "replace": ""
     },
     {
-      "start": 74720,
-      "end": 74720,
-      "replace": "1280, height: 820 } : { width: "
+      "start": 69887,
+      "end": 69892,
+      "replace": "=>"
     },
     {
-      "start": 74744,
-      "end": 74744,
-      "replace": "localappNewUI ? "
+      "start": 69893,
+      "end": 69895,
+      "replace": ""
     },
     {
-      "start": 74753,
-      "end": 74753,
-      "replace": "1024, height: 700 } : { width: "
+      "start": 69897,
+      "end": 69949,
+      "replace": "clear"
     },
     {
-      "start": 74771,
-      "end": 74771,
-      "replace": " /* localapp: 新前端默认 1280×820、最小 1024×700 */"
+      "start": 69950,
+      "end": 69952,
+      "replace": ""
     },
     {
-      "start": 77957,
-      "end": 77957,
-      "replace": "// localapp: 导入题包（.ieltspack）→ 校验安装 → 刷新窗口\n        "
+      "start": 69954,
+      "end": 69963,
+      "replace": ""
+    },
+    {
+      "start": 69964,
+      "end": 69966,
+      "replace": "saveBounds"
+    },
+    {
+      "start": 69967,
+      "end": 69968,
+      "replace": "win"
+    },
+    {
+      "start": 69969,
+      "end": 70161,
+      "replace": ""
+    },
+    {
+      "start": 70162,
+      "end": 70173,
+      "replace": ""
+    },
+    {
+      "start": 70174,
+      "end": 70318,
+      "replace": ""
+    },
+    {
+      "start": 70319,
+      "end": 70349,
+      "replace": ""
+    },
+    {
+      "start": 70350,
+      "end": 70368,
+      "replace": ""
+    },
+    {
+      "start": 70369,
+      "end": 70387,
+      "replace": ""
+    },
+    {
+      "start": 70390,
+      "end": 70398,
+      "replace": "win"
+    },
+    {
+      "start": 70399,
+      "end": 70403,
+      "replace": "on"
+    },
+    {
+      "start": 70404,
+      "end": 70414,
+      "replace": ""
+    },
+    {
+      "start": 70415,
+      "end": 70423,
+      "replace": "closed"
+    },
+    {
+      "start": 70424,
+      "end": 70425,
+      "replace": ""
+    },
+    {
+      "start": 70427,
+      "end": 70437,
+      "replace": "clear"
+    },
+    {
+      "start": 70441,
+      "end": 70714,
+      "replace": "\n\n"
+    },
+    {
+      "start": 70715,
+      "end": 70728,
+      "replace": ""
+    },
+    {
+      "start": 70730,
+      "end": 71148,
+      "replace": ""
+    },
+    {
+      "start": 71150,
+      "end": 71497,
+      "replace": ""
+    },
+    {
+      "start": 71498,
+      "end": 71504,
+      "replace": ""
+    },
+    {
+      "start": 71505,
+      "end": 71515,
+      "replace": ""
+    },
+    {
+      "start": 71516,
+      "end": 71577,
+      "replace": ""
+    },
+    {
+      "start": 71578,
+      "end": 71584,
+      "replace": ""
+    },
+    {
+      "start": 71585,
+      "end": 71592,
+      "replace": ""
+    },
+    {
+      "start": 71593,
+      "end": 71596,
+      "replace": ""
+    },
+    {
+      "start": 71597,
+      "end": 71653,
+      "replace": ""
+    },
+    {
+      "start": 71654,
+      "end": 71660,
+      "replace": ""
+    },
+    {
+      "start": 71661,
+      "end": 71817,
+      "replace": ""
+    },
+    {
+      "start": 71818,
+      "end": 71992,
+      "replace": ""
+    },
+    {
+      "start": 71993,
+      "end": 72084,
+      "replace": ""
+    },
+    {
+      "start": 72085,
+      "end": 72174,
+      "replace": ""
+    },
+    {
+      "start": 72175,
+      "end": 72182,
+      "replace": ""
+    },
+    {
+      "start": 72183,
+      "end": 72218,
+      "replace": ""
+    },
+    {
+      "start": 72219,
+      "end": 72226,
+      "replace": ""
+    },
+    {
+      "start": 72227,
+      "end": 72335,
+      "replace": ""
+    },
+    {
+      "start": 72336,
+      "end": 72343,
+      "replace": ""
+    },
+    {
+      "start": 72344,
+      "end": 72375,
+      "replace": ""
+    },
+    {
+      "start": 72376,
+      "end": 72383,
+      "replace": ""
+    },
+    {
+      "start": 72384,
+      "end": 72545,
+      "replace": ""
+    },
+    {
+      "start": 72546,
+      "end": 72552,
+      "replace": ""
+    },
+    {
+      "start": 72553,
+      "end": 72589,
+      "replace": ""
+    },
+    {
+      "start": 72590,
+      "end": 72596,
+      "replace": ""
+    },
+    {
+      "start": 72597,
+      "end": 72645,
+      "replace": ""
+    },
+    {
+      "start": 72646,
+      "end": 72652,
+      "replace": ""
+    },
+    {
+      "start": 72653,
+      "end": 72691,
+      "replace": ""
+    },
+    {
+      "start": 72692,
+      "end": 72696,
+      "replace": ""
+    },
+    {
+      "start": 72697,
+      "end": 72742,
+      "replace": ""
+    },
+    {
+      "start": 72743,
+      "end": 72746,
+      "replace": ""
+    },
+    {
+      "start": 72747,
+      "end": 72751,
+      "replace": ""
+    },
+    {
+      "start": 72752,
+      "end": 72899,
+      "replace": ""
+    },
+    {
+      "start": 72900,
+      "end": 72909,
+      "replace": ""
+    },
+    {
+      "start": 72910,
+      "end": 73547,
+      "replace": ""
+    },
+    {
+      "start": 73548,
+      "end": 73571,
+      "replace": ""
+    },
+    {
+      "start": 73572,
+      "end": 73711,
+      "replace": ""
+    },
+    {
+      "start": 73712,
+      "end": 73717,
+      "replace": ""
+    },
+    {
+      "start": 73718,
+      "end": 73722,
+      "replace": ""
+    },
+    {
+      "start": 73723,
+      "end": 73902,
+      "replace": ""
+    },
+    {
+      "start": 73903,
+      "end": 73909,
+      "replace": ""
+    },
+    {
+      "start": 73910,
+      "end": 73916,
+      "replace": "----------------------"
+    },
+    {
+      "start": 73917,
+      "end": 73926,
+      "replace": "资源解析、菜单与主窗口"
+    },
+    {
+      "start": 73927,
+      "end": 73929,
+      "replace": ""
+    },
+    {
+      "start": 73938,
+      "end": 73940,
+      "replace": "resolvePreloadPath"
+    },
+    {
+      "start": 73941,
+      "end": 73942,
+      "replace": ""
+    },
+    {
+      "start": 73948,
+      "end": 73953,
+      "replace": "for"
+    },
+    {
+      "start": 73954,
+      "end": 73960,
+      "replace": ""
+    },
+    {
+      "start": 73961,
+      "end": 74193,
+      "replace": ""
+    },
+    {
+      "start": 74199,
+      "end": 74200,
+      "replace": "name"
+    },
+    {
+      "start": 74201,
+      "end": 74202,
+      "replace": "of"
+    },
+    {
+      "start": 74241,
+      "end": 74262,
+      "replace": ""
+    },
+    {
+      "start": 74276,
+      "end": 74277,
+      "replace": "candidate"
+    },
+    {
+      "start": 74280,
+      "end": 74281,
+      "replace": "path"
+    },
+    {
+      "start": 74287,
+      "end": 74289,
+      "replace": "__dirname"
+    },
+    {
+      "start": 74308,
+      "end": 74309,
+      "replace": "name"
+    },
+    {
+      "start": 74320,
+      "end": 74321,
+      "replace": "fs"
+    },
+    {
+      "start": 74333,
+      "end": 74334,
+      "replace": "candidate"
+    },
+    {
+      "start": 74336,
+      "end": 74343,
+      "replace": " "
+    },
+    {
+      "start": 74350,
+      "end": 74351,
+      "replace": "candidate"
+    },
+    {
+      "start": 74366,
+      "end": 74367,
+      "replace": "path"
+    },
+    {
+      "start": 74373,
+      "end": 74375,
+      "replace": "__dirname"
+    },
+    {
+      "start": 74409,
+      "end": 74410,
+      "replace": "\n\n"
+    },
+    {
+      "start": 74419,
+      "end": 74421,
+      "replace": "resolveWindowIcon"
+    },
+    {
+      "start": 74434,
+      "end": 74435,
+      "replace": "iconFile"
+    },
+    {
+      "start": 74438,
+      "end": 74440,
+      "replace": "IS_MAC"
+    },
+    {
+      "start": 74484,
+      "end": 74485,
+      "replace": "path"
+    },
+    {
+      "start": 74515,
+      "end": 74516,
+      "replace": "iconFile"
+    },
+    {
+      "start": 74523,
+      "end": 74524,
+      "replace": "path"
+    },
+    {
+      "start": 74571,
+      "end": 74572,
+      "replace": "path"
+    },
+    {
+      "start": 74578,
+      "end": 74580,
+      "replace": "__dirname"
+    },
+    {
+      "start": 74603,
+      "end": 74604,
+      "replace": "iconFile"
+    },
+    {
+      "start": 74611,
+      "end": 74612,
+      "replace": "path"
+    },
+    {
+      "start": 74618,
+      "end": 74620,
+      "replace": "__dirname"
+    },
+    {
+      "start": 74665,
+      "end": 74666,
+      "replace": "p"
+    },
+    {
+      "start": 74671,
+      "end": 74672,
+      "replace": "fs"
+    },
+    {
+      "start": 74684,
+      "end": 74685,
+      "replace": "p"
+    },
+    {
+      "start": 74690,
+      "end": 74903,
+      "replace": "\n\n"
+    },
+    {
+      "start": 74912,
+      "end": 74914,
+      "replace": "sendMenuCommand"
+    },
+    {
+      "start": 74915,
+      "end": 74915,
+      "replace": "cmd"
+    },
+    {
+      "start": 74921,
+      "end": 74927,
+      "replace": "if"
+    },
+    {
+      "start": 74928,
+      "end": 74934,
+      "replace": ""
+    },
+    {
+      "start": 74935,
+      "end": 74936,
+      "replace": "mainWindow && !mainWindow"
+    },
+    {
+      "start": 74937,
+      "end": 74944,
+      "replace": "isDestroyed"
+    },
+    {
+      "start": 74945,
+      "end": 74955,
+      "replace": ""
+    },
+    {
+      "start": 74956,
+      "end": 74960,
+      "replace": ""
+    },
+    {
+      "start": 74961,
+      "end": 74973,
+      "replace": ""
+    },
+    {
+      "start": 74974,
+      "end": 74976,
+      "replace": "mainWindow.webContents.send"
+    },
+    {
+      "start": 74977,
+      "end": 75003,
+      "replace": ""
+    },
+    {
+      "start": 75004,
+      "end": 75010,
+      "replace": "menu:command"
+    },
+    {
+      "start": 75011,
+      "end": 75011,
+      "replace": ","
+    },
+    {
+      "start": 75012,
+      "end": 75032,
+      "replace": "cmd"
+    },
+    {
+      "start": 75036,
+      "end": 75037,
+      "replace": "\n\nasync "
+    },
+    {
+      "start": 75046,
+      "end": 75048,
+      "replace": "importPackDialog"
+    },
+    {
+      "start": 75049,
+      "end": 75050,
+      "replace": ""
+    },
+    {
+      "start": 75056,
+      "end": 75103,
+      "replace": ""
+    },
+    {
+      "start": 75109,
+      "end": 75110,
+      "replace": "result"
+    },
+    {
+      "start": 75113,
+      "end": 75124,
+      "replace": "await"
+    },
+    {
+      "start": 75125,
+      "end": 75130,
+      "replace": "dialog"
+    },
+    {
+      "start": 75131,
+      "end": 75140,
+      "replace": "showOpenDialog"
+    },
+    {
+      "start": 75141,
+      "end": 75145,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 75146,
+      "end": 75179,
+      "replace": ""
+    },
+    {
+      "start": 75180,
+      "end": 75180,
+      "replace": "?"
+    },
+    {
+      "start": 75181,
+      "end": 75185,
+      "replace": "undefined,"
+    },
+    {
+      "start": 75186,
+      "end": 75188,
+      "replace": ""
+    },
+    {
+      "start": 75194,
+      "end": 75195,
+      "replace": "title"
+    },
+    {
+      "start": 75197,
+      "end": 75212,
+      "replace": "\"导入题包\""
+    },
+    {
+      "start": 75218,
+      "end": 75219,
+      "replace": "buttonLabel"
+    },
+    {
+      "start": 75221,
+      "end": 75236,
+      "replace": "\"导入\""
+    },
+    {
+      "start": 75242,
+      "end": 75247,
+      "replace": "properties"
+    },
+    {
+      "start": 75249,
+      "end": 75265,
+      "replace": "[\"openFile\"]"
+    },
+    {
+      "start": 75266,
+      "end": 75288,
+      "replace": ""
+    },
+    {
+      "start": 75293,
+      "end": 75299,
+      "replace": "filters"
+    },
+    {
+      "start": 75301,
+      "end": 75363,
+      "replace": "["
+    },
+    {
+      "start": 75364,
+      "end": 75372,
+      "replace": ""
+    },
+    {
+      "start": 75373,
+      "end": 75374,
+      "replace": "name:"
+    },
+    {
+      "start": 75375,
+      "end": 75376,
+      "replace": "\"雅思训练题包"
+    },
+    {
+      "start": 75377,
+      "end": 75379,
+      "replace": ""
+    },
+    {
+      "start": 75380,
+      "end": 75401,
+      "replace": ""
+    },
+    {
+      "start": 75402,
+      "end": 75414,
+      "replace": "ieltspack"
+    },
+    {
+      "start": 75415,
+      "end": 75460,
+      "replace": "\""
+    },
+    {
+      "start": 75462,
+      "end": 75462,
+      "replace": "extensions: ["
+    },
+    {
+      "start": 75463,
+      "end": 75467,
+      "replace": "ieltspack"
+    },
+    {
+      "start": 75468,
+      "end": 75481,
+      "replace": "]"
+    },
+    {
+      "start": 75482,
+      "end": 75503,
+      "replace": ""
+    },
+    {
+      "start": 75504,
+      "end": 75529,
+      "replace": "]"
+    },
+    {
+      "start": 75533,
+      "end": 75552,
+      "replace": ""
+    },
+    {
+      "start": 75553,
+      "end": 75555,
+      "replace": ";"
+    },
+    {
+      "start": 75558,
+      "end": 75563,
+      "replace": "if"
+    },
+    {
+      "start": 75564,
+      "end": 75576,
+      "replace": ""
+    },
+    {
+      "start": 75577,
+      "end": 75578,
+      "replace": "result"
+    },
+    {
+      "start": 75579,
+      "end": 75581,
+      "replace": "canceled"
+    },
+    {
+      "start": 75582,
+      "end": 75587,
+      "replace": "||"
+    },
+    {
+      "start": 75588,
+      "end": 75596,
+      "replace": "!result"
+    },
+    {
+      "start": 75597,
+      "end": 75602,
+      "replace": "filePaths?"
+    },
+    {
+      "start": 75603,
+      "end": 75720,
+      "replace": "["
+    },
+    {
+      "start": 75721,
+      "end": 75728,
+      "replace": "]"
+    },
+    {
+      "start": 75730,
+      "end": 75750,
+      "replace": "return"
+    },
+    {
+      "start": 75751,
+      "end": 75770,
+      "replace": ""
+    },
+    {
+      "start": 75773,
+      "end": 75776,
+      "replace": "try"
+    },
+    {
+      "start": 75777,
+      "end": 75833,
+      "replace": ""
+    },
+    {
+      "start": 75845,
+      "end": 75846,
+      "replace": "pack"
+    },
+    {
+      "start": 75849,
+      "end": 75854,
+      "replace": "await"
+    },
+    {
+      "start": 75855,
+      "end": 75856,
+      "replace": "importPackFromMenu(result"
+    },
+    {
+      "start": 75857,
+      "end": 75865,
+      "replace": "filePaths[0]"
+    },
+    {
+      "start": 75872,
+      "end": 75873,
+      "replace": "await"
+    },
+    {
+      "start": 75874,
+      "end": 75881,
+      "replace": "dialog.showMessageBox"
+    },
+    {
+      "start": 75882,
+      "end": 75883,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 75884,
+      "end": 75885,
+      "replace": "??"
+    },
+    {
+      "start": 75886,
+      "end": 75887,
+      "replace": "undefined"
+    },
+    {
+      "start": 75889,
+      "end": 75954,
+      "replace": ""
+    },
+    {
+      "start": 75955,
+      "end": 75972,
+      "replace": "\n      type"
+    },
+    {
+      "start": 75974,
+      "end": 76016,
+      "replace": "\"info\""
+    },
+    {
+      "start": 76017,
+      "end": 76023,
+      "replace": "\n      title"
+    },
+    {
+      "start": 76025,
+      "end": 76069,
+      "replace": "\"导入题包\""
+    },
+    {
+      "start": 76070,
+      "end": 76080,
+      "replace": "\n      message"
+    },
+    {
+      "start": 76082,
+      "end": 76090,
+      "replace": "\"题包已导入\""
+    },
+    {
+      "start": 76091,
+      "end": 76102,
+      "replace": "\n      detail"
+    },
+    {
+      "start": 76104,
+      "end": 76106,
+      "replace": "`${pack"
+    },
+    {
+      "start": 76107,
+      "end": 76116,
+      "replace": "name"
+    },
+    {
+      "start": 76117,
+      "end": 76119,
+      "replace": "（${pack.packId"
+    },
+    {
+      "start": 76120,
+      "end": 76139,
+      "replace": "，$"
+    },
+    {
+      "start": 76140,
+      "end": 76148,
+      "replace": "pack"
+    },
+    {
+      "start": 76149,
+      "end": 76158,
+      "replace": "counts?"
+    },
+    {
+      "start": 76159,
+      "end": 76164,
+      "replace": "units"
+    },
+    {
+      "start": 76165,
+      "end": 76167,
+      "replace": "??"
+    },
+    {
+      "start": 76168,
+      "end": 76176,
+      "replace": "0}"
+    },
+    {
+      "start": 76177,
+      "end": 76240,
+      "replace": "套卷面）`"
+    },
+    {
+      "start": 76241,
+      "end": 76491,
+      "replace": "\n      buttons"
+    },
+    {
+      "start": 76493,
+      "end": 76507,
+      "replace": "[\"确定\"]"
+    },
+    {
+      "start": 76512,
+      "end": 76584,
+      "replace": ""
+    },
+    {
+      "start": 76585,
+      "end": 76601,
+      "replace": ""
+    },
+    {
+      "start": 76602,
+      "end": 76621,
+      "replace": ""
+    },
+    {
+      "start": 76622,
+      "end": 76633,
+      "replace": ""
+    },
+    {
+      "start": 76638,
+      "end": 76659,
+      "replace": ""
+    },
+    {
+      "start": 76663,
+      "end": 76678,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 76679,
+      "end": 76784,
+      "replace": ""
+    },
+    {
+      "start": 76788,
+      "end": 76789,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 76790,
+      "end": 76801,
+      "replace": "isDestroyed"
+    },
+    {
+      "start": 76803,
+      "end": 76822,
+      "replace": ""
+    },
+    {
+      "start": 76824,
+      "end": 76829,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 76830,
+      "end": 76903,
+      "replace": "webContents"
+    },
+    {
+      "start": 76904,
+      "end": 76913,
+      "replace": "reload"
+    },
+    {
+      "start": 76915,
+      "end": 76916,
+      "replace": ""
+    },
+    {
+      "start": 76920,
+      "end": 77007,
+      "replace": ""
+    },
+    {
+      "start": 77008,
+      "end": 77010,
+      "replace": ""
+    },
+    {
+      "start": 77011,
+      "end": 77173,
+      "replace": ""
+    },
+    {
+      "start": 77179,
+      "end": 77200,
+      "replace": ""
+    },
+    {
+      "start": 77201,
+      "end": 77202,
+      "replace": "err"
+    },
+    {
+      "start": 77205,
+      "end": 77241,
+      "replace": ""
+    },
+    {
+      "start": 77246,
+      "end": 77247,
+      "replace": "await"
+    },
+    {
+      "start": 77248,
+      "end": 77251,
+      "replace": "dialog.showMessageBox"
+    },
+    {
+      "start": 77252,
+      "end": 77268,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 77269,
+      "end": 77270,
+      "replace": "??"
+    },
+    {
+      "start": 77271,
+      "end": 77283,
+      "replace": "undefined"
+    },
+    {
+      "start": 77285,
+      "end": 77295,
+      "replace": ""
+    },
+    {
+      "start": 77296,
+      "end": 77328,
+      "replace": ""
+    },
+    {
+      "start": 77335,
+      "end": 77336,
+      "replace": "type:"
+    },
+    {
+      "start": 77337,
+      "end": 77376,
+      "replace": ""
+    },
+    {
+      "start": 77377,
+      "end": 77383,
+      "replace": "error"
+    },
+    {
+      "start": 77385,
+      "end": 77385,
+      "replace": "\n      title:"
+    },
+    {
+      "start": 77386,
+      "end": 77395,
+      "replace": ""
+    },
+    {
+      "start": 77396,
+      "end": 77400,
+      "replace": "导入题包"
+    },
+    {
+      "start": 77402,
+      "end": 77402,
+      "replace": "\n      message:"
+    },
+    {
+      "start": 77403,
+      "end": 77412,
+      "replace": ""
+    },
+    {
+      "start": 77413,
+      "end": 77418,
+      "replace": "题包导入失败，没有安装"
+    },
+    {
+      "start": 77420,
+      "end": 77420,
+      "replace": "\n      detail:"
+    },
+    {
+      "start": 77421,
+      "end": 77421,
+      "replace": "String"
+    },
+    {
+      "start": 77422,
+      "end": 77423,
+      "replace": "err?.message"
+    },
+    {
+      "start": 77424,
+      "end": 77426,
+      "replace": "||"
+    },
+    {
+      "start": 77427,
+      "end": 77435,
+      "replace": "err"
+    },
+    {
+      "start": 77437,
+      "end": 77437,
+      "replace": "\n      buttons:"
+    },
+    {
+      "start": 77438,
+      "end": 77456,
+      "replace": "["
+    },
+    {
+      "start": 77457,
+      "end": 77463,
+      "replace": "确定"
+    },
+    {
+      "start": 77464,
+      "end": 77467,
+      "replace": "]\n    }"
+    },
+    {
+      "start": 77469,
+      "end": 77470,
+      "replace": "\n  "
+    },
+    {
+      "start": 77472,
+      "end": 77472,
+      "replace": "}\n\n"
+    },
+    {
+      "start": 77481,
+      "end": 77483,
+      "replace": "buildAppMenu"
+    },
+    {
+      "start": 77484,
+      "end": 77485,
+      "replace": ""
+    },
+    {
+      "start": 77491,
+      "end": 77492,
+      "replace": "const"
+    },
+    {
+      "start": 77493,
+      "end": 77495,
+      "replace": "sep"
+    },
+    {
+      "start": 77496,
+      "end": 77512,
+      "replace": "="
+    },
+    {
+      "start": 77513,
+      "end": 77515,
+      "replace": "{"
+    },
+    {
+      "start": 77516,
+      "end": 77540,
+      "replace": "type"
+    },
+    {
+      "start": 77541,
+      "end": 77548,
+      "replace": " "
+    },
+    {
+      "start": 77549,
+      "end": 77550,
+      "replace": "separator\""
+    },
+    {
+      "start": 77551,
+      "end": 77555,
+      "replace": ""
+    },
+    {
+      "start": 77556,
+      "end": 77572,
+      "replace": ";"
+    },
+    {
+      "start": 77575,
+      "end": 77580,
+      "replace": "return"
+    },
+    {
+      "start": 77581,
+      "end": 77585,
+      "replace": "Menu.buildFromTemplate("
+    },
+    {
+      "start": 77606,
+      "end": 77612,
+      "replace": "PRODUCT_NAME"
+    },
+    {
+      "start": 77654,
+      "end": 77656,
+      "replace": ""
+    },
+    {
+      "start": 77657,
+      "end": 77667,
+      "replace": ""
+    },
+    {
+      "start": 77668,
+      "end": 77672,
+      "replace": "label"
+    },
+    {
+      "start": 77674,
+      "end": 77685,
+      "replace": "`关于"
+    },
+    {
+      "start": 77686,
+      "end": 77686,
+      "replace": "${PRODUCT_NAME"
+    },
+    {
+      "start": 77687,
+      "end": 77687,
+      "replace": "` }"
+    },
+    {
+      "start": 77697,
+      "end": 77697,
+      "replace": "sep,\n        "
+    },
+    {
+      "start": 77715,
+      "end": 77717,
+      "replace": ""
+    },
+    {
+      "start": 77718,
+      "end": 77728,
+      "replace": ""
+    },
+    {
+      "start": 77729,
+      "end": 77733,
+      "replace": "label"
+    },
+    {
+      "start": 77736,
+      "end": 77745,
+      "replace": "服务"
+    },
+    {
+      "start": 77758,
+      "end": 77758,
+      "replace": "sep,\n        "
+    },
+    {
+      "start": 77772,
+      "end": 77772,
+      "replace": ","
+    },
+    {
+      "start": 77773,
+      "end": 77773,
+      "replace": "label: `隐藏 ${PRODUCT_NAME"
+    },
+    {
+      "start": 77774,
+      "end": 77774,
+      "replace": "` }"
+    },
+    {
+      "start": 77804,
+      "end": 77804,
+      "replace": ","
+    },
+    {
+      "start": 77805,
+      "end": 77805,
+      "replace": "label: \"隐藏其他\" "
+    },
+    {
+      "start": 77832,
+      "end": 77834,
+      "replace": ""
+    },
+    {
+      "start": 77835,
+      "end": 77845,
+      "replace": ""
+    },
+    {
+      "start": 77846,
+      "end": 77850,
+      "replace": "label"
+    },
+    {
+      "start": 77853,
+      "end": 77862,
+      "replace": "全部显示"
+    },
+    {
+      "start": 77875,
+      "end": 77875,
+      "replace": "sep,\n        "
+    },
+    {
+      "start": 77889,
+      "end": 77889,
+      "replace": ","
+    },
+    {
+      "start": 77890,
+      "end": 77890,
+      "replace": "label: `退出 ${PRODUCT_NAME"
+    },
+    {
+      "start": 77891,
+      "end": 77891,
+      "replace": "` }"
     },
     {
       "start": 77958,
-      "end": 77958,
-      "replace": " label: \"导入题包…\", accelerator: \"CmdOrCtrl+O\", click: () => localappImportPackDialog() },\n        { type: \"separator\" },\n        {"
+      "end": 77969,
+      "replace": " "
     },
     {
-      "start": 79121,
-      "end": 79121,
-      "replace": "localappNewUI ? "
+      "start": 77977,
+      "end": 77981,
+      "replace": "导入题包…"
     },
     {
-      "start": 79122,
-      "end": 79122,
-      "replace": "] : [ // localapp: 新前端不带外链"
+      "start": 77983,
+      "end": 77994,
+      "replace": " "
     },
     {
-      "start": 79286,
+      "start": 78018,
+      "end": 78019,
+      "replace": "O"
+    },
+    {
+      "start": 78021,
+      "end": 78034,
+      "replace": ""
+    },
+    {
+      "start": 78035,
+      "end": 78038,
+      "replace": "click:"
+    },
+    {
+      "start": 78039,
+      "end": 78046,
+      "replace": "()"
+    },
+    {
+      "start": 78047,
+      "end": 78055,
+      "replace": "=>"
+    },
+    {
+      "start": 78056,
+      "end": 78060,
+      "replace": "importPackDialog()"
+    },
+    {
+      "start": 78061,
+      "end": 78064,
+      "replace": "},\n        sep,\n        {\n          label:"
+    },
+    {
+      "start": 78065,
+      "end": 78070,
+      "replace": "\"重新加载\",\n          accelerator:"
+    },
+    {
+      "start": 78071,
+      "end": 78078,
+      "replace": "\"CmdOrCtrl"
+    },
+    {
+      "start": 78080,
+      "end": 78146,
+      "replace": "\","
+    },
+    {
+      "start": 78165,
+      "end": 78172,
+      "replace": ""
+    },
+    {
+      "start": 78178,
+      "end": 78192,
+      "replace": ""
+    },
+    {
+      "start": 78193,
+      "end": 78193,
+      "replace": "if (mainWindow "
+    },
+    {
+      "start": 78196,
+      "end": 78198,
+      "replace": "!mainWindow"
+    },
+    {
+      "start": 78199,
+      "end": 78202,
+      "replace": "isDestroyed"
+    },
+    {
+      "start": 78203,
+      "end": 78204,
+      "replace": ""
+    },
+    {
+      "start": 78205,
+      "end": 78206,
+      "replace": ") mainWindow"
+    },
+    {
+      "start": 78207,
+      "end": 78229,
+      "replace": "webContents"
+    },
+    {
+      "start": 78230,
+      "end": 78252,
+      "replace": "reload("
+    },
+    {
+      "start": 78254,
+      "end": 78265,
+      "replace": " "
+    },
+    {
+      "start": 78426,
+      "end": 78428,
+      "replace": "(IS_DEV"
+    },
+    {
+      "start": 78432,
+      "end": 78464,
+      "replace": "sep"
+    },
+    {
+      "start": 78465,
+      "end": 78476,
+      "replace": " "
+    },
+    {
+      "start": 78502,
+      "end": 78511,
+      "replace": ""
+    },
+    {
+      "start": 78517,
+      "end": 78517,
+      "replace": ")"
+    },
+    {
+      "start": 78527,
+      "end": 78527,
+      "replace": "sep,\n        "
+    },
+    {
+      "start": 78529,
+      "end": 78533,
+      "replace": "role"
+    },
+    {
+      "start": 78536,
+      "end": 78545,
+      "replace": "resetZoom"
+    },
+    {
+      "start": 78546,
+      "end": 78548,
+      "replace": ""
+    },
+    {
+      "start": 78549,
+      "end": 78559,
+      "replace": ""
+    },
+    {
+      "start": 78560,
+      "end": 78564,
+      "replace": "label"
+    },
+    {
+      "start": 78567,
+      "end": 78576,
+      "replace": "实际大小"
+    },
+    {
+      "start": 78605,
+      "end": 78605,
+      "replace": ","
+    },
+    {
+      "start": 78606,
+      "end": 78606,
+      "replace": "label: \"放大\" "
+    },
+    {
+      "start": 78634,
+      "end": 78636,
+      "replace": ""
+    },
+    {
+      "start": 78637,
+      "end": 78647,
+      "replace": ""
+    },
+    {
+      "start": 78648,
+      "end": 78652,
+      "replace": "label"
+    },
+    {
+      "start": 78655,
+      "end": 78664,
+      "replace": "缩小"
+    },
+    {
+      "start": 78677,
+      "end": 78677,
+      "replace": "sep,\n        "
+    },
+    {
+      "start": 78703,
+      "end": 78703,
+      "replace": ","
+    },
+    {
+      "start": 78704,
+      "end": 78704,
+      "replace": "label: \"切换全屏\" "
+    },
+    {
+      "start": 78772,
+      "end": 78783,
+      "replace": " "
+    },
+    {
+      "start": 78795,
+      "end": 78806,
+      "replace": " "
+    },
+    {
+      "start": 78833,
+      "end": 78844,
+      "replace": " "
+    },
+    {
+      "start": 78857,
+      "end": 78859,
+      "replace": "sendMenuCommand"
+    },
+    {
+      "start": 78871,
+      "end": 78880,
+      "replace": " "
+    },
+    {
+      "start": 78892,
+      "end": 78903,
+      "replace": " "
+    },
+    {
+      "start": 78915,
+      "end": 78926,
+      "replace": " "
+    },
+    {
+      "start": 78953,
+      "end": 78964,
+      "replace": " "
+    },
+    {
+      "start": 78977,
+      "end": 78979,
+      "replace": "sendMenuCommand"
+    },
+    {
+      "start": 78994,
+      "end": 79003,
+      "replace": " "
+    },
+    {
+      "start": 79059,
+      "end": 79244,
+      "replace": ""
+    },
+    {
+      "start": 79248,
+      "end": 79281,
+      "replace": ""
+    },
+    {
+      "start": 79285,
       "end": 79286,
-      "replace": "// localapp: 菜单“文件 → 导入题包…”\nasync "
+      "replace": "\n\n"
     },
     {
       "start": 79295,
-      "end": 79295,
-      "replace": "localappImportPackDialog() {\n  const r = await Tt.showOpenDialog(D ?? void 0, { title: \"导入题包\", buttonLabel: \"导入\", properties: [\"openFile\"], filters: [{ name: \"雅思题包\", extensions: [\"ieltspack\"] }] });\n  if (r.canceled || !r.filePaths?.[0]) return;\n  try {\n    const p = await localappImportPack(r.filePaths[0]);\n    await Tt.showMessageBox(D ?? void 0, { type: \"info\", title: \"导入题包\", message: \"题包已导入\", detail: `${p.name}（${p.packId}，${p.counts?.units ?? 0} 套卷面）`, buttons: [\"确定\"] });\n    D && !D.isDestroyed() && D.webContents.reload();\n  } catch (e) {\n    await Tt.showMessageBox(D ?? void 0, { type: \"error\", title: \"导入题包\", message: \"题包导入失败，没有安装\", detail: String(e?.message || e), buttons: [\"确定\"] });\n  }\n}\nfunction "
+      "end": 79297,
+      "replace": "setupAppMenu"
+    },
+    {
+      "start": 79304,
+      "end": 79306,
+      "replace": "Menu.setApplicationMenu(IS_MAC"
+    },
+    {
+      "start": 79309,
+      "end": 79330,
+      "replace": "buildAppMenu"
+    },
+    {
+      "start": 79331,
+      "end": 79334,
+      "replace": ""
+    },
+    {
+      "start": 79335,
+      "end": 79336,
+      "replace": ""
+    },
+    {
+      "start": 79339,
+      "end": 79361,
+      "replace": ""
+    },
+    {
+      "start": 79369,
+      "end": 79370,
+      "replace": "\n\n"
+    },
+    {
+      "start": 79379,
+      "end": 79381,
+      "replace": "createMainWindow"
+    },
+    {
+      "start": 79394,
+      "end": 79395,
+      "replace": "icon"
+    },
+    {
+      "start": 79398,
+      "end": 79400,
+      "replace": "resolveWindowIcon"
+    },
+    {
+      "start": 79402,
+      "end": 79403,
+      "replace": ";\n  const"
+    },
+    {
+      "start": 79404,
+      "end": 79405,
+      "replace": "preload"
+    },
+    {
+      "start": 79408,
+      "end": 79410,
+      "replace": "resolvePreloadPath"
+    },
+    {
+      "start": 79412,
+      "end": 79413,
+      "replace": ";\n  const"
+    },
+    {
+      "start": 79414,
+      "end": 79415,
+      "replace": "initialBounds"
+    },
+    {
+      "start": 79418,
+      "end": 79420,
+      "replace": "resolveInitialBounds"
+    },
+    {
+      "start": 79426,
+      "end": 79427,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 79477,
+      "end": 79480,
+      "replace": "Boolean(icon)"
+    },
+    {
+      "start": 79498,
+      "end": 79499,
+      "replace": "fs"
+    },
+    {
+      "start": 79511,
+      "end": 79512,
+      "replace": "preload"
+    },
+    {
+      "start": 79533,
+      "end": 79534,
+      "replace": "fs"
+    },
+    {
+      "start": 79546,
+      "end": 79548,
+      "replace": "INDEX_HTML"
+    },
+    {
+      "start": 79568,
+      "end": 79571,
+      "replace": ""
+    },
+    {
+      "start": 79593,
+      "end": 79597,
+      "replace": "IS_DEV"
+    },
+    {
+      "start": 79603,
+      "end": 79606,
+      "replace": "\n\n  "
+    },
+    {
+      "start": 79612,
+      "end": 79613,
+      "replace": "win"
+    },
+    {
+      "start": 79620,
+      "end": 79622,
+      "replace": "BrowserWindow"
+    },
+    {
+      "start": 79632,
+      "end": 79633,
+      "replace": "initialBounds"
+    },
+    {
+      "start": 79649,
+      "end": 79650,
+      "replace": "MIN_SIZE"
+    },
+    {
+      "start": 79673,
+      "end": 79674,
+      "replace": "MIN_SIZE"
+    },
+    {
+      "start": 79694,
+      "end": 79696,
+      "replace": "PRODUCT_NAME"
+    },
+    {
+      "start": 79705,
+      "end": 79706,
+      "replace": "(icon"
+    },
+    {
+      "start": 79715,
+      "end": 79716,
+      "replace": ""
+    },
+    {
+      "start": 79717,
+      "end": 79719,
+      "replace": ""
+    },
+    {
+      "start": 79725,
+      "end": 79725,
+      "replace": ")"
+    },
+    {
+      "start": 79748,
+      "end": 79757,
+      "replace": "DEFAULT_OVERLAY.color"
+    },
+    {
+      "start": 79778,
+      "end": 79780,
+      "replace": "IS_MAC"
+    },
+    {
+      "start": 79830,
+      "end": 79832,
+      "replace": "IS_MAC"
+    },
+    {
+      "start": 79835,
+      "end": 79837,
+      "replace": "false"
+    },
+    {
+      "start": 79855,
+      "end": 79857,
+      "replace": "DEFAULT_OVERLAY"
+    },
+    {
+      "start": 79884,
+      "end": 79886,
+      "replace": "DEFAULT_OVERLAY"
+    },
+    {
+      "start": 79914,
+      "end": 79916,
+      "replace": "TITLEBAR_HEIGHT"
     },
     {
       "start": 79928,
       "end": 79928,
-      "replace": "...localappNewUI ? localappNewUiWindow() : {}, // localapp: 新前端底色与红绿灯位置\n    "
+      "replace": "...newUiWindowOptions(),\n    "
     },
     {
-      "start": 80051,
-      "end": 80051,
-      "replace": "r.on(\"page-title-updated\", (event) => event.preventDefault()); // localapp: 保留原生窗口品牌标题\n  "
+      "start": 79959,
+      "end": 79959,
+      "replace": ",\n      additionalArguments"
+    },
+    {
+      "start": 79961,
+      "end": 79962,
+      "replace": "[`${localappPortArg}${localappPort}`]"
+    },
+    {
+      "start": 79988,
+      "end": 79990,
+      "replace": "true"
+    },
+    {
+      "start": 80015,
+      "end": 80017,
+      "replace": "false"
+    },
+    {
+      "start": 80034,
+      "end": 80036,
+      "replace": "false"
+    },
+    {
+      "start": 80048,
+      "end": 80057,
+      "replace": "\n\n  win.on(\"page-title-updated\","
+    },
+    {
+      "start": 80058,
+      "end": 80060,
+      "replace": "(event)"
+    },
+    {
+      "start": 80061,
+      "end": 80062,
+      "replace": "=>"
+    },
+    {
+      "start": 80063,
+      "end": 80063,
+      "replace": "event.preventDefault"
+    },
+    {
+      "start": 80064,
+      "end": 80065,
+      "replace": "));\n  if (DEV_SERVER_URL) {\n    win"
+    },
+    {
+      "start": 80074,
+      "end": 80076,
+      "replace": "DEV_SERVER_URL"
+    },
+    {
+      "start": 80085,
+      "end": 80086,
+      "replace": "err"
+    },
+    {
+      "start": 80091,
+      "end": 80098,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 80139,
+      "end": 80140,
+      "replace": "err"
+    },
+    {
+      "start": 80143,
+      "end": 80148,
+      "replace": ""
+    },
+    {
+      "start": 80149,
+      "end": 80152,
+      "replace": ";\n    win"
+    },
+    {
+      "start": 80197,
+      "end": 80198,
+      "replace": ";\n  }"
+    },
+    {
+      "start": 80199,
+      "end": 80200,
+      "replace": "else"
+    },
+    {
+      "start": 80201,
+      "end": 80202,
+      "replace": "{\n    win"
+    },
+    {
+      "start": 80212,
+      "end": 80214,
+      "replace": "resolveUiIndex(INDEX_HTML"
+    },
+    {
+      "start": 80215,
+      "end": 80215,
+      "replace": ")"
+    },
+    {
+      "start": 80223,
+      "end": 80224,
+      "replace": "err"
+    },
+    {
+      "start": 80229,
+      "end": 80236,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 80278,
+      "end": 80279,
+      "replace": "err"
+    },
+    {
+      "start": 80282,
+      "end": 80282,
+      "replace": ")"
+    },
+    {
+      "start": 80287,
+      "end": 80291,
+      "replace": "\n  win"
+    },
+    {
+      "start": 80334,
+      "end": 80341,
+      "replace": "writeStartupLog"
+    },
+    {
+      "start": 80372,
+      "end": 80372,
+      "replace": ")"
+    },
+    {
+      "start": 80376,
+      "end": 80379,
+      "replace": "if"
+    },
+    {
+      "start": 80380,
+      "end": 80382,
+      "replace": ""
+    },
+    {
+      "start": 80383,
+      "end": 80384,
+      "replace": "!DEV_SERVER_URL"
+    },
+    {
+      "start": 80385,
+      "end": 80386,
+      "replace": ""
+    },
+    {
+      "start": 80387,
+      "end": 80393,
+      "replace": "watchUiWindow"
+    },
+    {
+      "start": 80394,
+      "end": 80399,
+      "replace": "win);\n  trackWindowBounds"
+    },
+    {
+      "start": 80400,
+      "end": 80404,
+      "replace": "win"
+    },
+    {
+      "start": 80405,
+      "end": 80407,
+      "replace": ";\n  return"
+    },
+    {
+      "start": 80408,
+      "end": 80409,
+      "replace": "win"
+    },
+    {
+      "start": 80412,
+      "end": 80413,
+      "replace": "\n\n"
+    },
+    {
+      "start": 80422,
+      "end": 80424,
+      "replace": "bringToFront"
+    },
+    {
+      "start": 80425,
+      "end": 80425,
+      "replace": "reason"
+    },
+    {
+      "start": 80431,
+      "end": 80432,
+      "replace": "let win = mainWindow;\n  if (!win || win"
+    },
+    {
+      "start": 80433,
+      "end": 80439,
+      "replace": "isDestroyed"
+    },
+    {
+      "start": 80440,
+      "end": 80440,
+      "replace": ")) {\n    if (!app.isReady()) {\n      writeStartupLog("
+    },
+    {
+      "start": 80441,
+      "end": 80447,
+      "replace": "main"
+    },
+    {
+      "start": 80448,
+      "end": 80457,
+      "replace": "window"
+    },
+    {
+      "start": 80458,
+      "end": 80465,
+      "replace": "foreground"
+    },
+    {
+      "start": 80466,
+      "end": 80469,
+      "replace": "deferred"
+    },
+    {
+      "start": 80472,
+      "end": 80472,
+      "replace": "{ reason });\n      return null;\n    }\n    win = createMainWindow"
+    },
+    {
+      "start": 80474,
+      "end": 80474,
+      "replace": ";\n    mainWindow"
+    },
+    {
+      "start": 80476,
+      "end": 80477,
+      "replace": ""
+    },
+    {
+      "start": 80478,
+      "end": 80478,
+      "replace": "win;\n    writeStartupLog(\"main-window-created-for-foreground\", "
+    },
+    {
+      "start": 80479,
+      "end": 80479,
+      "replace": " reason });\n  }\n  if (!win.isDestroyed()) {"
+    },
+    {
+      "start": 80484,
+      "end": 80489,
+      "replace": "if"
+    },
+    {
+      "start": 80490,
+      "end": 80491,
+      "replace": "(win.isMinimized())"
+    },
+    {
+      "start": 80492,
+      "end": 80493,
+      "replace": "win.restore();\n    if"
+    },
+    {
+      "start": 80494,
+      "end": 80496,
+      "replace": "(!win.isVisible()) win.show()"
+    },
+    {
+      "start": 80502,
+      "end": 80508,
+      "replace": "win.focus();\n    if"
+    },
+    {
+      "start": 80509,
+      "end": 80511,
+      "replace": "(process.platform"
+    },
+    {
+      "start": 80513,
+      "end": 80513,
+      "replace": "=="
+    },
+    {
+      "start": 80514,
+      "end": 80519,
+      "replace": "\"win32\")"
+    },
+    {
+      "start": 80520,
+      "end": 80521,
+      "replace": "win.moveTop()"
+    },
+    {
+      "start": 80526,
+      "end": 80526,
+      "replace": "\n  writeStartupLog(\"main-window-foreground\", {\n    reason,\n    minimized: win.isMinimized("
+    },
+    {
+      "start": 80528,
+      "end": 80528,
+      "replace": "\n    visible:"
+    },
+    {
+      "start": 80529,
+      "end": 80530,
+      "replace": "win"
+    },
+    {
+      "start": 80531,
+      "end": 80531,
+      "replace": "isVisible(),\n    focused: win.isFocused()\n  });\n  return win;\n}\n\nfunction registerWindowIpc() {\n  ipcMain."
+    },
+    {
+      "start": 80556,
+      "end": 80557,
+      "replace": "_e"
+    },
+    {
+      "start": 80559,
+      "end": 80560,
+      "replace": "action"
+    },
+    {
+      "start": 80577,
+      "end": 80578,
+      "replace": "win"
+    },
+    {
+      "start": 80581,
+      "end": 80582,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 80593,
+      "end": 80596,
+      "replace": "win"
+    },
+    {
+      "start": 80600,
+      "end": 80601,
+      "replace": "win"
+    },
+    {
+      "start": 80616,
+      "end": 80624,
+      "replace": " return;\n    "
+    },
+    {
+      "start": 80632,
+      "end": 80633,
+      "replace": "action"
+    },
+    {
+      "start": 80636,
+      "end": 80645,
+      "replace": "\n      "
+    },
+    {
+      "start": 80661,
+      "end": 80673,
+      "replace": " win"
+    },
+    {
+      "start": 80685,
+      "end": 80696,
+      "replace": " "
+    },
+    {
+      "start": 80702,
+      "end": 80711,
+      "replace": "\n      "
+    },
+    {
+      "start": 80734,
+      "end": 80746,
+      "replace": " win"
+    },
+    {
+      "start": 80763,
+      "end": 80764,
+      "replace": "win"
+    },
+    {
+      "start": 80780,
+      "end": 80781,
+      "replace": "win"
+    },
+    {
+      "start": 80793,
+      "end": 80804,
+      "replace": " "
+    },
+    {
+      "start": 80810,
+      "end": 80819,
+      "replace": "\n      "
+    },
+    {
+      "start": 80832,
+      "end": 80844,
+      "replace": " win"
+    },
+    {
+      "start": 80853,
+      "end": 80864,
+      "replace": " "
+    },
+    {
+      "start": 80870,
+      "end": 80879,
+      "replace": "\n      "
+    },
+    {
+      "start": 80893,
+      "end": 80906,
+      "replace": " win"
+    },
+    {
+      "start": 80907,
+      "end": 80914,
+      "replace": "webContents"
+    },
+    {
+      "start": 80915,
+      "end": 80928,
+      "replace": "reload"
+    },
+    {
+      "start": 80931,
+      "end": 80942,
+      "replace": " "
+    },
+    {
+      "start": 80948,
+      "end": 80957,
+      "replace": "\n      "
+    },
+    {
+      "start": 80980,
+      "end": 80993,
+      "replace": ""
+    },
+    {
+      "start": 80994,
+      "end": 80996,
+      "replace": "if"
+    },
+    {
+      "start": 80997,
+      "end": 80998,
+      "replace": "(IS_DEV) win"
+    },
+    {
+      "start": 81028,
+      "end": 81039,
+      "replace": " "
+    },
+    {
+      "start": 81045,
+      "end": 81054,
+      "replace": "\n      "
+    },
+    {
+      "start": 81072,
+      "end": 81085,
+      "replace": "\n        dialog"
+    },
+    {
+      "start": 81101,
+      "end": 81102,
+      "replace": "win"
+    },
+    {
+      "start": 81105,
+      "end": 81118,
+      "replace": "\n          "
+    },
+    {
+      "start": 81131,
+      "end": 81144,
+      "replace": "\n          "
+    },
+    {
+      "start": 81158,
+      "end": 81171,
+      "replace": "\n          "
     },
     {
       "start": 81180,
       "end": 81192,
-      "replace": "Jt"
+      "replace": "PRODUCT_NAME"
     },
     {
       "start": 81193,
-      "end": 81193,
-      "replace": " // localapp: 关于面板显示产品名"
+      "end": 81206,
+      "replace": "\n          "
     },
     {
-      "start": 82914,
-      "end": 82914,
-      "replace": "async "
+      "start": 81220,
+      "end": 81221,
+      "replace": "app"
     },
     {
-      "start": 82974,
-      "end": 82974,
-      "replace": ", localappRegisterTrainer()"
+      "start": 81238,
+      "end": 81240,
+      "replace": "APP_VERSION"
+    },
+    {
+      "start": 81243,
+      "end": 81256,
+      "replace": "\n          "
+    },
+    {
+      "start": 81272,
+      "end": 81285,
+      "replace": "\n          "
+    },
+    {
+      "start": 81293,
+      "end": 81306,
+      "replace": "true\n        "
+    },
+    {
+      "start": 81309,
+      "end": 81320,
+      "replace": "\n        "
+    },
+    {
+      "start": 81326,
+      "end": 81333,
+      "replace": "\n    "
+    },
+    {
+      "start": 81339,
+      "end": 81342,
+      "replace": ";\n  ipcMain"
+    },
+    {
+      "start": 81350,
+      "end": 81355,
+      "replace": ""
+    },
+    {
+      "start": 81382,
+      "end": 81387,
+      "replace": " "
+    },
+    {
+      "start": 81388,
+      "end": 81389,
+      "replace": "_e"
+    },
+    {
+      "start": 81391,
+      "end": 81392,
+      "replace": "payload"
+    },
+    {
+      "start": 81398,
+      "end": 81405,
+      "replace": "\n    "
+    },
+    {
+      "start": 81411,
+      "end": 81412,
+      "replace": "win"
+    },
+    {
+      "start": 81415,
+      "end": 81416,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 81417,
+      "end": 81424,
+      "replace": "\n    "
+    },
+    {
+      "start": 81429,
+      "end": 81432,
+      "replace": "win"
+    },
+    {
+      "start": 81436,
+      "end": 81437,
+      "replace": "win"
+    },
+    {
+      "start": 81455,
+      "end": 81457,
+      "replace": "IS_MAC"
+    },
+    {
+      "start": 81459,
+      "end": 81461,
+      "replace": "return;\n    if"
+    },
+    {
+      "start": 81462,
+      "end": 81463,
+      "replace": ""
+    },
+    {
+      "start": 81465,
+      "end": 81466,
+      "replace": "payload"
+    },
+    {
+      "start": 81477,
+      "end": 81478,
+      "replace": "payload"
+    },
+    {
+      "start": 81487,
+      "end": 81487,
+      "replace": "="
+    },
+    {
+      "start": 81507,
+      "end": 81508,
+      "replace": "payload"
+    },
+    {
+      "start": 81523,
+      "end": 81523,
+      "replace": "="
+    },
+    {
+      "start": 81533,
+      "end": 81543,
+      "replace": " return;\n    "
+    },
+    {
+      "start": 81548,
+      "end": 81560,
+      "replace": "\n      win"
+    },
+    {
+      "start": 81581,
+      "end": 81594,
+      "replace": " "
+    },
+    {
+      "start": 81601,
+      "end": 81602,
+      "replace": "payload"
+    },
+    {
+      "start": 81609,
+      "end": 81622,
+      "replace": " "
+    },
+    {
+      "start": 81635,
+      "end": 81636,
+      "replace": "payload"
+    },
+    {
+      "start": 81649,
+      "end": 81662,
+      "replace": " "
+    },
+    {
+      "start": 81670,
+      "end": 81683,
+      "replace": "TITLEBAR_HEIGHT "
+    },
+    {
+      "start": 81686,
+      "end": 81695,
+      "replace": "\n    "
+    },
+    {
+      "start": 81704,
+      "end": 81713,
+      "replace": ""
+    },
+    {
+      "start": 81714,
+      "end": 81720,
+      "replace": ""
+    },
+    {
+      "start": 81723,
+      "end": 81723,
+      "replace": "}"
+    },
+    {
+      "start": 81724,
+      "end": 81725,
+      "replace": ";\n}\n\n//"
+    },
+    {
+      "start": 81726,
+      "end": 81748,
+      "replace": ""
+    },
+    {
+      "start": 81749,
+      "end": 81757,
+      "replace": "---------------------------------------------------------------"
+    },
+    {
+      "start": 81758,
+      "end": 81763,
+      "replace": "应用生命周期\nconst"
+    },
+    {
+      "start": 81764,
+      "end": 81767,
+      "replace": "gotLock"
+    },
+    {
+      "start": 81768,
+      "end": 81771,
+      "replace": ""
+    },
+    {
+      "start": 81772,
+      "end": 81773,
+      "replace": ""
+    },
+    {
+      "start": 81774,
+      "end": 81781,
+      "replace": "!profile.busy"
+    },
+    {
+      "start": 81782,
+      "end": 81783,
+      "replace": "&& app"
+    },
+    {
+      "start": 81784,
+      "end": 81790,
+      "replace": "requestSingleInstanceLock"
+    },
+    {
+      "start": 81791,
+      "end": 81813,
+      "replace": ");\nif"
+    },
+    {
+      "start": 81815,
+      "end": 81815,
+      "replace": "!gotLock"
+    },
+    {
+      "start": 81817,
+      "end": 81822,
+      "replace": "{\n  app.quit"
+    },
+    {
+      "start": 81824,
+      "end": 81826,
+      "replace": ";\n}"
+    },
+    {
+      "start": 81827,
+      "end": 81828,
+      "replace": "else {\n  app"
+    },
+    {
+      "start": 81829,
+      "end": 81835,
+      "replace": "on"
+    },
+    {
+      "start": 81837,
+      "end": 81848,
+      "replace": "second"
+    },
+    {
+      "start": 81849,
+      "end": 81858,
+      "replace": "instance"
+    },
+    {
+      "start": 81862,
+      "end": 81863,
+      "replace": "_e"
+    },
+    {
+      "start": 81865,
+      "end": 81866,
+      "replace": "argv"
+    },
+    {
+      "start": 81871,
+      "end": 81873,
+      "replace": "{\n    writeStartupLog"
+    },
+    {
+      "start": 81874,
+      "end": 81888,
+      "replace": ""
+    },
+    {
+      "start": 81889,
+      "end": 81899,
+      "replace": "second"
+    },
+    {
+      "start": 81900,
+      "end": 81908,
+      "replace": "instance"
+    },
+    {
+      "start": 81911,
+      "end": 81914,
+      "replace": "{"
+    },
+    {
+      "start": 81915,
+      "end": 81917,
+      "replace": "argv:"
+    },
+    {
+      "start": 81918,
+      "end": 81923,
+      "replace": "summarizeArgv"
+    },
+    {
+      "start": 81924,
+      "end": 81925,
+      "replace": "argv"
+    },
+    {
+      "start": 81926,
+      "end": 81928,
+      "replace": ""
+    },
+    {
+      "start": 81929,
+      "end": 81937,
+      "replace": "});\n    bringToFront"
+    },
+    {
+      "start": 81939,
+      "end": 81948,
+      "replace": "second"
+    },
+    {
+      "start": 81949,
+      "end": 81967,
+      "replace": "instance"
+    },
+    {
+      "start": 81968,
+      "end": 81970,
+      "replace": ");\n  });\n\n  app.whenReady"
+    },
+    {
+      "start": 81971,
+      "end": 81973,
+      "replace": ").then(async"
+    },
+    {
+      "start": 81974,
+      "end": 81975,
+      "replace": "("
+    },
+    {
+      "start": 81980,
+      "end": 81982,
+      "replace": "{\n    writeStartupLog"
+    },
+    {
+      "start": 81983,
+      "end": 81997,
+      "replace": ""
+    },
+    {
+      "start": 81998,
+      "end": 82010,
+      "replace": "app"
+    },
+    {
+      "start": 82011,
+      "end": 82022,
+      "replace": "ready"
+    },
+    {
+      "start": 82023,
+      "end": 82025,
+      "replace": ");\n    setupAppMenu"
+    },
+    {
+      "start": 82026,
+      "end": 82030,
+      "replace": ""
+    },
+    {
+      "start": 82031,
+      "end": 82037,
+      "replace": ";\n    registerWindowIpc"
+    },
+    {
+      "start": 82038,
+      "end": 82039,
+      "replace": ""
+    },
+    {
+      "start": 82040,
+      "end": 82040,
+      "replace": ";\n    localappRegisterTrainer(profile"
+    },
+    {
+      "start": 82041,
+      "end": 82044,
+      "replace": ";\n    app"
+    },
+    {
+      "start": 82045,
+      "end": 82051,
+      "replace": "setAboutPanelOptions"
+    },
+    {
+      "start": 82052,
+      "end": 82059,
+      "replace": "{ applicationName"
+    },
+    {
+      "start": 82060,
+      "end": 82081,
+      "replace": " PRODUCT_NAME"
+    },
+    {
+      "start": 82083,
+      "end": 82088,
+      "replace": "applicationVersion:"
+    },
+    {
+      "start": 82089,
+      "end": 82091,
+      "replace": "APP_VERSION"
+    },
+    {
+      "start": 82092,
+      "end": 82101,
+      "replace": "});\n\n    "
+    },
+    {
+      "start": 82107,
+      "end": 82108,
+      "replace": "localappServices"
+    },
+    {
+      "start": 82111,
+      "end": 82121,
+      "replace": "localappMakeBackendServices"
+    },
+    {
+      "start": 82122,
+      "end": 82142,
+      "replace": ""
+    },
+    {
+      "start": 82143,
+      "end": 82156,
+      "replace": ""
+    },
+    {
+      "start": 82168,
+      "end": 82169,
+      "replace": "localappAccountProxy"
+    },
+    {
+      "start": 82172,
+      "end": 82199,
+      "replace": ""
+    },
+    {
+      "start": 82207,
+      "end": 82212,
+      "replace": "aiCredentials"
+    },
+    {
+      "start": 82214,
+      "end": 82241,
+      "replace": "()"
+    },
+    {
+      "start": 82242,
+      "end": 82242,
+      "replace": "=> localappServices["
+    },
+    {
+      "start": 82243,
+      "end": 82245,
+      "replace": "ai-credentials"
+    },
+    {
+      "start": 82246,
+      "end": 82246,
+      "replace": "]()"
+    },
+    {
+      "start": 82254,
+      "end": 82264,
+      "replace": "currentSession"
+    },
+    {
+      "start": 82266,
+      "end": 82266,
+      "replace": "() => Promise.resolve(localappServices"
+    },
+    {
+      "start": 82268,
+      "end": 82276,
+      "replace": "ai-session"
+    },
+    {
+      "start": 82278,
+      "end": 82278,
+      "replace": "())"
+    },
+    {
+      "start": 82286,
+      "end": 82293,
+      "replace": "retryAccess"
+    },
+    {
+      "start": 82295,
+      "end": 82318,
+      "replace": "(id"
+    },
+    {
+      "start": 82320,
+      "end": 82331,
+      "replace": "token)"
+    },
+    {
+      "start": 82332,
+      "end": 82332,
+      "replace": "=> localappServices"
+    },
+    {
+      "start": 82334,
+      "end": 82340,
+      "replace": "ai-retry-access"
+    },
+    {
+      "start": 82342,
+      "end": 82342,
+      "replace": "(id,"
+    },
+    {
+      "start": 82343,
+      "end": 82358,
+      "replace": "token"
+    },
+    {
+      "start": 82359,
+      "end": 82367,
+      "replace": ",\n      observeAi:"
+    },
+    {
+      "start": 82369,
+      "end": 82379,
+      "replace": "credentials,"
+    },
+    {
+      "start": 82380,
+      "end": 82382,
+      "replace": "info,"
+    },
+    {
+      "start": 82383,
+      "end": 82407,
+      "replace": "code"
+    },
+    {
+      "start": 82409,
+      "end": 82434,
+      "replace": ""
+    },
+    {
+      "start": 82435,
+      "end": 82435,
+      "replace": ">"
+    },
+    {
+      "start": 82436,
+      "end": 82437,
+      "replace": "Promise"
+    },
+    {
+      "start": 82438,
+      "end": 82447,
+      "replace": "resolve(localappServices"
+    },
+    {
+      "start": 82448,
+      "end": 82449,
+      "replace": "\"ai-observe\""
+    },
+    {
+      "start": 82450,
+      "end": 82459,
+      "replace": "(credentials,"
+    },
+    {
+      "start": 82460,
+      "end": 82461,
+      "replace": "info,"
+    },
+    {
+      "start": 82462,
+      "end": 82462,
+      "replace": "code)).catch(() "
+    },
+    {
+      "start": 82463,
+      "end": 82463,
+      "replace": ">"
+    },
+    {
+      "start": 82464,
+      "end": 82469,
+      "replace": "{})"
+    },
+    {
+      "start": 82474,
+      "end": 82474,
+      "replace": "};\n\n    "
+    },
+    {
+      "start": 82486,
+      "end": 82486,
+      "replace": "const "
+    },
+    {
+      "start": 82490,
+      "end": 82515,
+      "replace": "await"
+    },
+    {
+      "start": 82516,
+      "end": 82522,
+      "replace": "localappStartBackend("
+    },
+    {
+      "start": 82523,
+      "end": 82560,
+      "replace": "\n        app"
+    },
+    {
+      "start": 82561,
+      "end": 82572,
+      "replace": "\n        safeStorage,\n        getBankConfig"
+    },
+    {
+      "start": 82574,
+      "end": 82584,
+      "replace": ""
+    },
+    {
+      "start": 82585,
+      "end": 82586,
+      "replace": ""
+    },
+    {
+      "start": 82587,
+      "end": 82587,
+      "replace": " => localappServices[\"bank-config\"]()"
+    },
+    {
+      "start": 82588,
+      "end": 82599,
+      "replace": "\n        account"
+    },
+    {
+      "start": 82601,
+      "end": 82607,
+      "replace": "localappAccountProxy\n      "
+    },
+    {
+      "start": 82608,
+      "end": 82613,
+      "replace": ""
+    },
+    {
+      "start": 82615,
+      "end": 82618,
+      "replace": "\n      if (r.ok) {\n        "
+    },
+    {
+      "start": 82624,
+      "end": 82626,
+      "replace": "localappAccount"
+    },
+    {
+      "start": 82629,
+      "end": 82656,
+      "replace": "localappGetAccountApi"
+    },
+    {
+      "start": 82659,
+      "end": 82662,
+      "replace": "\n        let"
+    },
+    {
+      "start": 82663,
+      "end": 82664,
+      "replace": "lastSyncAuthKey"
+    },
+    {
+      "start": 82665,
+      "end": 82671,
+      "replace": "= "
+    },
+    {
+      "start": 82672,
+      "end": 82687,
+      "replace": ""
+    },
+    {
+      "start": 82688,
+      "end": 82689,
+      "replace": ";\n        const"
+    },
+    {
+      "start": 82690,
+      "end": 82693,
+      "replace": "pushSyncAuth"
+    },
+    {
+      "start": 82694,
+      "end": 82695,
+      "replace": "= (state"
+    },
+    {
+      "start": 82701,
+      "end": 82704,
+      "replace": "\n          "
+    },
+    {
+      "start": 82710,
+      "end": 82711,
+      "replace": "sess"
+    },
+    {
+      "start": 82714,
+      "end": 82719,
+      "replace": "localappAccount.session"
+    },
+    {
+      "start": 82720,
+      "end": 82743,
+      "replace": "\n          const"
+    },
+    {
+      "start": 82744,
+      "end": 82744,
+      "replace": "payload = "
+    },
+    {
+      "start": 82745,
+      "end": 82765,
+      "replace": "\n            signedIn"
+    },
+    {
+      "start": 82767,
+      "end": 82782,
+      "replace": "Boolean"
+    },
+    {
+      "start": 82783,
+      "end": 82784,
+      "replace": "sess"
+    },
+    {
+      "start": 82785,
+      "end": 82790,
+      "replace": ""
+    },
+    {
+      "start": 82791,
+      "end": 82791,
+      "replace": "\n            status:"
+    },
+    {
+      "start": 82792,
+      "end": 82793,
+      "replace": "state?.status"
+    },
+    {
+      "start": 82797,
+      "end": 82799,
+      "replace": ""
+    },
+    {
+      "start": 82800,
+      "end": 82800,
+      "replace": "sess ? "
+    },
+    {
+      "start": 82801,
+      "end": 82816,
+      "replace": "signedIn"
+    },
+    {
+      "start": 82817,
+      "end": 82823,
+      "replace": ""
+    },
+    {
+      "start": 82824,
+      "end": 82829,
+      "replace": ": "
+    },
+    {
+      "start": 82830,
+      "end": 82838,
+      "replace": "guest"
+    },
+    {
+      "start": 82839,
+      "end": 82839,
+      "replace": ")"
+    },
+    {
+      "start": 82840,
+      "end": 82840,
+      "replace": "\n            accountId:"
+    },
+    {
+      "start": 82841,
+      "end": 82844,
+      "replace": "sess?.user?.id"
+    },
+    {
+      "start": 82845,
+      "end": 82846,
+      "replace": "!= null ? String(sess.user.id"
+    },
+    {
+      "start": 82848,
+      "end": 82848,
+      "replace": ": null\n          };\n          const key "
+    },
+    {
+      "start": 82849,
+      "end": 82850,
+      "replace": ""
+    },
+    {
+      "start": 82851,
+      "end": 82851,
+      "replace": "`$"
+    },
+    {
+      "start": 82852,
+      "end": 82856,
+      "replace": "payload"
+    },
+    {
+      "start": 82857,
+      "end": 82874,
+      "replace": "signedIn}:${payload.status}:${payload.accountId"
+    },
+    {
+      "start": 82875,
+      "end": 82880,
+      "replace": "??"
+    },
+    {
+      "start": 82881,
+      "end": 82883,
+      "replace": "\"\"}`;\n          if"
+    },
+    {
+      "start": 82884,
+      "end": 82886,
+      "replace": ""
+    },
+    {
+      "start": 82887,
+      "end": 82888,
+      "replace": "key === lastSyncAuthKey"
+    },
+    {
+      "start": 82889,
+      "end": 82889,
+      "replace": " return"
+    },
+    {
+      "start": 82890,
+      "end": 82894,
+      "replace": "\n          lastSyncAuthKey"
+    },
+    {
+      "start": 82895,
+      "end": 82896,
+      "replace": "= key;\n          try { void r"
+    },
+    {
+      "start": 82897,
+      "end": 82906,
+      "replace": "backend?.sync?.onAuthStateChanged?."
+    },
+    {
+      "start": 82907,
+      "end": 82907,
+      "replace": "payload"
+    },
+    {
+      "start": 82908,
+      "end": 82908,
+      "replace": "?"
+    },
+    {
+      "start": 82909,
+      "end": 82913,
+      "replace": "catch"
+    },
+    {
+      "start": 82921,
+      "end": 82937,
+      "replace": "}"
+    },
+    {
+      "start": 82938,
+      "end": 82939,
+      "replace": ";"
+    },
+    {
+      "start": 82940,
+      "end": 82945,
+      "replace": "}"
+    },
+    {
+      "start": 82946,
+      "end": 82951,
+      "replace": "catch"
+    },
+    {
+      "start": 82952,
+      "end": 82954,
+      "replace": "{}\n        };\n        localappAccount.onChange"
+    },
+    {
+      "start": 82955,
+      "end": 82955,
+      "replace": "pushSyncAuth"
+    },
+    {
+      "start": 82956,
+      "end": 82960,
+      "replace": ";\n        pushSyncAuth"
+    },
+    {
+      "start": 82961,
+      "end": 82966,
+      "replace": "localappAccount.snapshot"
+    },
+    {
+      "start": 82968,
+      "end": 82972,
+      "replace": ");\n        startBankUpdates"
     },
     {
       "start": 82975,
-      "end": 82975,
-      "replace": " // localapp: 新前端主进程桥"
+      "end": 82990,
+      "replace": "\n      }\n      writeStartupLog"
     },
     {
-      "start": 82978,
-      "end": 82978,
-      "replace": "k.setAboutPanelOptions({ applicationName: Jt, applicationVersion: Qt }); // localapp: 系统关于面板\n  registerAiRendererAccess(localappSession.defaultSession, localappOrigin, [un(It).href, Se]); // localapp: 只授权应用页面\n  try { // localapp: 启动本地后端，失败也继续开窗口\n    "
-    },
-    {
-      "start": 82984,
-      "end": 82984,
-      "replace": "r = await localappStartBackend({ app: k, safeStorage: localappSafeStorage });\n    U(\"localapp-backend\", { ok: r.ok, error: r.error ? String(r.error.message || r.error) : void 0 });\n  } catch (localappErr) {\n    U(\"localapp-backend\", { ok: !1, error: String(localappErr?.message || localappErr) });\n  }\n  const "
-    },
-    {
-      "start": 83244,
-      "end": 83245,
+      "start": 82991,
+      "end": 83006,
       "replace": ""
+    },
+    {
+      "start": 83007,
+      "end": 83019,
+      "replace": "localapp"
+    },
+    {
+      "start": 83020,
+      "end": 83066,
+      "replace": "backend"
+    },
+    {
+      "start": 83068,
+      "end": 83083,
+      "replace": ""
+    },
+    {
+      "start": 83084,
+      "end": 83105,
+      "replace": "{ ok"
+    },
+    {
+      "start": 83107,
+      "end": 83111,
+      "replace": "r"
+    },
+    {
+      "start": 83112,
+      "end": 83119,
+      "replace": "ok"
+    },
+    {
+      "start": 83120,
+      "end": 83135,
+      "replace": " error"
+    },
+    {
+      "start": 83137,
+      "end": 83144,
+      "replace": "r"
+    },
+    {
+      "start": 83145,
+      "end": 83148,
+      "replace": "error ? String(r"
+    },
+    {
+      "start": 83149,
+      "end": 83175,
+      "replace": "error.message"
+    },
+    {
+      "start": 83179,
+      "end": 83183,
+      "replace": "r"
+    },
+    {
+      "start": 83184,
+      "end": 83205,
+      "replace": "error) : undefined "
+    },
+    {
+      "start": 83208,
+      "end": 83219,
+      "replace": "\n    } catch "
+    },
+    {
+      "start": 83220,
+      "end": 83220,
+      "replace": "err) {\n      writeStartupLog("
+    },
+    {
+      "start": 83221,
+      "end": 83228,
+      "replace": "localapp"
+    },
+    {
+      "start": 83229,
+      "end": 83240,
+      "replace": "backend"
+    },
+    {
+      "start": 83243,
+      "end": 83246,
+      "replace": "{"
+    },
+    {
+      "start": 83247,
+      "end": 83249,
+      "replace": "ok:"
     },
     {
       "start": 83250,
       "end": 83258,
-      "replace": "null);"
+      "replace": "false,"
     },
     {
       "start": 83259,
       "end": 83262,
-      "replace": "//"
+      "replace": "error:"
     },
     {
       "start": 83263,
-      "end": 83277,
-      "replace": "localapp:"
+      "end": 83264,
+      "replace": "String(err"
     },
     {
-      "start": 83278,
-      "end": 83280,
-      "replace": "不做维护检查（原来会请求"
+      "start": 83266,
+      "end": 83277,
+      "replace": "message"
     },
     {
       "start": 83281,
-      "end": 83282,
-      "replace": "xxgg-maintenance"
+      "end": 83329,
+      "replace": "err"
     },
     {
-      "start": 83283,
-      "end": 83300,
-      "replace": "jingying"
+      "start": 83330,
+      "end": 83340,
+      "replace": ""
     },
     {
-      "start": 83301,
-      "end": 83332,
-      "replace": "vip）"
+      "start": 83341,
+      "end": 83348,
+      "replace": "}"
+    },
+    {
+      "start": 83350,
+      "end": 83355,
+      "replace": "\n    }\n\n    registerAiRendererAccess"
+    },
+    {
+      "start": 83356,
+      "end": 83358,
+      "replace": "session.defaultSession,"
+    },
+    {
+      "start": 83359,
+      "end": 83363,
+      "replace": "localappOrigin"
+    },
+    {
+      "start": 83365,
+      "end": 83381,
+      "replace": "[\n      pathToFileURL(INDEX_HTML)"
+    },
+    {
+      "start": 83382,
+      "end": 83389,
+      "replace": "href"
+    },
+    {
+      "start": 83390,
+      "end": 83414,
+      "replace": "\n      DEV_SERVER_URL,\n      "
+    },
+    {
+      "start": 83415,
+      "end": 83418,
+      "replace": ""
+    },
+    {
+      "start": 83419,
+      "end": 83450,
+      "replace": ""
+    },
+    {
+      "start": 83451,
+      "end": 83473,
+      "replace": "uiPageUrls(INDEX_HTML"
+    },
+    {
+      "start": 83474,
+      "end": 83478,
+      "replace": "\n    ]);\n    onUiPages"
+    },
+    {
+      "start": 83479,
+      "end": 83480,
+      "replace": "(urls"
+    },
+    {
+      "start": 83481,
+      "end": 83482,
+      "replace": ""
+    },
+    {
+      "start": 83483,
+      "end": 83486,
+      "replace": ""
+    },
+    {
+      "start": 83487,
+      "end": 83487,
+      "replace": ">"
+    },
+    {
+      "start": 83488,
+      "end": 83496,
+      "replace": "registerAiRendererAccess"
+    },
+    {
+      "start": 83497,
+      "end": 83504,
+      "replace": "session"
+    },
+    {
+      "start": 83505,
+      "end": 83510,
+      "replace": "defaultSession"
+    },
+    {
+      "start": 83512,
+      "end": 83513,
+      "replace": "localappOrigin,"
+    },
+    {
+      "start": 83514,
+      "end": 83514,
+      "replace": "urls));\n\n    mainWindow "
+    },
+    {
+      "start": 83516,
+      "end": 83518,
+      "replace": "createMainWindow"
+    },
+    {
+      "start": 83521,
+      "end": 83522,
+      "replace": "\n  "
+    },
+    {
+      "start": 83524,
+      "end": 83527,
+      "replace": ";\n\n  app"
+    },
+    {
+      "start": 83550,
+      "end": 83555,
+      "replace": "\n    if (BrowserWindow"
+    },
+    {
+      "start": 83584,
+      "end": 83584,
+      "replace": ")"
+    },
+    {
+      "start": 83585,
+      "end": 83586,
+      "replace": "mainWindow"
+    },
+    {
+      "start": 83587,
+      "end": 83589,
+      "replace": ""
+    },
+    {
+      "start": 83591,
+      "end": 83593,
+      "replace": "createMainWindow"
+    },
+    {
+      "start": 83595,
+      "end": 83595,
+      "replace": ";\n    else"
+    },
+    {
+      "start": 83596,
+      "end": 83600,
+      "replace": "bringToFront"
+    },
+    {
+      "start": 83613,
+      "end": 83614,
+      "replace": "\n  "
+    },
+    {
+      "start": 83616,
+      "end": 83619,
+      "replace": ";\n\n  app"
+    },
+    {
+      "start": 83651,
+      "end": 83655,
+      "replace": "\n    mainWindow"
+    },
+    {
+      "start": 83662,
+      "end": 83663,
+      "replace": ";\n    if"
+    },
+    {
+      "start": 83664,
+      "end": 83666,
+      "replace": "(!IS_MAC)"
+    },
+    {
+      "start": 83667,
+      "end": 83671,
+      "replace": "app"
+    },
+    {
+      "start": 83679,
+      "end": 83680,
+      "replace": "\n  "
+    },
+    {
+      "start": 83682,
+      "end": 83694,
+      "replace": ""
+    },
+    {
+      "start": 83695,
+      "end": 83695,
+      "replace": "\n}"
     }
   ]
 }

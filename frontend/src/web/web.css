@@ -1,0 +1,27 @@
+/* 网页版专用（根元素带 is-web 时才生效，桌面构建不受影响） */
+/* 网页里没有「题包」页（题目都在服务器上，/downloads 会被转回阅读听力页）：指向它的链接不显示，免得点了原地打转 */
+.is-web a[href^="#/downloads"], .is-web a[href^="#/packs"] { display: none !important; }
+/* 「关于」里的版本号是桌面安装包的版本，网页总是最新版，显示出来没有意义 */
+.is-web #set-about > .set-row:first-child .num { display: none; }
+
+/* 移动端与网页沉浸态：字体抗锯齿、iOS 惯性滚动、安全区与地址栏底色衔接 */
+html.is-web {
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1;
+}
+html.is-web body {
+  background: var(--c-bg);
+  -webkit-tap-highlight-color: transparent;
+}
+html.is-ios, html.is-ios body {
+  overscroll-behavior-y: none;
+}
+html.is-ios #app {
+  background: var(--c-bg);
+}
+html.is-ios [class*="-scroll"] {
+  -webkit-overflow-scrolling: touch;
+}

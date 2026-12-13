@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SKILLS } from "./strategy.js";
+import { cleanUnitTitles } from "./titles.js";
 
 export function readJson(value, fallback = null) {
   try { return JSON.parse(value) ?? fallback; } catch { return fallback; }
@@ -20,15 +21,15 @@ function questions(topic) {
   ];
 }
 
-function speaking(packs) {
+export function speakingCatalog(packs) {
   const out = new Map();
-  for (const topic of packs.speakingTopics()) {
+  for (const topic of packs?.speakingTopics?.() ?? []) {
     const entries = questions(topic);
     if (entries.length && !out.has(topic.id)) out.set(topic.id, {
       id: topic.id, part: topic.part, title: topic.titleZh || topic.title, questions: entries
     });
   }
-  for (const pack of packs.enabled) {
+  for (const pack of packs?.enabled ?? []) {
     const dir = path.join(pack.dir, "content", "speaking");
     let filenames;
     try { filenames = fs.readdirSync(dir); } catch { continue; }
@@ -38,13 +39,15 @@ function speaking(packs) {
       if (!Array.isArray(set?.part1) || !set.part2?.topic) continue;
       const id = `${pack.packId}:${name.slice(0, -5)}`;
       const prompts = [
-        ...set.part1.slice(0, 2).flatMap((part) => (part.questions || []).slice(0, 2)),
-        set.part2.topic, set.part2.followUp,
-        ...(set.part3 || []).flatMap((part) => (part.questions || []).slice(0, 2))
-      ].filter((prompt) => typeof prompt === "string" && prompt);
+        set.part1.slice(0, 2).flatMap((part) => (part.questions || []).slice(0, 2)),
+        [set.part2.topic, set.part2.followUp],
+        (set.part3 || []).flatMap((part) => (part.questions || []).slice(0, 2))
+      ].flatMap((entries, i) => entries
+        .filter((prompt) => typeof prompt === "string" && prompt)
+        .map((text) => ({ key: `${id}:${text}`, text, part: i + 1 })));
       out.set(id, {
         id, part: 0, legacy: true, title: `${pack.name} · 口语整套练习`,
-        questions: [...new Set(prompts)].map((prompt) => ({ key: `${id}:${prompt}`, text: prompt }))
+        questions: [...new Map(prompts.map((q) => [q.key, q])).values()]
       });
     }
   }
@@ -79,7 +82,8 @@ export function loadCatalog(backend) {
       high: Math.max(high.get(id) ?? 0, Number(row.sevenDayReportTotal) || 0)
     });
   }
-  pools.speaking = speaking(backend.packs);
+  for (const kind of ["reading", "listening", "writing"]) cleanUnitTitles(pools[kind]);
+  pools.speaking = speakingCatalog(backend.packs);
   pools.vocab = backend.packs.enabled.flatMap((pack) => {
     const book = readFile(path.join(pack.dir, "content", "vocab", "book.json"));
     return book?.entryCount > 0 ? [{ id: pack.packId, title: book.title || pack.name, count: book.entryCount,

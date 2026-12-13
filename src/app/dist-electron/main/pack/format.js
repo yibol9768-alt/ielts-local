@@ -204,7 +204,7 @@ export async function buildPack(dataDir, outPath, { albums = null, name, packId,
   const manifest = packDisplayFields({
     format: PACK_FORMAT, schemaVersion: SCHEMA_VERSION, packId: id, name: name || defaultName,
     version: String(version), author, createdAt: new Date().toISOString(),
-    source: { kind: "jfxz-export", exportedAt: exportManifest?.exportedAt ?? null, sourceBase: exportManifest?.sourceBase ?? null, albums: albums?.length ? albums.map(String) : null },
+    source: { kind: "ielts-trainer-pack", exportedAt: exportManifest?.exportedAt ?? null, sourceBase: exportManifest?.sourceBase ?? null, albums: albums?.length ? albums.map(String) : null },
     counts: conv.counts, mediaBytes: mb, fileCount: Object.keys(fileTable).length, files: fileTable
   });
   await w.add("manifest.json", JSON.stringify(manifest, null, 1), { compress: true });

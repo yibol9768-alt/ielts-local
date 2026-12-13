@@ -32,7 +32,7 @@ function cell(q: Question, c: string) {
         <thead><tr><th /><th v-for="c in cols" :key="c">{{ c }}</th><th v-if="ctx.mode === 'exam'" /></tr></thead>
         <tbody>
           <tr v-for="q in group.questions" :id="`q-${q.qNumber}`" :key="q.id" :class="[{ cur: ctx.current === String(q.qNumber), flagged: ctx.bookmarks[q.qNumber] }, ctx.mode === 'review' ? verdictClass(ctx.results[q.qNumber]) : '']">
-            <td class="mq"><span class="qn" data-anno-skip>{{ q.qNumber }}</span><span :data-anno-root="`q:${q.id}`" data-anno-area="question" :data-anno-part="group.id">{{ q.question }}</span></td>
+            <td class="mq"><button v-if="ctx.mode === 'review'" type="button" class="qn qjump" data-anno-skip :aria-label="`第 ${q.qNumber} 题，跳到解析`" :title="`第 ${q.qNumber} 题，跳到解析`" @click.stop="ctx.jumpTo?.(String(q.qNumber))">{{ q.qNumber }}</button><span v-else class="qn" data-anno-skip>{{ q.qNumber }}</span><span :data-anno-root="`q:${q.id}`" data-anno-area="question" :data-anno-part="group.id">{{ q.question }}</span></td>
             <td v-for="c in cols" :key="c" class="mc"><button class="mradio" :class="cell(q, c)" :aria-label="`${q.qNumber} 选 ${c}`" @click="pick(q, c)"><i /></button></td>
             <td v-if="ctx.mode === 'exam'" class="mf"><button class="flag-btn" :class="{ on: ctx.bookmarks[q.qNumber] }" :title="ctx.bookmarks[q.qNumber] ? '取消标记' : '标记本题'" @click="ctx.toggleBookmark(String(q.qNumber))"><Icon name="flag" size="sm" /></button></td>
           </tr>

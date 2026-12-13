@@ -29,7 +29,12 @@ function meaningOptions(e: Entry): Option[] {
     const cands = shuffle(pool(e).filter((x) => x.id !== e.id && x.senses[0]));
     const same = cands.filter((x) => x.senses[0].partOfSpeech === s.partOfSpeech);
     const own = new Set(e.senses.map((x) => firstZh(x.zh)));
-    for (const x of [...same, ...cands]) { const t = senseText(x.senses[primarySenseIndex(x)]); if (!own.has(firstZh(x.senses[0].zh)) && !wrong.includes(t)) wrong.push(t); if (wrong.length >= 3) break; }
+    // 过滤和推入用同一个义项（候选词的主义项），并显式排掉正确答案，避免出现两个一样的选项
+    for (const x of [...same, ...cands]) {
+      const xs = x.senses[primarySenseIndex(x)]; const t = senseText(xs);
+      if (!own.has(firstZh(xs.zh)) && t !== right && !wrong.includes(t)) wrong.push(t);
+      if (wrong.length >= 3) break;
+    }
   }
   return shuffle([{ key: "ok", text: right, correct: true }, ...wrong.map((t, i) => ({ key: `x${i}`, text: t, correct: false }))]);
 }

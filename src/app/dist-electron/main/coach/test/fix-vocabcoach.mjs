@@ -21,7 +21,8 @@ function fakeBackend() {
   db.exec(`CREATE TABLE attempts (id TEXT PRIMARY KEY, kind TEXT, unit_id TEXT, channel TEXT, created_at TEXT, elapsed_seconds INTEGER,
       correct INTEGER, total INTEGER, graded INTEGER, payload TEXT, result TEXT);
     CREATE TABLE vocab_log (seq INTEGER PRIMARY KEY, entry_id TEXT, book TEXT, at TEXT, kind TEXT, correct INTEGER);
-    CREATE TABLE vocab_cards (id TEXT, data TEXT);`);
+    CREATE TABLE vocab_cards (id TEXT, data TEXT);
+    CREATE TABLE question_notes (scope TEXT, question_id TEXT, content TEXT, updated_at TEXT);`);
   const kv = new Map();
   return { db, kvGet: (k, d) => (kv.has(k) ? kv.get(k) : d), kvSet: (k, v) => kv.set(k, v), ai: {}, unitMeta: () => null };
 }

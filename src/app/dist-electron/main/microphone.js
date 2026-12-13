@@ -1,3 +1,4 @@
+import { isTrainerUiPage } from "./updater/hotui-runtime.js"; // localapp: 热更新界面（userData/ui/<版本>/）同样是本应用页面
 const CHANNEL = "trainer:speaking-request-microphone-access";
 const SETTINGS_CHANNEL = "trainer:speaking-open-microphone-settings";
 const MICROPHONE_SETTINGS = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone";
@@ -8,7 +9,7 @@ export function registerMicrophoneAccess({ ipcMain, session, systemPreferences, 
   function isTrainerPage(value) {
     const url = URL.parse(value ?? "");
     return !!url && (url.protocol === ui.protocol && url.host === ui.host && url.pathname === ui.pathname ||
-      url.origin !== "null" && url.origin === devOrigin);
+      url.origin !== "null" && url.origin === devOrigin || isTrainerUiPage(url.href));
   }
 
   const isTrainerSender = ({ sender, senderFrame }) =>

@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { AiError } from "../ai/store.js";
-import { analysisStamp, buildAnalysis, isoAfter, profileContext } from "./analysis.js";
+import { analysisStamp, buildAnalysis, isoAfter, LOW_SAMPLE, profileContext } from "./analysis.js";
 import { loadCatalog } from "./catalog.js";
 import { aiConfigurationError, modelDiagnosis } from "./model.js";
 import { classifyQuestion, normalizeType, QUESTION_LABELS } from "./questionTypes.js";
 import { LABELS, localDate } from "./strategy.js";
+import { reconcileWritingRecords } from "./writingRecords.js";
 
 const SESSION = "coach:diagnostic";
 const REPORT = "coach:diagnosis-report";
@@ -41,7 +42,7 @@ export class DiagnosticService {
     const baseline = cached?.report.generatedAt ?? session?.completedAt;
     const setsSince = analysis.completedSets.filter((set) => !set.blank && isoAfter(set.at, baseline)).length;
     const bandList = Object.values(analysis.bands).map((item) => ({ ...item, n: item.sampleSize,
-      basisZh: item.band == null ? (item.blankAttempts ? `交了 ${item.blankAttempts} 篇空卷（没有作答），不计入估分，建议重做` : "还没有可估分的记录") : item.raw40 != null ? `${item.sampleSize} 题，折合 40 题约 ${item.raw40} 题${item.belowTable ? "，低分段粗估" : ""}`
+      basisZh: item.band == null ? (item.blankAttempts ? `交了 ${item.blankAttempts} 篇空卷（没有作答），不计入估分，建议重做` : "还没有可估分的记录") : item.raw40 != null ? `${item.sampleSize} 题，折合 40 题约 ${Math.round(item.raw40)} 题${item.belowTable ? "，低分段粗估" : ""}`
         : `${item.sampleSize} 份 AI 评分` }));
     const totalBand = (key) => bandList.every((row) => row[key] != null)
       ? Math.round(bandList.reduce((sum, row) => sum + row[key], 0) / 2) / 2 : null;
@@ -62,7 +63,8 @@ export class DiagnosticService {
       bands: bandList, bandDetails: analysis.bands,
       overall: { band: analysis.estimatedOverall, low: totalBand("low"), high: totalBand("high"), partial: analysis.estimatedOverall == null },
       types: analysis.questionTypes.map((item) => ({ ...item, key: item.type, n: item.total, acc: fractions(item),
-        lowSample: item.total < 8, wrongRefs: item.examples })),
+        lowSample: item.total < LOW_SAMPLE, wrongRefs: item.examples })),
+      thinTypes: analysis.thinTypes.map(finding),
       parts: analysis.byPart.map((item) => ({ ...item, part: item.part ? `Part ${item.part}` : "Part 未知", n: item.total, acc: fractions(item) })),
       causes: analysis.wrongCauses.map((item) => ({ ...item, key: item.id, n: item.count, pct: item.percent / 100 })),
       timing: Object.entries(analysis.timing).map(([channel, item]) => ({ ...item, channel, secPerQ: item.secondsPerQuestion,
@@ -86,12 +88,48 @@ export class DiagnosticService {
     const session = this.backend.kvGet(SESSION);
     if (!session) return null;
     const started = session.startedAt;
-    const attempts = this.backend.db.prepare(`
-      SELECT kind, unit_id, created_at FROM attempts WHERE kind='writing' AND created_at>=? AND created_at<=?
-    `).all(started, this.clock().toISOString());
+    const current = this.clock().toISOString();
+    const startedMs = Date.parse(started);
+    const currentMs = Date.parse(current);
+    const withinWindow = (at) => {
+      const t = typeof at === "string" ? Date.parse(at) : NaN;
+      if (Number.isFinite(t) && Number.isFinite(startedMs) && Number.isFinite(currentMs)) {
+        return t >= startedMs && t <= currentMs;
+      }
+      return typeof at === "string" && at >= started && at <= current;
+    };
+    const hasWritingTask = session.tasks.some((task) => task.kind === "writing");
+    const writingRecords = hasWritingTask
+      ? reconcileWritingRecords(this.backend, { cutoff: current, includeScores: false, includeGrades: false }).records
+        .filter((item) => item.unitId && withinWindow(item.at))
+        .reverse()
+      : [];
     const practiced = this.backend.kvGet("ui:speaking-practiced", {});
     const tasks = session.tasks.map((task) => {
       const target = task.target;
+      if (task.kind === "writing") {
+        const matches = writingRecords.filter((item) => item.unitId === target?.writingUnitId);
+        if (task.status === "done") {
+          const stillValid = task.resultId
+            ? matches.some((item) => item.hasAttempt && item.attemptId === task.resultId)
+            : matches.length > 0;
+          if (stillValid) return task;
+          if (matches.length) {
+            const next = matches[0];
+            const { resultId: _oldResultId, ...rest } = task;
+            return next.hasAttempt && next.attemptId
+              ? { ...rest, status: "done", doneAt: next.at, resultId: next.attemptId }
+              : { ...rest, status: "done", doneAt: next.at };
+          }
+          const { doneAt: _doneAt, resultId: _resultId, ...rest } = task;
+          return { ...rest, status: "todo" };
+        }
+        const match = matches[0];
+        if (!match) return task;
+        return match.hasAttempt && match.attemptId
+          ? { ...task, status: "done", doneAt: match.at, resultId: match.attemptId }
+          : { ...task, status: "done", doneAt: match.at };
+      }
       if (task.status === "done") return task;
       if (task.kind === "mock") {
         const sets = analysis.completedSets.filter((set) => set.channel === target.compose.channel &&
@@ -102,11 +140,6 @@ export class DiagnosticService {
         const { blankAt: _blank, ...rest } = task;
         return { ...rest, status: "done", doneAt: match.at, resultId: match.id };
       }
-      if (task.kind === "writing") {
-        const match = attempts.find((item) => item.unit_id === target.writingUnitId);
-        return match ? { ...task, status: "done", doneAt: match.created_at } : task;
-      }
-      const current = this.clock().toISOString();
       const within = (at) => at >= started && at <= current;
       const times = target.speakingQuestions.map(({ key }) => practiced[key]?.at);
       if (times.length && times.every(within)) {

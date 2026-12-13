@@ -2,26 +2,32 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import electron from "electron";
-import { registerAiRendererAccess } from "./ai/routes.js";
-import { importPackFromMenu, LOCAL_ORIGIN, startLocalBackend } from "./localBackend.js";
-import { migrateUserData } from "./profile.js";
-import { newUiWindowOptions, registerTrainerBridge } from "./trainerBridge.js";
+import { createBackendRuntime } from "./backend/runtime.js";
+import { registerRendererAccess } from "./localAccess.js";
+import { PORT_ARG } from "./localPort.js";
+import { prepareUserData } from "./profile.js";
+import { makeBackendServices, newUiWindowOptions, registerTrainerBridge, startBankUpdates } from "./trainerBridge.js";
+import { isTrainerUiPage, onUiPages, resolveUiIndex, uiPageUrls, watchUiWindow } from "./updater/hotui-runtime.js";
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } = electron;
+const { app, BrowserWindow, dialog, ipcMain, Menu, session } = electron;
 const appName = "雅思训练 / IELTS Trainer";
 const appData = app.getPath("appData");
 const defaultProfile = path.join(appData, "ielts-trainer");
 const userDataOverride = app.commandLine.getSwitchValue("user-data-dir");
-const profile = userDataOverride || migrateUserData(appData, defaultProfile) || defaultProfile;
+const profile = prepareUserData(appData, defaultProfile, userDataOverride);
 app.setName(appName);
 if (process.platform === "win32") app.setAppUserModelId("org.ieltstrainer.desktop");
-fs.mkdirSync(profile, { recursive: true });
-app.setPath("userData", profile);
+if (!profile.busy) {
+  fs.mkdirSync(profile.path, { recursive: true });
+  app.setPath("userData", profile.path);
+}
 
 const indexFile = path.join(app.getAppPath(), "ui", "index.html");
 const indexUrl = pathToFileURL(indexFile);
 const boundsFile = path.join(app.getPath("userData"), "main-window-bounds.json");
 let mainWindow;
+let backend;
+let backendPort;
 
 function savedSize() {
   const defaults = { width: 1280, height: 820 };
@@ -46,6 +52,7 @@ function openWindow() {
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default", ...newUiWindowOptions(),
     webPreferences: {
       preload: path.join(app.getAppPath(), "dist-electron", "preload", "index.cjs"),
+      additionalArguments: [`${PORT_ARG}${backendPort}`], // 本地服务的实际端口（28080 被占用时会换），preload 据此给出 apiBase
       contextIsolation: true, nodeIntegration: false, sandbox: true
     }
   });
@@ -57,12 +64,16 @@ function openWindow() {
   win.on("closed", () => { mainWindow = null; });
   win.webContents.on("will-navigate", (event, url) => {
     const target = new URL(url);
-    if (target.protocol !== indexUrl.protocol || target.host !== indexUrl.host || target.pathname !== indexUrl.pathname) {
+    // 内置界面或 userData/ui/<版本>/ 下的热更新界面
+    if ((target.protocol !== indexUrl.protocol || target.host !== indexUrl.host || target.pathname !== indexUrl.pathname) && !isTrainerUiPage(url)) {
       event.preventDefault();
     }
   });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  win.loadFile(indexFile).catch(() => dialog.showErrorBox(appName, "无法打开练习界面。"));
+  // 界面热更新：优先 userData/ui 里已校验的版本，不存在/损坏/不兼容就用安装包内置的 ui/；试运行版本由看门狗盯着
+  win.loadFile(resolveUiIndex(indexFile)).catch(() => dialog.showErrorBox(appName, "无法打开练习界面。"));
+  watchUiWindow(win);
+  return win;
 }
 
 async function importPack() {
@@ -74,7 +85,7 @@ async function importPack() {
   });
   if (canceled || !filePaths.length || win.isDestroyed()) return;
   try {
-    const pack = await importPackFromMenu(filePaths[0]);
+    const pack = await backend.call("import-pack", [filePaths[0]]);
     if (win.isDestroyed()) return;
     await dialog.showMessageBox(win, { type: "info", message: "题包已导入", detail: pack.name });
     if (!win.isDestroyed()) win.webContents.reload();
@@ -85,14 +96,19 @@ async function importPack() {
   }
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (profile.busy || !app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(async () => {
-  app.setAboutPanelOptions({ applicationName: appName, applicationVersion: app.getVersion() });
-  registerTrainerBridge();
-  ipcMain.handle("window:set-overlay-color", () => null);
-  registerAiRendererAccess(session.defaultSession, LOCAL_ORIGIN, [indexUrl.href]);
-  // 中文界面（在启动本地服务前设置，避免先出现 Electron 默认英文菜单）：系统默认角色菜单项（About、Services、Hide、Quit、Undo…）都给中文标签
   const mac = process.platform === "darwin";
+  const firstWindowLoaded = mac ? Promise.withResolvers() : null;
+  app.setAboutPanelOptions({ applicationName: appName, applicationVersion: app.getVersion() });
+  backend = createBackendRuntime({ services: makeBackendServices() });
+  backendPort = await backend.start();
+  const localOrigin = `http://127.0.0.1:${backendPort}`;
+  registerTrainerBridge(profile, { windowReady: firstWindowLoaded?.promise, backend });
+  ipcMain.handle("window:set-overlay-color", () => null);
+  registerRendererAccess(session.defaultSession, localOrigin, [indexUrl.href, ...uiPageUrls(indexFile)]);
+  onUiPages((urls) => registerRendererAccess(session.defaultSession, localOrigin, urls));
+  // 中文界面（在启动本地服务前设置，避免先出现 Electron 默认英文菜单）：系统默认角色菜单项（About、Services、Hide、Quit、Undo…）都给中文标签
   const sep = { type: "separator" };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: appName, submenu: [
@@ -118,12 +134,19 @@ else app.whenReady().then(async () => {
       { role: "minimize", label: "最小化" }, ...(mac ? [{ role: "zoom", label: "缩放" }, sep, { role: "front", label: "前置全部窗口" }] : [{ role: "close", label: "关闭" }])
     ] }
   ]));
-  const backend = await startLocalBackend({ app, safeStorage });
-  if (!backend.ok) throw backend.error;
-  openWindow();
+  const win = openWindow();
+  if (firstWindowLoaded) {
+    win.webContents.once("did-finish-load", () => {
+      setImmediate(() => {
+        firstWindowLoaded.resolve();
+        startBankUpdates();
+      });
+    });
+  } else startBankUpdates();
   app.on("activate", openWindow);
   app.on("second-instance", openWindow);
-}).catch(() => {
+}).catch((error) => {
+  console.error("[backend] startup error", error?.code ?? error?.name);
   dialog.showErrorBox(appName, "本地练习服务启动失败。请退出正在运行的实例后重试。");
   app.quit();
 });

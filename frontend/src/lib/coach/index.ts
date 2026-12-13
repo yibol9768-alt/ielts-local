@@ -1,16 +1,70 @@
-// 学习计划与督学：选择后端（window.trainer.coach 存在时用真实主进程实现，否则用本地模拟），并统一返回形状与错误。
-// 调试：localStorage["trainer.coach.mock"]="1" 强制用模拟实现。
+// 学习计划与督学：选择后端（window.trainer.coach 存在时用真实主进程实现；仅开发环境支持本地模拟），并统一返回形状与错误。
+// 开发调试：DEV 环境下 localStorage["trainer.coach.mock"]="1" 强制用模拟实现；生产构建 100% 剔除 mock。
 import { reactive } from "vue";
-import { mockCoach } from "./mock";
 import { localDiag, normAnalysis, type DiagApi } from "./diagnosis";
 export * from "./diagnosis";
 import { CoachError, type ChatMsg, type ChatReply, type CoachApi, type Message, type Plan, type Profile, type Proposal, type Task, type Today } from "./types";
 export * from "./types";
+import { dayKey } from "./dates";
 export * from "./dates";
+import { expectedPlanDayAt, isRegressiveToday, isTodayCalendarExpired, validTodayCalendar } from "./calendar";
+export * from "./calendar";
 
-const forceMock = (() => { try { return localStorage.getItem("trainer.coach.mock") === "1"; } catch { return false; } })();
+const forceMock = import.meta.env.DEV && (() => { try { return localStorage.getItem("trainer.coach.mock") === "1"; } catch { return false; } })();
 const raw = (window.trainer as any)?.coach;
-export const usingMock = forceMock || !raw || typeof raw.getPlan !== "function";
+export const usingMock = Boolean(forceMock || !raw || typeof raw.getPlan !== "function");
+
+let devMockPromise: Promise<CoachApi> | null = null;
+function loadDevMock(): Promise<CoachApi> | null {
+  if (!import.meta.env.DEV) return null;
+  if (!devMockPromise) devMockPromise = import("./mock").then((m) => m.mockCoach);
+  return devMockPromise;
+}
+
+const unavailableCoach: CoachApi = {
+  getProfile: async () => null,
+  saveProfile: async (p) => p,
+  generatePlan: async () => { throw new CoachError("当前环境暂不支持生成学习计划", "COACH_UNAVAILABLE"); },
+  onPlanProgress: () => () => {},
+  getPlan: async () => null,
+  today: async () => { throw new CoachError("当前环境暂不支持读取今日任务", "COACH_UNAVAILABLE"); },
+  dailyMessage: async () => ({ text: "", generatedAt: new Date().toISOString() }),
+  adjustPlan: async () => { throw new CoachError("当前环境暂不支持调整学习计划", "COACH_UNAVAILABLE"); },
+  chat: {
+    history: async () => [],
+    send: async () => { throw new CoachError("当前环境暂不支持教练对话", "COACH_UNAVAILABLE"); },
+    clear: async () => {}
+  }
+};
+
+function makeDevMockProxy(): CoachApi {
+  if (!import.meta.env.DEV) return unavailableCoach;
+  const withMock = async <T>(fn: (m: CoachApi) => Promise<T>): Promise<T> => {
+    const p = loadDevMock();
+    return fn(p ? await p : unavailableCoach);
+  };
+  return {
+    getProfile: () => withMock((m) => m.getProfile()),
+    saveProfile: (p) => withMock((m) => m.saveProfile(p)),
+    generatePlan: (o) => withMock((m) => m.generatePlan(o)),
+    onPlanProgress: (cb) => {
+      let off: (() => void) | null = null;
+      let cancelled = false;
+      void loadDevMock()?.then((m) => { if (!cancelled) off = m.onPlanProgress(cb); });
+      return () => { cancelled = true; off?.(); };
+    },
+    getPlan: () => withMock((m) => m.getPlan()),
+    today: () => withMock((m) => m.today()),
+    dailyMessage: (o, onChunk) => withMock((m) => m.dailyMessage(o, onChunk)),
+    previewAdjust: (o) => withMock((m) => (m.previewAdjust ? m.previewAdjust(o) : m.adjustPlan(o))),
+    adjustPlan: (o) => withMock((m) => m.adjustPlan(o)),
+    chat: {
+      history: () => withMock((m) => m.chat.history()),
+      send: (text, onChunk) => withMock((m) => m.chat.send(text, onChunk)),
+      clear: () => withMock((m) => m.chat.clear())
+    }
+  };
+}
 
 /** 主进程 invoke 抛出的 Error 形如 “Error invoking remote method 'x': Error: AI_NOT_CONFIGURED: …”，或返回 {ok:false,code,error} */
 function toErr(e: any): CoachError {
@@ -52,12 +106,52 @@ function normPlan(p: any): Plan | null {
 function normToday(t: any): Today {
   const pace = t?.pace || { expectedPct: 0, actualPct: 0, status: "on_track", deltaDays: 0 };
   const pct = (x: number) => (x <= 1 && x > 0 && pace.expectedPct <= 1 ? x * 100 : x);
-  return { ...t, tasks: t?.tasks || [], pace: { ...pace, expectedPct: pct(Number(pace.expectedPct) || 0), actualPct: pct(Number(pace.actualPct) || 0), deltaDays: Math.abs(Number(pace.deltaDays) || 0) }, streak: Number(t?.streak) || 0, message: t?.message ?? null, stale: !!t?.stale };
+  const rawCal = t?.calendar && typeof t.calendar === "object" ? t.calendar : null;
+  const calendar = rawCal && typeof rawCal.date === "string"
+    ? {
+        date: String(rawCal.date),
+        ...(typeof rawCal.now === "string" ? { now: rawCal.now } : {}),
+        ...(typeof rawCal.nextDayAt === "string" ? { nextDayAt: rawCal.nextDayAt } : {}),
+        ...(typeof rawCal.utcOffsetMinutes === "number" && Number.isFinite(rawCal.utcOffsetMinutes) ? { utcOffsetMinutes: rawCal.utcOffsetMinutes } : {}),
+        ...(typeof rawCal.timeZone === "string" && rawCal.timeZone ? { timeZone: rawCal.timeZone } : {})
+      }
+    : undefined;
+  return { ...t, tasks: t?.tasks || [], pace: { ...pace, expectedPct: pct(Number(pace.expectedPct) || 0), actualPct: pct(Number(pace.actualPct) || 0), deltaDays: Math.abs(Number(pace.deltaDays) || 0) }, streak: Number(t?.streak) || 0, message: t?.message ?? null, stale: !!t?.stale, ...(calendar ? { calendar } : {}) };
+}
+
+let profileInflight: Promise<Profile | null> | null = null;
+let profileCache: { at: number; value: Profile | null } | null = null;
+const PROFILE_TTL_MS = 5_000;
+
+export function invalidateCoachProfileCache() {
+  profileCache = null;
+  profileInflight = null;
 }
 
 const real: CoachApi = {
-  getProfile: () => call(async () => { const v = await raw.getProfile(); return v?.profile !== undefined ? v.profile : v ?? null; }),
-  saveProfile: (p) => call(async () => { const v = await raw.saveProfile(JSON.parse(JSON.stringify(p))); return v?.profile ?? v ?? p; }),
+  getProfile: () => {
+    if (profileCache && Date.now() - profileCache.at < PROFILE_TTL_MS) {
+      return Promise.resolve(profileCache.value);
+    }
+    if (profileInflight) return profileInflight;
+    const req = call<Profile | null>(async () => {
+      const v = await raw.getProfile();
+      return v?.profile !== undefined ? v.profile : v ?? null;
+    }).then((val) => {
+      profileCache = { at: Date.now(), value: val };
+      return val;
+    }).finally(() => {
+      if (profileInflight === req) profileInflight = null;
+    });
+    profileInflight = req;
+    return req;
+  },
+  saveProfile: (p) => call(async () => {
+    const v = await raw.saveProfile(JSON.parse(JSON.stringify(p)));
+    const next = v?.profile ?? v ?? p;
+    profileCache = { at: Date.now(), value: next };
+    return next;
+  }),
   generatePlan: (o) => call(async () => { const v = await raw.generatePlan(o); return normPlan(v?.plan ?? v); }),
   onPlanProgress: (cb) => subscribe(["onPlanProgress"], cb),
   getPlan: () => call(async () => { const v = await raw.getPlan(); return normPlan(v?.plan !== undefined ? v.plan : v ?? null); }),
@@ -68,6 +162,8 @@ const real: CoachApi = {
   },
   adjustPlan: (o) => call(async () => { const v = await raw.adjustPlan(o); return normPlan(v?.plan ?? v); }),
   previewAdjust: typeof raw?.previewAdjust === "function" ? (o) => call(async () => { const v = await raw.previewAdjust(o); return normPlan(v?.plan ?? v); }) : undefined,
+  refillMaterials: typeof raw?.refillMaterials === "function" ? () => call(async () => { const v = await raw.refillMaterials(); return normPlan(v?.plan ?? v) as Plan; }) : undefined,
+  setTaskStatus: typeof raw?.setTaskStatus === "function" ? (o) => call(() => raw.setTaskStatus(o)) : undefined,
   chat: {
     history: () => call(async () => { const v = await raw.chat.history(); const list = Array.isArray(v) ? v : v?.messages || v?.history || []; return list.filter((m: any) => m && (m.role === "user" || m.role === "assistant")).map((m: any) => ({ role: m.role, content: String(m.content ?? m.text ?? ""), at: m.at || m.createdAt, proposal: normProposal(m.proposal), applied: !!m.applied })); }),
     send: async (text, onChunk) => {
@@ -78,7 +174,7 @@ const real: CoachApi = {
   }
 };
 
-const base: CoachApi = usingMock ? mockCoach : real;
+const base: CoachApi = usingMock ? (import.meta.env.DEV ? makeDevMockProxy() : unavailableCoach) : real;
 const has = (n: string) => !usingMock && typeof raw?.[n] === "function";
 /** 强弱项诊断：主进程有对应接口就用，没有时用前端按真实练习记录算的版本（lib/coach/diagnosis.ts） */
 export const diagnosisFromBackend = has("profileAnalysis");
@@ -96,29 +192,126 @@ export const cs = reactive({
   profile: null as Profile | null,
   plan: null as Plan | null,
   today: null as Today | null,
+  todaySyncedAt: 0,
+  todaySyncedLocalDay: "",
   stamp: 0
 });
+let loadSeq = 0;
+let planSeq = 0;
+let todaySeq = 0;
 let inflight: Promise<void> | null = null;
+let inflightKey = "";
+
+function commitToday(nextToday: Today | null, now = new Date()): boolean {
+  if (isRegressiveToday(nextToday, cs.today, now)) return false;
+  cs.today = nextToday;
+  cs.todaySyncedAt = nextToday ? now.getTime() : 0;
+  cs.todaySyncedLocalDay = nextToday ? dayKey(now) : "";
+  return true;
+}
+
+function isCurrentTodayFresh(now = new Date()): boolean {
+  if (!cs.today?.date) return true;
+  if (validTodayCalendar(cs.today)) return !isTodayCalendarExpired(cs.today, now);
+  return cs.today.date === dayKey(now);
+}
+
 export function loadCoach(force = false): Promise<void> {
-  if (inflight) return inflight;
-  if (cs.loaded && !force) return Promise.resolve();
-  inflight = (async () => {
+  const startedNow = new Date();
+  const startedKey = `${dayKey(startedNow)}|${expectedPlanDayAt(cs.today, startedNow, { syncedLocalDay: cs.todaySyncedLocalDay, hasSyncError: Boolean(cs.error) })}`;
+  if (inflight && !force && inflightKey === startedKey) return inflight;
+  if (cs.loaded && !cs.error && !force && isCurrentTodayFresh(startedNow)) return Promise.resolve();
+  if (force) invalidateCoachProfileCache();
+  const myLoad = ++loadSeq;
+  const myPlan = ++planSeq;
+  const myToday = ++todaySeq;
+  inflightKey = startedKey;
+  const run = (async () => {
     cs.loading = true; cs.error = "";
     try {
       const [p, plan] = await Promise.all([coach.getProfile().catch(() => null), coach.getPlan()]);
-      cs.profile = p; cs.plan = plan;
-      cs.today = plan ? await coach.today() : null;
+      if (myLoad !== loadSeq) return;
+      const nextToday = plan ? await coach.today() : null;
+      if (myLoad !== loadSeq) return;
+      if (myPlan === planSeq) { cs.profile = p; cs.plan = plan; }
+      if (myToday === todaySeq) commitToday(nextToday, new Date());
+      cs.error = "";
       cs.loaded = true; cs.stamp++;
-    } catch (e: any) { cs.error = e?.message || "读取学习计划失败"; cs.loaded = true; }
-    finally { cs.loading = false; inflight = null; }
+    } catch (e: any) {
+      if (myLoad !== loadSeq) return;
+      cs.error = e?.message || "读取学习计划失败";
+      cs.loaded = true;
+    } finally {
+      if (myLoad === loadSeq) { cs.loading = false; inflight = null; inflightKey = ""; }
+    }
   })();
-  return inflight;
+  inflight = run;
+  return run;
 }
-export async function refreshToday() {
+
+export async function refreshToday(opts?: { throwOnError?: boolean; syncPlanOnRollover?: boolean }) {
   if (!cs.plan) return;
-  try { cs.today = await coach.today(); cs.stamp++; } catch { /* 保留上次 */ }
+  const prevDate = cs.today?.date || "";
+  const myToday = ++todaySeq;
+  try {
+    const nextToday = await coach.today();
+    if (myToday !== todaySeq) return;
+    if (!commitToday(nextToday, new Date())) return;
+    cs.error = "";
+    cs.stamp++;
+    if (opts?.syncPlanOnRollover !== false && prevDate && nextToday.date && nextToday.date !== prevDate) {
+      const myPlan = ++planSeq;
+      try {
+        const nextPlan = await coach.getPlan();
+        if (myPlan === planSeq && nextPlan) { cs.plan = nextPlan; cs.stamp++; }
+      } catch { /* plan 刷新失败不抹掉已拿到的新日任务 */ }
+    }
+  } catch (e: any) {
+    if (myToday !== todaySeq) return;
+    if (opts?.throwOnError) throw e;
+    /* 保留上次 */
+  }
 }
-export function setPlan(p: Plan) { cs.plan = p; cs.stamp++; return refreshToday(); }
+
+/** 复盘标记 / 撤销或跨日切换后：今天和计划都要重读（复盘待办会收起或恢复，跨日后旧日进度与自愈日程同步更新） */
+export async function refreshPlanAndToday(opts?: { throwOnError?: boolean }) {
+  if (!cs.plan) return;
+  const myToday = ++todaySeq;
+  const myPlan = ++planSeq;
+  try {
+    const nextToday = await coach.today();
+    if (myToday !== todaySeq) return;
+    if (commitToday(nextToday, new Date())) {
+      cs.error = "";
+      cs.stamp++;
+    }
+    try {
+      const nextPlan = await coach.getPlan();
+      if (myPlan === planSeq && nextPlan) { cs.plan = nextPlan; cs.stamp++; }
+    } catch { /* plan 刷新失败不抹掉已更新的今日任务 */ }
+  } catch (e: any) {
+    if (myToday !== todaySeq) return;
+    if (opts?.throwOnError) throw e;
+    /* 保留上次 */
+  }
+}
+
+export function setPlan(p: Plan) { planSeq++; cs.plan = p; cs.stamp++; return refreshToday(); }
+/** 题包装好后：后端有 refillMaterials 就只补缺题的任务（不重做策略），否则只刷新今天。返回是否补过题 */
+export async function refillAfterInstall(): Promise<boolean> {
+  if (!cs.plan) return false;
+  if (coach.refillMaterials) { try { const p = await coach.refillMaterials(); if (p) { await setPlan(p); return true; } } catch { /* 补题失败就只刷新 */ } }
+  await refreshToday();
+  return false;
+}
+/** 阅读/听力/写作/口语任务没有具体题目（题包还没装） */
+export function needsMaterial(t: Task) {
+  const g = t.target || {};
+  if (t.kind === "reading" || t.kind === "listening") return !g.unitId && !g.unitIds?.length;
+  if (t.kind === "writing") return !g.writingUnitId;
+  if (t.kind === "speaking") return !g.speakingTopicId && !g.speakingSetId && !g.speakingMock;
+  return false;
+}
 
 // ------------------------------------------------------------ 展示用
 export const KIND: Record<string, { zh: string; icon: string; cls: string }> = {

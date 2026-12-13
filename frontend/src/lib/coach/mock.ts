@@ -1,6 +1,7 @@
 // 学习计划与督学的本地模拟实现（主进程 window.trainer.coach 没好之前用；接口与真实实现相同）。
 // 规则版策略 + 从已装题包挑真实内容 + 按真实练习记录自动打勾。数据存 localStorage，只用于开发和兜底。
 // 调试钩子：window.__coachMock.seed() 生成一份“已经执行了 12 天”的演示计划；.reset() 清空。
+import { toRaw } from "vue";
 import { aiState, refreshAi, stream } from "../ai";
 import { kvGet } from "../kv";
 import { allUnits, loadLibrary } from "../library";
@@ -174,7 +175,7 @@ async function evidence(): Promise<Evidence> {
   for (const u of allUnits()) if (u.lastAttemptAt) { const d = dayKey(new Date(String(u.lastAttemptAt).replace(" ", "T"))); push(ev.units, u.id, d); ev.channelDays.set(`${u.channel}:${d}`, (ev.channelDays.get(`${u.channel}:${d}`) || 0) + 1); }
   for (const w of await kvGet<WRecord[]>("writing-history", [])) push(ev.writing, w.unitId, dayKey(new Date(w.at)));
   for (const t of spk.topics) for (const q of topicQs(t)) { const p = spk.practiced[q.key]; if (p?.at) push(ev.speaking, t.id, dayKey(new Date(p.at))); }
-  for (const e of vs.log) { const d = dayKey(new Date(e.at)); if (e.kind === "new" || e.kind === "kill") ev.vocabNew.set(d, (ev.vocabNew.get(d) || 0) + 1); if (e.kind === "review") ev.vocabRev.set(d, (ev.vocabRev.get(d) || 0) + 1); }
+  for (const e of toRaw(vs.log)) { const d = dayKey(new Date(e.at)); if (e.kind === "new" || e.kind === "kill") ev.vocabNew.set(d, (ev.vocabNew.get(d) || 0) + 1); if (e.kind === "review") ev.vocabRev.set(d, (ev.vocabRev.get(d) || 0) + 1); }
   return ev;
 }
 function evaluate(plan: Plan, ev: Evidence, demo?: Store["demo"]) {
@@ -235,14 +236,21 @@ function ruleMessage(plan: Plan, today: Today): string {
   const head = !y ? "计划今天开始，先把第一天的任务做完，节奏比强度重要。" : yDone === y.tasks.length ? `上个学习日（${mdZh(y.date)}）${y.tasks.length} 项全部完成，状态不错。` : yDone ? `上个学习日完成了 ${yDone}/${y.tasks.length} 项，还有 ${y.tasks.length - yDone} 项没做。` : `上个学习日的任务还没动，没关系，从今天接上就好。`;
   const pc = today.pace.status === "behind" ? `现在比计划落后约 ${today.pace.deltaDays} 天，今天先把最重要的${today.tasks.find((t) => t.kind !== "vocab")?.titleZh.split(" · ")[0] || "任务"}做完，落后太多可以让我帮你调整计划。` : today.pace.status === "ahead" ? `比计划超前 ${today.pace.deltaDays} 天，可以把多出来的时间留给错题复盘。` : "进度和计划一致。";
   const td = today.tasks.length ? `今天 ${today.tasks.length} 项，约 ${today.tasks.reduce((a, t) => a + t.minutes, 0)} 分钟。` : "今天是休息日，可以只背单词。";
-  return `${head}${pc}${td}填访问码启用 AI 教练后，这里会根据你的正确率写更具体的点评。`;
+  return `${head}${pc}${td}登录后启用 AI 教练，这里会根据你的正确率写更具体的点评。`;
 }
 const SYS = "你是雅思备考教练，说话简洁、具体、温和但不纵容，用中文回答。基于学员数据给建议，不编造数据。如果建议调整学习计划（比如减量、加强某科、改每日时长），在回复最后单独一行写：【调整建议】摘要：<一句话说改什么>｜原因：<一句话>。不需要调整就不写这一行。";
 const PROP = /【调整建议】\s*摘要[:：]\s*([^｜|\n]+)[｜|]\s*原因[:：]\s*([^\n]+)\s*$/;
 function splitProposal(text: string) { const m = PROP.exec(text.trim()); return m ? { text: text.trim().replace(PROP, "").trim(), proposal: { summaryZh: m[1].trim(), reasonZh: m[2].trim() } } : { text, proposal: null }; }
 async function needAi() {
   if (!aiState.checked) await refreshAi();
-  if (!aiState.configured) throw new CoachError(aiState.status === "invalid_code" ? "访问码无效" : aiState.status === "unavailable" ? "AI 暂时不可用" : "填访问码启用 AI 教练", aiState.status === "invalid_code" ? "ACCESS_CODE_INVALID" : aiState.status === "unavailable" ? "AI_UNAVAILABLE" : aiState.status === "rate_limited" ? "AI_RATE_LIMITED" : "AI_NEEDS_ACCESS_CODE");
+  if (!aiState.configured) {
+    const st = aiState.status;
+    // §6.2：需要登录 → AI_LOGIN_REQUIRED；旧码停用 → AI_LEGACY_RETIRED；离线 → NETWORK；旧外壳仍是访问码错误码
+    const [msg, code] = st === "invalid_code" ? ["访问码无效", "ACCESS_CODE_INVALID"] : st === "needs_code" ? ["填访问码启用 AI 教练", "AI_NEEDS_ACCESS_CODE"]
+      : st === "legacy_retired" ? ["访问码已停用，请登录账号使用 AI", "AI_LEGACY_RETIRED"] : st === "offline" ? ["离线了，AI 需要联网才能用", "NETWORK"]
+      : st === "unavailable" ? ["AI 暂时不可用", "AI_UNAVAILABLE"] : st === "rate_limited" ? ["用的人有点多", "AI_RATE_LIMITED"] : ["登录后启用 AI 教练", "AI_LOGIN_REQUIRED"];
+    throw new CoachError(msg, code);
+  }
 }
 
 // ------------------------------------------------------------ 调整
@@ -357,4 +365,6 @@ async function seed(opts: { daysAgo?: number; behind?: boolean } = {}) {
   st.demo = demo; st.messages = {}; save(st);
   return true;
 }
-(window as any).__coachMock = { seed, reset: () => { localStorage.removeItem(KEY); return true; }, dump: () => load() };
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  (window as any).__coachMock = { seed, reset: () => { localStorage.removeItem(KEY); return true; }, dump: () => load() };
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-text-scale="regular">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Audio & Accessibility Regression Harness</title>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var textScale = params.get("scale");
+        if (textScale) document.documentElement.dataset.textScale = textScale;
+        var theme = params.get("theme");
+        if (theme) document.documentElement.dataset.theme = theme;
+
+        window.__audioHarness = {
+          ready: false,
+          scenario: params.get("scenario") || "audio-lab",
+          endedEvents: [],
+          sentenceEvents: [],
+          chatRequests: 0,
+          setSampleMode: null,
+          setStandaloneSrc: null
+        };
+
+        window.trainer = {
+          apiBase: window.location.origin + "/api",
+          info: function () {
+            return Promise.resolve({ platform: "linux", fakeMac: false });
+          },
+          onMenu: function () {
+            return function () {};
+          },
+          bank: {
+            getConfig: function () {
+              return Promise.resolve({ hasAccessCode: true, accessCode: "synthetic-offline-key" });
+            }
+          },
+          speaking: {
+            topics: function () {
+              return window.__audioHarness.getTopics ? window.__audioHarness.getTopics() : Promise.resolve([]);
+            },
+            requestMicrophoneAccess: function () {
+              return Promise.resolve({ granted: true, status: "granted", openSettings: false });
+            },
+            openMicrophoneSettings: function () {
+              return Promise.resolve();
+            }
+          }
+        };
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/tests/audio-access/harness.ts"></script>
+  </body>
+</html>

@@ -19,6 +19,8 @@ export interface ExamCtx {
   clearSlot(q: string): void;
   isProjected(group: Group): boolean;
   partOf(group: Group): Part | undefined;
+  /** 解析页：点题号徽标（原文答案句前的小方块、原题里的题号）跳到这道题的解析 */
+  jumpTo?(q: string): void;
 }
 export const CTX: InjectionKey<ExamCtx> = Symbol("exam-ctx");
 export function useCtx() { return inject(CTX)!; }
@@ -45,3 +47,20 @@ export function verdictClass(r?: QResult) { return !r ? "" : r.state == null ? "
 export function isWrong(r?: QResult | null) { return !!r && r.state != null && r.state !== "1"; }
 /** 标准答案的第一种写法（用于显示） */
 export function firstAnswer(ra?: string | null) { return ra ? String(ra).split("|")[0] : ""; }
+// 判断题（TRUE/FALSE/NOT GIVEN、YES/NO/NOT GIVEN）的选项在题包里按 A/B/C 存，做题页只显示词；解析和精读也只显示词，不出现「A TRUE」
+const JUDGE = /^(true|false|not given|yes|no)$/i;
+/** 答案的显示：判断题只显示选项词（TRUE），选择题显示「字母 + 选项内容」，填空原样。返回 [主体, 补充说明] */
+export function answerParts(g: Group, opts: Option[] | null | undefined, v?: string | null): [string, string] {
+  const val = String(v ?? "").trim();
+  if (!val) return ["", ""];
+  const list = opts?.length ? opts : groupOptions(g);
+  const o = list.find((x) => x.optionNum === val);
+  const t = o ? optText(o) : "";
+  if (t && JUDGE.test(t)) return [t.toUpperCase(), ""];
+  return [val, t];
+}
+/** 一行文字版（精读页题目栏等）：TRUE / B · The scale and … / crystals */
+export function answerText(g: Group, opts: Option[] | null | undefined, v?: string | null) {
+  const [a, b] = answerParts(g, opts, v);
+  return b ? `${a} ${b}` : a;
+}

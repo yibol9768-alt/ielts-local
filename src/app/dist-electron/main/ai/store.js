@@ -18,6 +18,28 @@ export function field(value, name, max, { optional = false, preserve = false } =
   }
   return preserve ? value : value.trim();
 }
+export function initAiLearningDb(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS ai_conversations (
+      id TEXT PRIMARY KEY, scope TEXT NOT NULL, config_id TEXT NOT NULL, system TEXT NOT NULL,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ai_conversations_scope ON ai_conversations(scope, updated_at DESC);
+    CREATE TABLE IF NOT EXISTS ai_messages (
+      conversation_id TEXT NOT NULL, seq INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL,
+      PRIMARY KEY (conversation_id, seq)
+    );
+    CREATE TABLE IF NOT EXISTS ai_usage_log (
+      id INTEGER PRIMARY KEY, at TEXT NOT NULL, operation TEXT NOT NULL, status TEXT NOT NULL,
+      input_length INTEGER NOT NULL, elapsed_ms INTEGER NOT NULL, usage TEXT, dropped_annotations INTEGER
+    );
+  `);
+  // localapp: 兼容已安装应用的调用日志。
+  if (!db.prepare("PRAGMA table_info(ai_usage_log)").all().some(({ name }) => name === "dropped_annotations")) {
+    db.exec("ALTER TABLE ai_usage_log ADD COLUMN dropped_annotations INTEGER");
+  }
+}
+
 export class AiStore {
   constructor(db, _safeStorage) {
     this.db = db;
@@ -25,25 +47,7 @@ export class AiStore {
       db.exec("PRAGMA secure_delete=ON; DROP TABLE ai_configs;");
       db.pragma("wal_checkpoint(TRUNCATE)");
     }
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS ai_conversations (
-        id TEXT PRIMARY KEY, scope TEXT NOT NULL, config_id TEXT NOT NULL, system TEXT NOT NULL,
-        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS ai_conversations_scope ON ai_conversations(scope, updated_at DESC);
-      CREATE TABLE IF NOT EXISTS ai_messages (
-        conversation_id TEXT NOT NULL, seq INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL,
-        PRIMARY KEY (conversation_id, seq)
-      );
-      CREATE TABLE IF NOT EXISTS ai_usage_log (
-        id INTEGER PRIMARY KEY, at TEXT NOT NULL, operation TEXT NOT NULL, status TEXT NOT NULL,
-        input_length INTEGER NOT NULL, elapsed_ms INTEGER NOT NULL, usage TEXT, dropped_annotations INTEGER
-      );
-    `);
-    // localapp: 兼容已安装应用的调用日志。
-    if (!db.prepare("PRAGMA table_info(ai_usage_log)").all().some(({ name }) => name === "dropped_annotations")) {
-      db.exec("ALTER TABLE ai_usage_log ADD COLUMN dropped_annotations INTEGER");
-    }
+    initAiLearningDb(db);
   }
 
   // 兼容已有对话及教练调用中的配置 ID。

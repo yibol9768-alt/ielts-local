@@ -14,14 +14,19 @@ import { localAccessHeaders } from "../../localAccess.js";
 import { migrateUserData } from "../../profile.js";
 import { writingSamples } from "./writing-samples.mjs";
 
-const { app, safeStorage } = createRequire(import.meta.url)("electron");
-const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ielts-ai-"));
+const accountsMode = process.argv.includes("--accounts");
+const { app, safeStorage } = accountsMode ? {} : createRequire(import.meta.url)("electron");
+const temp = accountsMode ? null : fs.mkdtempSync(path.join(os.tmpdir(), "ielts-ai-"));
 const packs = process.argv.filter((arg) => arg.endsWith(".ieltspack"));
-app.setPath("userData", temp);
-app.whenReady().then(main).then(() => app.exit(0), (error) => {
-  console.error(error.stack);
-  app.exit(1);
-});
+if (accountsMode) {
+  await import("./accounts-integration.mjs");
+} else {
+  app.setPath("userData", temp);
+  app.whenReady().then(main).then(() => app.exit(0), (error) => {
+    console.error(error.stack);
+    app.exit(1);
+  });
+}
 
 async function main() {
   const fixtureCode = "local-fixture-only-code";
@@ -196,7 +201,7 @@ async function main() {
     }
     const missing = await request("/ai/status");
     assert.equal(missing.status, 401);
-    assert.equal((await missing.json()).code, "AI_NEEDS_ACCESS_CODE");
+    assert.equal((await missing.json()).code, "AI_LOGIN_REQUIRED");
     assert.equal((await post("/ai/chat", { messages: [{ role: "user", content: "offline" }] })).status, 401);
     assert.equal((await request("/ai/status", { headers: { Origin: "null" }, noToken: true })).status, 403);
     assert.equal((await request("/ai/status", { headers: { Origin: "http://127.0.0.1:12345" } })).status, 403);
@@ -237,7 +242,7 @@ async function main() {
     saveBank("http://127.0.0.1:1", fixtureCode);
     const unavailable = await request("/ai/status");
     assert.equal(unavailable.status, 503);
-    assert.equal((await unavailable.json()).code, "AI_UNAVAILABLE");
+    assert.equal((await unavailable.json()).code, "NETWORK");
     saveBank(fakeOrigin, fixtureCode);
     assert.deepEqual(await data(await request("/ai/status")), {
       provider: "builtin", status: "ready", capabilities: { chat: true, transcribe: true, vision: true }
@@ -301,6 +306,7 @@ async function main() {
       done(explain);
       const c = explain[0].data.context;
       const evidenceSent = JSON.parse(observed.chat.at(-1).messages.at(-1).content.split("\n\n")[1]);
+      assert.equal(observed.chat.at(-1).temperature, 0.3); // 讲题未传温度时用默认值
       assert.deepEqual(c, evidenceSent);
       assert.equal(c.userAnswer, "fixture response");
       assert.equal(c.correctAnswer, review.details.find((d) => d.questionId === q.id).rightAnswer);
@@ -320,6 +326,7 @@ async function main() {
     const collect = (frames) => frames.filter((row) => row.event === "delta").map((row) => row.data.text).join("");
     assert.match(collect(summary), /成绩概况[\s\S]*练习计划/);
     assert.equal(observed.summaries[0].max_tokens, 4000);
+    assert.equal(observed.summaries[0].temperature, 0.35); // 总结未传温度时用默认值
     assert.equal(observed.summaries[1].max_tokens, 4000);
     assert.equal(observed.summaries[1].messages.at(-2).role, "assistant");
     const plain = await events(await post("/ai/result-summary", { resultId: reading.resultId, temperature: 0.7 }));
@@ -329,6 +336,8 @@ async function main() {
     assert.equal(done(fallback).fallback, "evidence");
     assert.match(collect(fallback), /成绩概况：答对[\s\S]*练习计划/);
     done(await events(await post("/ai/vocab/assist", { word: "cooperation", type: "story", words: ["cohesion"] })));
+    assert.equal(observed.chat.at(-1).temperature, 0.5); // 词汇未传温度时用默认值
+    assert.match(observed.chat.at(-1).messages[0].content, /首行固定为「\*\*word\*\* \/音标\/ 词性 中文释义」/);
 
     for (const url of ["/api/practice/v1/question-notes", `/api/practice/v1/results/${reading.resultId}/question-notes`]) {
       const save = (content, baseRevision) => post(url, { questionId: reading.q.id, content, baseRevision }, { method: "PUT" });

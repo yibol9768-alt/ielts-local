@@ -20,6 +20,9 @@ export const weekday = (date) => new Date(dayValue(date)).getUTCDay();
 export const dates = (from, to) => Array.from({ length: Math.max(0, daysBetween(from, to) + 1) }, (_, index) => addDays(from, index));
 export const between = (date, from, to) => from <= date && date <= to;
 export const text = (value, max) => typeof value === "string" && value.trim() && value.trim().length <= max ? value.trim() : null;
+export const COACH_PROPOSAL = "<PLAN_ADJUSTMENT>";
+export const hasCoachProse = (text, finish, minLength) =>
+  finish !== "length" && text.trim().length >= minLength && /\p{Script=Han}/u.test(text);
 
 function invalid(message) {
   throw new AiError(400, "COACH_INVALID_PROFILE", message);
@@ -103,6 +106,44 @@ export function ruleStrategy({ profile, from, to, currentBand, adjustment }) {
     ? `已按「${adjustment.reasonZh}」重排剩余练习，优先补足薄弱科目并继续复盘。`
     : `以雅思总分 ${profile.targetBand.overall} 为目标，按可用时间推进${phases.map((p) => p.name).join("、")}，每周检查练习和错题。`;
   return { summaryZh, phases, milestones: phases.map((p) => ({ date: p.to, titleZh: p.goalZh })) };
+}
+
+// 策略和督学文案面向学员，不能把内部约束或材料来源原样露出来（例如“不依赖虚构题包”“官方真题”“题包”“题库”）。
+// 先按分句去掉含内部说法的片段，再清理残留标点；整句都被去掉时由调用方给默认文案。
+const INTERNAL_COPY = /虚构|官方真题|真题|题包|题库|不依赖|材料来源|内部(?:约束|规则|限制)|提示词/;
+export function cleanCopy(value, { punctuate = true } = {}) {
+  if (typeof value !== "string" || !value.trim()) return "";
+  const body = value.split(/(?<=[。；;！？!?])|\n/).map((sentence) => {
+    const clauses = sentence.trim().split(/(?<=[，,、])/).filter((clause) => clause.trim() && !INTERNAL_COPY.test(clause));
+    return clauses.join("").trim();
+  }).filter(Boolean).join("");
+  const tidy = body.replace(/[，,、；;]+$/, "").trim();
+  return tidy && punctuate && !/[。；;！？!?.]$/.test(tidy) ? `${tidy}。` : tidy;
+}
+
+// 第 1 天不能用“昨天”，AI 也可能写出类似句子；按句子整句去掉，宁可少一句也不留错误说法。
+export function dropSentences(value, pattern) {
+  if (typeof value !== "string") return "";
+  return value.split(/(?<=[。；;！？!?])|\n/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence && !pattern.test(sentence))
+    .join("");
+}
+
+// 清洗 AI 或规则产出的策略文案。只改文案字段，不动阶段日期、占比和里程碑日期。
+export function sanitizeStrategyCopy(strategy, fallbackSummary) {
+  if (!strategy) return strategy;
+  strategy.summaryZh = cleanCopy(strategy.summaryZh) || fallbackSummary || "按可用时间分阶段推进，每周检查练习和错题。";
+  for (const [index, phase] of (strategy.phases || []).entries()) {
+    phase.name = cleanCopy(phase.name, { punctuate: false }) || phase.name || `阶段 ${index + 1}`;
+    phase.goalZh = cleanCopy(phase.goalZh) || "继续按计划练习，并复盘错题。";
+    const weekly = (phase.weeklyGoalsZh || []).map((goal) => cleanCopy(goal)).filter(Boolean);
+    phase.weeklyGoalsZh = weekly.length ? [...new Set(weekly)] : [phase.goalZh];
+  }
+  const milestones = (strategy.milestones || []).map((item) => ({ ...item, titleZh: cleanCopy(item.titleZh, { punctuate: false }) })).filter((item) => item.titleZh);
+  strategy.milestones = milestones.length ? milestones
+    : strategy.phases?.length ? [{ date: strategy.phases.at(-1).to, titleZh: "阶段检查" }] : [];
+  return strategy;
 }
 
 // 从围栏或前后说明中找出完整 JSON，跳过字符串中的大括号。
@@ -224,4 +265,5 @@ export const PLAN_PROMPT = `你是雅思学习教练。只输出一个 JSON 对�
 "milestones":[{"date":"YYYY-MM-DD","titleZh":"可核验的里程碑"}]}。
 阶段按日期升序，from 和 to 均含当天，完整覆盖输入日期范围，每个日期恰好属于一个阶段，不能有空档或重叠。
 五项时间占比必须为非负数字，每阶段合计 100。根据分数差距、题型、剩余时间、每天分钟数、可用材料和调整请求设定阶段。
-不要指定虚构题包、题目 ID 或逐日任务。给 1–4 个阶段和至少一个里程碑，中文简洁务实。`;
+不要指定虚构题包、题目 ID 或逐日任务。给 1–4 个阶段和至少一个里程碑，中文简洁务实。
+文案只写学员看得懂的目标和侧重（例如“熟悉常考题型、建立错题记录”）。不要在正文里提到材料来源、系统规则或内部限制，包括“虚构题包”“官方真题”“真题”“题包”“题库”这些说法。`;

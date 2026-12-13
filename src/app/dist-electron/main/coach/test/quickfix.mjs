@@ -30,7 +30,7 @@ test("暂停科目时保留已完成和范围外任务，并跳过对应模考",
   const to = "2026-12-22";
   const profile = { dailyMinutes: 120, studyDays: [0, 1, 2, 3, 4, 5, 6] };
   const catalog = Object.fromEntries(SKILLS.map((skill) => [skill, skill === "vocab" ? [] :
-    Array.from({ length: 4 }, (_, i) => ({ id: `${skill}-${i}`, part: i + 1, partId: i + 1, mix: true, title: skill }))]));
+    Array.from({ length: skill === "speaking" ? 40 : 4 }, (_, i) => ({ id: `${skill}-${i}`, part: (i % 4) + 1, partId: (i % 4) + 1, mix: true, title: skill }))]));
   const records = { units: new Map(), spoken: () => null };
   const strategy = { phases: [{ id: "p1", from, to, name: "模考",
     focus: { listening: .2, reading: .2, writing: .3, speaking: .3, vocab: 0 } }] };

@@ -34,13 +34,26 @@ const baseProfile = {
   targetBand: { overall: 7, writing: 6.5 }, examDate: null, prepWeeks: 5,
   currentBand: null, dailyMinutes: 65, studyDays: [0, 1, 2, 3, 4, 5, 6], weakAreas: ["阅读判断题", "写作"], reminderTime: "20:00"
 };
-const packFiles = [
-  "starter-mock-1/2", "reading-nov-high/1", "speaking-part1/3", "speaking-part2-3/1", "vocab-ielts-core/4"
-].map((name) => {
-  const published = path.join(root, "bankserver", "packs", name + ".ieltspack");
-  return fs.existsSync(published) || !process.env.COACH_TEST_FIXTURES ? published
-    : path.resolve(process.env.COACH_TEST_FIXTURES, name + ".ieltspack");
-});
+const aiSetupRequired = ({ code }) => ["AI_NOT_CONFIGURED", "AI_LOGIN_REQUIRED"].includes(code);
+// bankserver/packs/<id>/<version>.ieltspack 的版本会随题库更新，这里自动取版本号最大的一个（COACH_TEST_FIXTURES 下同样处理）。
+const packIds = ["starter-mock-1", "reading-nov-high", "speaking-part1", "speaking-part2-3", "vocab-ielts-core"];
+const versionsIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+  .map((file) => /^(\d+)\.ieltspack$/.exec(file)).filter(Boolean).map((match) => Number(match[1]));
+function resolvePack(id) {
+  const publishedDir = path.join(root, "bankserver", "packs", id);
+  const published = versionsIn(publishedDir);
+  if (published.length) return path.join(publishedDir, `${Math.max(...published)}.ieltspack`);
+  const fixtures = process.env.COACH_TEST_FIXTURES;
+  if (fixtures) {
+    const flat = path.join(fixtures, `${id}.ieltspack`);
+    if (fs.existsSync(flat)) return flat;
+    const fixtureDir = path.join(fixtures, id);
+    const versions = versionsIn(fixtureDir);
+    if (versions.length) return path.join(fixtureDir, `${Math.max(...versions)}.ieltspack`);
+  }
+  throw new Error(`找不到题包 ${id}：bankserver/packs/${id} 和 COACH_TEST_FIXTURES 下都没有 .ieltspack`);
+}
+const packFiles = packIds.map(resolvePack);
 const nowOn = (day, hour, minute = 0) => new Date(2026, 10, day, hour, minute);
 const taskKey = (task) => task.target.unitId ?? task.target.writingUnitId ?? task.target.speakingTopicId;
 async function bounded(label, operation) {
@@ -138,7 +151,7 @@ async function simulate(backend) {
   const write = practiceWriter(backend);
   assert.equal(service.getPlan(), null);
   assert.equal(service.getProfile(), null);
-  await assert.rejects(service.chatSend("今天做什么"), { code: "AI_NOT_CONFIGURED" });
+  await assert.rejects(service.chatSend("今天做什么"), aiSetupRequired);
   assert.throws(() => service.saveProfile({ ...baseProfile, examDate: "2026-02-31" }), { code: "COACH_INVALID_PROFILE" });
   service.saveProfile(baseProfile);
 
@@ -153,7 +166,7 @@ async function simulate(backend) {
   assert.equal(schedule.days.length, 35);
   const kinds = new Set(schedule.days.flatMap((day) => day.tasks.map((t) => t.kind)));
   for (const kind of ["reading", "listening", "writing", "speaking", "vocab", "mock"]) assert.ok(kinds.has(kind), kind);
-  assert.ok(schedule.days.some((day) => day.tasks.some((task) => task.titleZh.startsWith("重做"))));
+  assert.ok(schedule.days.every((day) => day.tasks.every((task) => !task.titleZh.includes("重做"))));
 
   const observations = [];
   for (let day = 1; day <= 30; day++) {
@@ -355,11 +368,13 @@ async function verifyDiagnosis(instance, { write, catalog }) {
   assert.ok(!analysis.criteria.some((row) => row.key === "pronunciation"));
   assert.ok(analysis.types.some((row) => row.key === "judgment_true_false_not_given" && row.wrongRefs.length));
   const wrongRefs = analysis.types.flatMap((row) => row.wrongRefs);
-  assert.ok(wrongRefs.every((ref) => ref.title && ref.title === ref.titleZh && ref.title !== ref.unitId));
+  assert.ok(wrongRefs.every((ref) => ref.title && ref.titleZh && ref.title !== ref.unitId));
   const catalogRefs = wrongRefs.filter((ref) => backend.unitMeta(ref.unitId)?.title);
   assert.ok(catalogRefs.length);
   for (const ref of catalogRefs) {
-    assert.equal(ref.title, (backend.getExam(ref.unitId)?.title || backend.unitMeta(ref.unitId).title).trim());
+    const meta = backend.unitMeta(ref.unitId);
+    assert.equal(ref.title, (backend.getExam(ref.unitId)?.title || meta.title).trim());
+    if (/\p{Script=Han}/u.test(meta.titleZh ?? "")) assert.equal(ref.titleZh, meta.titleZh.trim());
   }
   assert.ok(analysis.causes.some((row) => row.key === "blank"));
   assert.ok(analysis.parts.some((row) => row.part === "Part 4" && row.channel === "listening"));
@@ -433,18 +448,28 @@ async function verifyIpc(backend) {
       const message = await c.dailyMessage({});
       const error = await c.chat.send("测试");
       const analysis = await c.profileAnalysis();
+      const history = await c.scoreHistory({from:"2026-12-02", to:"2026-12-02", bucket:"week"});
+      const historyError = await c.scoreHistory({from:"2026-12-02", to:"2026-12-02", bucket:"day"});
       const diagnostic = await c.startDiagnostic({writing:false,speaking:false});
       const diagnosisReport = await c.diagnosisReport({force:true});
       const drill = await c.practiceByType({questionType:"reading:judgment_true_false_not_given", count:3});
-      return { profile, plan, today, message, error, stages, analysis, diagnostic, diagnosisReport, drill, speaking: (await window.trainer.speaking.topics()).length };
+      return { profile, plan, today, message, error, stages, analysis, history, historyError, diagnostic, diagnosisReport, drill, speaking: (await window.trainer.speaking.topics()).length };
     })()`));
     assert.equal(actual.profile.targetBand.overall, 7);
     assert.ok(actual.plan.days.length === 35 && actual.today.tasks.length > 0);
     assert.ok(actual.speaking > 0);
     assert.equal(actual.message.source, "rules");
-    assert.equal(actual.error.code, "AI_NOT_CONFIGURED");
+    assert.ok(aiSetupRequired(actual.error), actual.error.code);
     assert.ok(actual.stages.length >= 3);
     assert.equal(actual.analysis.bands.length, 4);
+    assert.equal(actual.history.weeks.length, 1);
+    const [week] = actual.history.weeks;
+    assert.equal(week.asOf, "2026-12-02");
+    assert.equal(week.writing.band, 6.5);
+    assert.equal(week.speaking.band, 6);
+    assert.ok(week.listening.questions && week.reading.questions && week.overall != null);
+    assert.equal(actual.historyError.code, "COACH_INVALID_SCORE_HISTORY");
+    assert.equal(actual.historyError.status, 400);
     assert.equal(actual.diagnostic.steps.filter((step) => !step.optional).length, 2);
     assert.equal(actual.diagnosisReport.source, "rule");
     assert.equal(actual.drill.questions.length, 3);

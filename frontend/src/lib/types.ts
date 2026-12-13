@@ -35,7 +35,11 @@ export interface Paragraph { sentences: Sentence[]; label?: string; speaker?: st
 export interface Article { title?: string; paragraphs: Paragraph[]; timed: boolean }
 
 export interface Annotation {
-  type: "highlight" | "note"; id: string; partId: string; noteContent?: string; createdAt?: string;
+  type: "highlight" | "note" | "unknown" | "underline" | "wavy"; id: string; partId: string; noteContent?: string; createdAt?: string;
+  /** 高亮颜色键（与精读页共用 intensive/study.ts 的 HL_COLORS），缺省为黄 */
+  color?: string;
+  /** 「不会」：word = 进单词本的词/短语；sentence = 进句库的整句（si 为句号，cardId 为句库卡片 id） */
+  ukKind?: "word" | "sentence"; si?: number; cardId?: string;
   rangeInfo: { start: number; end: number; text: string; area: "text" | "question"; rootScope: string };
 }
 export interface ReviewData {

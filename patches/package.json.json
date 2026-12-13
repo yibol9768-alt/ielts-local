@@ -1,7 +1,7 @@
 {
   "file": "package.json",
   "origSha256": "e20cf85b8ee350d0ce627f87b3c431fd1f54db3e59143da8c1ab05e845395cc7",
-  "patchedSha256": "899750fa9f3273763a09053cfa84701ce7de15229f2b2e22697b71715e2d4d39",
+  "patchedSha256": "424aa3a77da4b54ded4499223a5c01956f2f136432ca1dd8e097d0f6a0c8f966",
   "edits": [
     {
       "start": 13,
@@ -15,13 +15,13 @@
     },
     {
       "start": 42,
-      "end": 50,
-      "replace": ""
+      "end": 43,
+      "replace": "4"
     },
     {
-      "start": 51,
+      "start": 44,
       "end": 51,
-      "replace": ".4"
+      "replace": "0"
     },
     {
       "start": 152,

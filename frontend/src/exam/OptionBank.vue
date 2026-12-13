@@ -29,7 +29,7 @@ function down(e: PointerEvent, n: string, text: string) {
   <div class="bank" :class="[variant, { horizontal }]" :data-bank="group.id">
     <div v-if="variant === 'heading'" class="label bank-label">{{ group.title2 || group.title1 || "List of Headings" }}</div>
     <div class="bank-grid">
-      <div v-for="o in opts" :key="o.optionNum" class="chip" :class="{ used: disabled(o.optionNum), picked: ctx.picked?.groupId === group.id && ctx.picked?.optionNum === o.optionNum, ro: ctx.mode === 'review' }"
+      <div v-for="o in opts" :key="o.optionNum" class="ob-chip" :class="{ used: disabled(o.optionNum), picked: ctx.picked?.groupId === group.id && ctx.picked?.optionNum === o.optionNum, ro: ctx.mode === 'review' }"
         :data-opt="o.optionNum" @pointerdown="down($event, o.optionNum, optText(o))">
         <Icon v-if="variant === 'heading' && ctx.mode === 'exam'" name="grip" size="xs" class="grip" />
         <em>{{ o.optionNum }}</em><span>{{ optText(o) }}</span>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-text-scale="regular">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UI Viewport Validation Harness</title>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var textScale = params.get("scale");
+        if (textScale) document.documentElement.dataset.textScale = textScale;
+        var theme = params.get("theme");
+        if (theme) document.documentElement.dataset.theme = theme;
+
+        var pendingMicResolve = null;
+        window.__uiHarness = {
+          micMode: "pending", // "pending" | "granted" | "denied"
+          micRequests: 0,
+          sentenceEvents: [],
+          resolveMic: function (val) {
+            if (pendingMicResolve) {
+              var fn = pendingMicResolve;
+              pendingMicResolve = null;
+              fn(val);
+            }
+          },
+          setMicMode: function (mode) {
+            window.__uiHarness.micMode = mode;
+          }
+        };
+
+        window.trainer = {
+          apiBase: window.location.origin + "/api",
+          info: function () {
+            return Promise.resolve({ platform: "linux", fakeMac: false });
+          },
+          onMenu: function () {
+            return function () {};
+          },
+          bank: {
+            getConfig: function () {
+              return Promise.resolve({ hasAccessCode: true, accessCode: "synthetic-offline-key" });
+            }
+          },
+          speaking: {
+            topics: function () {
+              return window.__uiHarness.getTopics ? window.__uiHarness.getTopics() : Promise.resolve([]);
+            },
+            requestMicrophoneAccess: function () {
+              window.__uiHarness.micRequests += 1;
+              if (window.__uiHarness.micMode === "granted") {
+                return Promise.resolve({ granted: true, status: "granted", openSettings: false });
+              }
+              if (window.__uiHarness.micMode === "denied") {
+                return Promise.resolve({ granted: false, status: "denied", openSettings: true });
+              }
+              return new Promise(function (resolve) {
+                pendingMicResolve = resolve;
+              });
+            },
+            openMicrophoneSettings: function () {
+              return Promise.resolve();
+            }
+          }
+        };
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/tests/ui-viewport/harness.ts"></script>
+  </body>
+</html>

@@ -6,16 +6,28 @@
 import crypto from "node:crypto";
 
 export const LOCAL_TOKEN_HEADER = "X-IELTS-Local-Token";
-const token = crypto.randomBytes(32).toString("base64url");
-const tokenDigest = crypto.createHash("sha256").update(token).digest();
+let token = crypto.randomBytes(32).toString("base64url");
+let tokenDigest = crypto.createHash("sha256").update(token).digest();
 const allowedOrigins = new Set(["null"]);
 let allowedPages = [];
 let boundPort = null;
 let registeredFilter = null;
+let registeredSession = null;
 
 /** 主进程自己（以及主进程里跑的集成测试）访问本地后端时用的请求头。不要把它交给渲染层。 */
 export function localAccessHeaders() { return { [LOCAL_TOKEN_HEADER]: token }; }
-export function setLocalPort(port) { boundPort = Number(port) || null; }
+// The shell owns the renderer token. Pass it to the backend only over private process IPC.
+export function setBackendAccess(value) {
+  if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{43}$/.test(value)) throw new Error("Invalid local backend token");
+  token = value;
+  tokenDigest = crypto.createHash("sha256").update(value).digest();
+}
+
+// 本地服务实际端口（首选端口被占用时会换）。页面授权可能在端口确定前就注册了，这里按实际端口重挂一次过滤器。
+export function setLocalPort(port) {
+  boundPort = Number(port) || null;
+  if (registeredSession && boundPort) installTokenFilter(registeredSession, `http://127.0.0.1:${boundPort}`);
+}
 
 function pageKey(url) {
   const u = new URL(url);
@@ -41,7 +53,12 @@ export function registerRendererAccess(session, localOrigin, rendererUrls) {
       if (k.kind === "origin") allowedOrigins.add(k.origin);
     } catch {}
   }
-  const filter = `${localOrigin}/*`;
+  registeredSession = session;
+  installTokenFilter(session, boundPort ? `http://127.0.0.1:${boundPort}` : localOrigin);
+}
+// 同一 session 再调 onBeforeSendHeaders 会替换旧监听，所以换端口时直接重挂即可
+function installTokenFilter(session, origin) {
+  const filter = `${origin}/*`;
   if (registeredFilter === filter) return;
   registeredFilter = filter;
   session.webRequest.onBeforeSendHeaders({ urls: [filter] }, (details, callback) => {

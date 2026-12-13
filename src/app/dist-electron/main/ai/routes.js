@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { basename } from "node:path";
 import { AiError, AiStore, field, invalid, missing } from "./store.js";
 import { AiUpstream, MAX_COMPLETION_TOKENS, measuredUsage } from "./upstream.js";
-import { explainPrompt, gradePrompt, invalidGrade, parseGrade, plainResultSummary, summaryPrompt, VOCAB_TASKS } from "./prompts.js";
+import { DEFAULT_TEMPERATURE, explainPrompt, gradePrompt, hasSummaryBody, invalidGrade, parseGrade, plainResultSummary, summaryPrompt, vocabPrompt, VOCAB_TASKS } from "./prompts.js";
 
 const MAX_TEXT = 160_000;
 const AUDIO_LIMIT = 15 * 1024 * 1024;
@@ -133,6 +133,7 @@ function joinUsage(a, b) {
 
 // localapp: 保留首段流式输出，一次续写后仍不可用则用实际数据补齐。
 async function streamSummary(call, messages, options, evidence, onDelta) {
+  const requestId = randomUUID();
   let text = "", finishReason = null, fallback;
   async function segment(prompt, maxTokens, stream) {
     let pending = "";
@@ -148,7 +149,7 @@ async function streamSummary(call, messages, options, evidence, onDelta) {
     };
     try {
       const result = await call(prompt, {
-        options: { ...options, max_tokens: maxTokens }, allowTextFallback: true,
+        options: { ...options, max_tokens: maxTokens }, allowTextFallback: true, requestId, responseType: "summary",
         ...(stream ? { onDelta: emit } : {})
       });
       if (!stream) await emit(result.text);
@@ -180,24 +181,19 @@ async function streamSummary(call, messages, options, evidence, onDelta) {
   return { text: text + local, finishReason: null, fallback: "evidence" };
 }
 
-function hasSummaryBody(text) {
-  const lines = text.split(/\r?\n/).map((line) => line.trim())
-    .filter((line) => line && !/^(?:#{1,6}\s|(?:\*\*|__)[^:：]+(?:\*\*|__)\s*[:：]?$)/.test(line));
-  const prose = lines.join(" ");
-  return prose.length >= 60 || (lines.length > 1 && prose.length >= 24) ||
-    (prose.length >= 12 && /[。！？.!?]/.test(prose));
-}
-
 export class AiRoutes {
-  constructor({ db, safeStorage, getReview, getBankConfig }) {
+  // authorize / fetch / requestIdOf：网页版服务端复用本类时传入（站点会话鉴权、带真实客户端地址的转发、客户端请求 ID）；桌面端不传，行为不变。
+  constructor({ db, safeStorage, getReview, getBankConfig, account, authorize, fetch: fetchImpl, requestIdOf }) {
     this.store = new AiStore(db, safeStorage);
-    this.upstream = new AiUpstream(this.store, getBankConfig);
+    this.upstream = new AiUpstream(this.store, getBankConfig, account, fetchImpl);
+    this.authorize = authorize ?? authorized;
+    this.requestIdOf = requestIdOf ?? (() => undefined);
     this.getReview = getReview;
     this.activeConversations = new Set();
   }
 
   async handle({ req, res, url, path, localOrigin, json, headers }) {
-    if (!authorized(req)) {
+    if (!this.authorize(req)) {
       res.writeHead(403, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       return res.end(JSON.stringify({ code: "AI_FORBIDDEN", msg: "AI 接口仅允许本地应用访问" }));
     }
@@ -205,7 +201,7 @@ export class AiRoutes {
     const controller = new AbortController();
     const disconnect = () => controller.abort();
     res.once("close", disconnect);
-    let usage = null, operation = null, inputLength = 0, status = "OK", droppedAnnotations = null;
+    let usage = null, quota, operation = null, inputLength = 0, status = "OK", droppedAnnotations = null;
     const start = Date.now();
     const signal = controller.signal;
     const ok = (data, httpStatus = 200) => json(httpStatus, { code: "200", data, msg: "OK" });
@@ -215,6 +211,7 @@ export class AiRoutes {
       const input = JSON.stringify(messages);
       inputLength += input.length;
       const result = await this.upstream.chat(config, { messages, signal, ...extra });
+      quota = result.quota ?? quota;
       usage = joinUsage(usage, measuredUsage(result.rawUsage, input, result.text, config));
       return result;
     };
@@ -228,7 +225,7 @@ export class AiRoutes {
         operation = "test";
         const config = configFor();
         const result = await call(config, [{ role: "user", content: "Reply OK." }], { options: { max_tokens: 16 } });
-        return ok({ ok: true, model: config.model, usage, finishReason: result.finishReason });
+        return ok({ ok: true, model: config.model, usage, finishReason: result.finishReason, ...(quota ? { quota } : {}) });
       }
       if (route === "DELETE /ai/logs") { this.store.clearLogs(); return ok({ deleted: true }); }
       if (route === "GET /ai/conversations") return ok({ conversations: this.store.conversations(url.searchParams.get("scope")) });
@@ -246,22 +243,26 @@ export class AiRoutes {
         const config = configFor();
         inputLength = file.bytes.length;
         if (transcribe) {
-          const result = await this.upstream.transcribe(config, { ...file, signal });
+          const result = await this.upstream.transcribe(config, { ...file, signal, requestId: this.requestIdOf(req) });
           const tokenUsage = result.rawUsage?.type === "duration" ? undefined
             : measuredUsage(result.rawUsage, "", result.text, config);
           // Whisper 的音频计量单位因供应商而异，缺少 token 数据时不估算音频费用。
           usage = result.rawUsage && tokenUsage && !tokenUsage.estimated ? tokenUsage : null;
-          return ok({ text: result.text, usage });
+          return ok({ text: result.text, usage, ...(result.quota ? { quota: result.quota } : {}) });
         }
         const result = await this.upstream.vision(config, { ...file, signal });
         usage = result.rawUsage ? measuredUsage(result.rawUsage, "", result.text, config) : null;
-        return ok({ text: result.text, requiresConfirmation: true, usage });
+        return ok({ text: result.text, requiresConfirmation: true, usage, ...(result.quota ? { quota: result.quota } : {}) });
       }
       if (["POST /ai/chat", "POST /ai/explain", "POST /ai/result-summary", "POST /ai/vocab/assist"].includes(route)) {
         operation = path.slice(4);
         const body = await read();
         const info = this.prepareStream(path, body);
         const options = chatOptions(body);
+        // 讲题、总结、词汇使用固定温度；用户或前端显式传入时以传入值为准。
+        if (options.temperature == null && DEFAULT_TEMPERATURE[path] != null) options.temperature = DEFAULT_TEMPERATURE[path];
+        await this.upstream.credentials(); // 缺少凭据时在开始 SSE 前返回 HTTP 401。
+        signal.throwIfAborted();
         const cid = id(body.conversationId, "conversationId", true) || randomUUID();
         if (this.activeConversations.has(cid)) throw new AiError(409, "AI_CONVERSATION_BUSY", "该对话正在生成回复");
         const previous = this.store.conversation(cid);
@@ -272,7 +273,6 @@ export class AiRoutes {
         if (system) messages.unshift({ role: "system", content: system });
         if (JSON.stringify(messages).length > MAX_TEXT) throw invalid("对话上下文过长，请新建对话");
         const config = configFor();
-        this.upstream.connection(); // 缺码时在开始 SSE 前返回 HTTP 401。
         this.activeConversations.add(cid);
         try {
           res.writeHead(200, { ...headers, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no" });
@@ -287,6 +287,7 @@ export class AiRoutes {
           signal.throwIfAborted();
           this.store.saveTurn({ id: cid, scope, configId: config.id, system, messages: info.messages, reply: result.text });
           sendEvent(res, "done", { conversationId: cid, finishReason: result.finishReason, usage,
+            ...(quota ? { quota } : {}),
             ...(result.fallback ? { fallback: result.fallback } : {}) });
           return res.end();
         } finally { this.activeConversations.delete(cid); }
@@ -304,7 +305,7 @@ export class AiRoutes {
         const options = { temperature: 0.2, max_tokens: MAX_COMPLETION_TOKENS, ...chatOptions(body) };
         if (!speaking) {
           const input = { task, question, answerText: answer, ...(chart ? { chartDescription: chart } : {}) };
-          const grade = await this.upstream.gradeWriting(input, signal);
+          const grade = await this.upstream.gradeWriting(input, signal, this.requestIdOf(req));
           if (grade) {
             inputLength = question.length + answer.length + chart.length;
             usage = grade.usage ?? null;
@@ -312,17 +313,24 @@ export class AiRoutes {
             return ok(grade);
           }
         }
-        const prompt = gradePrompt(task, question, answer, chart);
+        // 口语 mode = "transcript"：整段练习记录（多题），见 prompts.js 的 SPEAKING_TRANSCRIPT_SYSTEM；旧客户端不传，行为不变
+        const transcriptMode = speaking && body.mode === "transcript";
+        if (speaking && body.mode != null && body.mode !== "transcript") throw invalid("mode 只能是 transcript");
+        const prompt = gradePrompt(task, question, answer, chart, { transcript: transcriptMode });
         const messages = [{ role: "system", content: prompt.system }, { role: "user", content: prompt.user }];
         let jsonMode = true;
         const maxAttempts = speaking ? 2 : 3;
+        const requestId = this.requestIdOf(req) ?? randomUUID();
         for (let attempt = 1; ; attempt++) {
           try {
-            const result = await call(config, messages, { options, json: jsonMode, retryTransport: speaking });
+            const result = await call(config, messages, {
+              options, json: jsonMode, retryTransport: speaking, feature: speaking ? "speaking" : "writing",
+              requestId, responseType: "grade"
+            });
             if (result.finishReason === "length") options.max_tokens = Math.min(options.max_tokens * 2, MAX_COMPLETION_TOKENS);
-            const grade = parseGrade(result.text, task, answer);
+            const grade = parseGrade(result.text, task, answer, { transcript: transcriptMode });
             droppedAnnotations = grade.droppedAnnotations ?? null;
-            return ok({ ...grade, usage });
+            return ok({ ...grade, usage, ...(quota ? { quota } : {}) });
           } catch (error) {
             const incompatibleJson = jsonMode && [400, 422].includes(error.data?.upstreamStatus);
             const invalidResponse = ["AI_INVALID_GRADE", "AI_UPSTREAM_ERROR"].includes(error.code);
@@ -365,11 +373,7 @@ export class AiRoutes {
       if (typeof body.type !== "string" || !Object.hasOwn(VOCAB_TASKS, body.type)) throw invalid("无效的单词辅助类型");
       const reviewWords = body.words ?? [];
       if (!Array.isArray(reviewWords) || reviewWords.length > 50) throw invalid("words 必须是最多 50 个词的数组");
-      prompt = {
-        scope: `vocab:${word}`,
-        system: `你是雅思词汇教练。以中文解释，原创英文例句附中文。${VOCAB_TASKS[body.type]}`,
-        user: JSON.stringify({ word, reviewWords: reviewWords.map((w) => field(w, "word", 150)) })
-      };
+      prompt = vocabPrompt(word, body.type, reviewWords.map((w) => field(w, "word", 150)));
     } else {
       const resultId = id(body.resultId, "resultId");
       const review = this.getReview(resultId);

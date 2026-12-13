@@ -63,7 +63,7 @@ const manualReady = computed(() => slots.value.every((sl) => s.picks[sl]));
       <template v-if="s.mode === 'random' && !s.comp">
         <div class="cmp-opts">
           <div class="cmp-row"><span>只拼没做过的</span><button class="switch" role="switch" :aria-checked="s.onlyUndone" aria-label="只拼没做过的" :class="{ on: s.onlyUndone }" @click="s.onlyUndone = !s.onlyUndone" /></div>
-          <div class="cmp-row"><span>难度<small class="muted">按全站平均正确率分三档</small></span><div class="seg sm"><button v-for="d in [['random', '随机'], ['easy', '简单'], ['medium', '中等'], ['hard', '难']]" :key="d[0]" :class="{ on: s.difficulty === d[0] }" @click="s.difficulty = d[0]">{{ d[1] }}</button></div></div>
+          <div class="cmp-row"><span>难度<small class="muted">按题目难度分三档</small></span><div class="seg sm"><button v-for="d in [['random', '随机'], ['easy', '简单'], ['medium', '中等'], ['hard', '难']]" :key="d[0]" :class="{ on: s.difficulty === d[0] }" @click="s.difficulty = d[0]">{{ d[1] }}</button></div></div>
         </div>
       </template>
       <div v-if="s.mode === 'manual' && !s.comp" class="cmp-opts">

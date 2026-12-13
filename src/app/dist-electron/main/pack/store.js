@@ -17,6 +17,40 @@ const ALBUM_UNITS_RE = /^\/practice\/v1\/albums\/([^/]+)\/units$/;
 const LEGACY_PACK_ID = /^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 function safePackId(id) { return typeof id === "string" && LEGACY_PACK_ID.test(id); }
 
+// 已安装题包在磁盘上的实际占用：解压后所有普通文件的 size 之和（不含文件系统的块开销）。
+// 不跟随符号链接，避免统计到题包目录以外的文件；读不了的项跳过而不是让整个列表失败。
+function dirBytes(dir) {
+  let total = 0;
+  let entries = [];
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return 0; }
+  for (const e of entries) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { total += dirBytes(p); continue; }
+    if (!e.isFile()) continue;
+    try { total += fs.statSync(p).size; } catch {}
+  }
+  return total;
+}
+
+// 内容量取自 manifest.counts。不同包类型的字段不同（units/questions/speakingTopics/vocabEntries…），
+// 所以只做数值清洗，不限定字段名：保留非负整数，其余丢掉。
+function cleanCounts(counts) {
+  if (!counts || typeof counts !== "object" || Array.isArray(counts)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(counts)) {
+    if (!k || k.length > 64) continue;
+    if (Number.isSafeInteger(v) && v >= 0) out[k] = v;
+  }
+  return out;
+}
+
+function readManifestMeta(dir) {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+    return m && typeof m === "object" ? m : null;
+  } catch { return null; }
+}
+
 export class PackStore {
   constructor(packsDir, { mediaPrefix, log = () => {} } = {}) {
     this.packsDir = packsDir;
@@ -36,22 +70,51 @@ export class PackStore {
     fs.writeFileSync(tmp, JSON.stringify(reg, null, 1));
     fs.renameSync(tmp, this.registryFile);
   }
+  // localapp: 已安装题包列表。除注册表里的字段外，每条都带：
+  //   installedBytes —— 解压后在磁盘上的实际占用（旧包第一次读取时遍历目录算好并写回 registry.json 缓存）；
+  //   counts         —— 内容量（单元数/题数/词条数…，取自包内 manifest.json；旧包同样首次读取时补齐并缓存）。
   list() {
-    return this.readRegistry().packs.filter((p) => safePackId(p.packId)).map((p) => ({ ...packDisplayFields(p), dirExists: fs.existsSync(path.join(this.packsDir, p.packId, "manifest.json")) }));
+    const reg = this.readRegistry();
+    let dirty = false;
+    const packs = [];
+    for (const p of reg.packs) {
+      if (!safePackId(p.packId)) continue;
+      const dir = path.join(this.packsDir, p.packId);
+      const dirExists = fs.existsSync(path.join(dir, "manifest.json"));
+      const entry = { ...packDisplayFields(p), dirExists };
+      if (!dirExists) {
+        // 目录已经不在了：大小记 0，不写缓存（重新导入时会得到新的条目）。
+        entry.installedBytes = 0;
+        entry.counts = cleanCounts(entry.counts);
+        packs.push(entry);
+        continue;
+      }
+      const patch = {};
+      if (!Number.isSafeInteger(entry.installedBytes) || entry.installedBytes < 0) patch.installedBytes = dirBytes(dir);
+      if (!entry.counts || typeof entry.counts !== "object" || Array.isArray(entry.counts)) patch.counts = cleanCounts(readManifestMeta(dir)?.counts);
+      if (Object.keys(patch).length) { Object.assign(entry, patch); Object.assign(p, patch); dirty = true; }
+      packs.push(entry);
+    }
+    if (dirty) {
+      // 写缓存失败（如磁盘只读）不影响本次返回，下次读取会再算一遍。
+      try { this.writeRegistry(reg); } catch (e) { this.log(`registry 缓存写回失败：${e?.message || e}`); }
+    }
+    return packs;
   }
   get hasEnabled() { return this.enabled.length > 0; }
   async import(file, { onFile } = {}) {
-    const { manifest } = await installPack(file, this.packsDir, { onFile });
+    const { manifest, dir } = await installPack(file, this.packsDir, { onFile });
     const reg = this.readRegistry();
     const entry = {
       packId: manifest.packId, name: manifest.name, version: manifest.version, author: manifest.author || "", createdAt: manifest.createdAt,
-      installedAt: new Date().toISOString(), enabled: true, counts: manifest.counts, mediaBytes: manifest.mediaBytes, fileCount: manifest.fileCount, source: manifest.source, importedFrom: path.basename(file)
+      installedAt: new Date().toISOString(), enabled: true, counts: cleanCounts(manifest.counts), installedBytes: dirBytes(dir),
+      mediaBytes: manifest.mediaBytes, fileCount: manifest.fileCount, source: manifest.source, importedFrom: path.basename(file)
     };
     const i = reg.packs.findIndex((p) => p.packId === manifest.packId);
     if (i >= 0) reg.packs[i] = { ...entry, enabled: reg.packs[i].enabled }; else reg.packs.push(entry);
     this.writeRegistry(reg);
     this.load();
-    return packDisplayFields(entry);
+    return { ...packDisplayFields(entry), dirExists: true };
   }
   setEnabled(packId, enabled) {
     const reg = this.readRegistry();
@@ -60,7 +123,9 @@ export class PackStore {
     p.enabled = !!enabled;
     this.writeRegistry(reg);
     this.load();
-    return packDisplayFields(p);
+    // 与 GET /local/packs 返回同一种条目（含 installedBytes、counts）
+    return this.list().find((x) => x.packId === packId)
+      ?? { ...packDisplayFields(p), dirExists: fs.existsSync(path.join(this.packsDir, packId, "manifest.json")) };
   }
   async remove(packId) {
     const reg = this.readRegistry();
@@ -142,6 +207,17 @@ export class PackStore {
   // ---------- 给后端用的统一接口（与 ReplayStore 对应）
   hasUnit(unitId) { return this.ix.units.has(String(unitId)); }
   unitIds() { return [...this.ix.units.keys()]; }
+  unitPackId(unitId) {
+    const file = this.ix.units.get(String(unitId));
+    return file ? path.relative(this.packsDir, file).split(path.sep)[0] : null;
+  }
+  #studyFile(packId, folder, id) {
+    if (!safePackId(packId) || typeof id !== "string" || /[/\\]/.test(id)) return null;
+    const dir = this.enabled.find((p) => p.packId === packId)?.dir ?? path.join(this.packsDir, packId);
+    return this.#media(this.#read(path.join(dir, "content", folder, `${id}.json`)));
+  }
+  studyUnit(packId, unitId) { return this.#studyFile(packId, "units", unitId); }
+  studyTranslations(packId, partId) { return this.#studyFile(packId, "translations", partId); }
   albumUnitRows() {
     const out = [];
     for (const [albumId, v] of this.ix.albumUnits) for (const u of v.units.values()) out.push({ albumId, row: { ...u, ...DEFAULTS_UNIT_ROW } });
@@ -205,7 +281,7 @@ export class PackStore {
     }
     if (p === "/practice/v1/unit-title-directory") return this.#read(X.single.titles) ?? undefined;
     if (p === "/practice/v1/listening/guidance-audios") return this.#read(X.single.guidance) ?? undefined;
-    if (p === "/practice/v1/units/writing/albums") return X.wAlbums.size ? { list: [...X.wAlbums.values()].map((a) => ({ ...a, ...DEFAULTS_ALBUM })) } : undefined;
+    if (p === "/practice/v1/units/writing/albums") return { list: [...X.wAlbums.values()].map((a) => ({ ...a, ...DEFAULTS_ALBUM })) };
     if ((m = /^\/practice\/v1\/units\/writing\/albums\/([^/]+)\/units$/.exec(p))) {
       const v = X.wAlbumUnits.get(m[1]);
       return v ? { ...v.view, list: [...v.units.values()].map((u) => ({ ...u, ...DEFAULTS_WRITING_ROW })) } : undefined;

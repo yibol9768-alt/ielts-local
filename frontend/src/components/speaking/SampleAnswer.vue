@@ -19,7 +19,7 @@ const html = computed(() => {
   });
   marks.sort((a, b) => a.s - b.s);
   let out = ""; let pos = 0;
-  for (const m of marks) { const v = props.sample.vocab![m.i]; out += esc(text.slice(pos, m.s)) + `<mark class="xp" title="${esc(v.zh + (v.note ? " · " + v.note : ""))}">${esc(text.slice(m.s, m.e))}</mark>`; pos = m.e; }
+  for (const m of marks) { const v = props.sample.vocab![m.i]; out += esc(text.slice(pos, m.s)) + `<mark class="spk-xp" title="${esc(v.zh + (v.note ? " · " + v.note : ""))}">${esc(text.slice(m.s, m.e))}</mark>`; pos = m.e; }
   out += esc(text.slice(pos));
   return out.split(/\n\s*\n/).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
 });
@@ -33,43 +33,58 @@ async function star(en: string) {
 const starred = (en: string) => { void vs.stamp; void Object.keys(vs.stars).length; const one = !/\s/.test(en.trim()) ? lookupWord(en.trim()) : null; return isStarred(one, en.trim()); };
 </script>
 <template>
-  <div class="sample">
-    <div class="smp-head">
-      <span class="band-chip"><b class="serif num">{{ sample.band || "7" }}</b><span>分示范</span></span>
+  <div class="spk-sample">
+    <div class="spk-smp-head">
+      <span class="spk-band-chip"><b class="serif num">{{ sample.band || "7" }}</b><span>分示范</span></span>
       <MiniAudio :src="sample.audio" :text="sample.text" label="示范朗读" />
       <span class="grow" /><span class="muted num">{{ words }} 词</span>
     </div>
-    <div class="smp-text selectable" v-html="html" />
-    <div v-if="sample.vocab?.length" class="smp-vocab">
+    <div class="spk-smp-text selectable" lang="en" v-html="html" />
+    <div v-if="sample.vocab?.length" class="spk-smp-vocab">
       <div class="label">好用表达</div>
-      <div class="xp-list">
-        <div v-for="v in sample.vocab" :key="v.en" class="xp-item">
-          <div class="grow"><b class="serif">{{ v.en }}</b><span class="xp-zh">{{ v.zh }}</span><p v-if="v.note" class="note">{{ v.note }}</p></div>
-          <button class="btn ghost sm icon" :class="{ starred: starred(v.en) }" :title="starred(v.en) ? '已在生词本（点击移除）' : '收进生词本'" @click="star(v.en)"><Icon :name="starred(v.en) ? 'check' : 'plus'" size="sm" /></button>
+      <div class="spk-xp-list">
+        <div v-for="v in sample.vocab" :key="v.en" class="spk-xp-item">
+          <div class="grow"><b class="serif" lang="en">{{ v.en }}</b><span class="spk-xp-zh">{{ v.zh }}</span><p v-if="v.note" class="spk-xp-note">{{ v.note }}</p></div>
+          <button type="button" class="btn ghost sm icon" :class="{ 'spk-starred': starred(v.en) }" :title="starred(v.en) ? '已在生词本（点击移除）' : '收进生词本'" :aria-label="starred(v.en) ? `从生词本移除 ${v.en}` : `把 ${v.en} 收进生词本`" :aria-pressed="starred(v.en)" @click="star(v.en)"><Icon :name="starred(v.en) ? 'check' : 'plus'" size="sm" /></button>
         </div>
       </div>
     </div>
-    <div v-if="sample.tipsZh" class="smp-tip"><Icon name="spark" size="sm" /><div><b>答题思路</b><p>{{ sample.tipsZh }}</p></div></div>
+    <div v-if="sample.tipsZh" class="spk-smp-tip"><Icon name="spark" size="sm" /><div><b>答题思路</b><p>{{ sample.tipsZh }}</p></div></div>
   </div>
 </template>
 <style>
-.sample { display: flex; flex-direction: column; gap: 14px; }
-.smp-head { display: flex; align-items: center; gap: 12px; }
-.smp-head .muted { font-size: var(--fs-12); }
-.band-chip { display: inline-flex; align-items: baseline; gap: 3px; height: 30px; padding: 0 11px; border-radius: var(--r-full); background: var(--c-primary-soft); color: var(--c-primary); font-size: var(--fs-12); line-height: 30px; }
-.band-chip b { font-size: 17px; font-weight: 600; }
-.smp-text { font-family: var(--font-read); font-size: calc(16.5px * var(--text-scale)); line-height: 1.85; color: var(--c-text); }
-.smp-text p { margin: 0 0 10px; } .smp-text p:last-child { margin: 0; }
-.smp-text mark.xp { background: linear-gradient(transparent 58%, var(--c-primary-soft-2) 58%); color: inherit; border-radius: 2px; padding: 0 1px; cursor: help; }
-.smp-vocab .label { margin-bottom: 8px; }
-.xp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-.xp-item { display: flex; align-items: flex-start; gap: 6px; padding: 10px 8px 10px 14px; border-radius: var(--r-lg); background: var(--c-surface-2); border: 1px solid var(--c-divider); }
-.xp-item b { font-weight: 500; font-size: 15.5px; margin-right: 8px; }
-.xp-item .xp-zh { font-size: var(--fs-13); color: var(--c-text-2); }
-.xp-item .note { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 3px; line-height: 1.5; }
-.xp-item .btn.starred { color: var(--c-correct-text); }
-.smp-tip { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--c-warn-soft); color: var(--c-text); font-size: var(--fs-13); line-height: 1.7; }
-.smp-tip > .ic { color: var(--c-warn); margin-top: 3px; }
-.smp-tip b { font-weight: 600; margin-right: 6px; }
-.smp-tip p { display: inline; }
+.spk-sample { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.spk-smp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.spk-smp-head .muted { font-size: var(--fs-12); white-space: nowrap; flex: none; }
+.spk-smp-head .mini-audio { min-width: 0; max-width: 100%; }
+.spk-band-chip { display: inline-flex; align-items: baseline; gap: 3px; height: 30px; padding: 0 12px; border-radius: var(--r-full); background: var(--c-primary-soft); color: var(--c-primary-text); font-size: var(--fs-12); line-height: 30px; flex: none; }
+.spk-band-chip b { font-size: 17px; font-weight: 600; }
+.spk-smp-text { font-family: var(--font-read); font-size: calc(16.5px * var(--text-scale)); line-height: 1.85; color: var(--c-text); min-width: 0; overflow-wrap: anywhere; }
+.spk-smp-text p { margin: 0 0 10px; } .spk-smp-text p:last-child { margin: 0; }
+.spk-smp-text mark.spk-xp { background: linear-gradient(transparent 58%, var(--c-primary-soft-2) 58%); color: inherit; border-radius: 2px; padding: 0 1px; cursor: help; overflow-wrap: anywhere; }
+.spk-smp-vocab .label { margin-bottom: 8px; }
+.spk-xp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 8px; }
+.spk-xp-item { display: flex; align-items: flex-start; gap: 6px; padding: 10px 6px 10px 14px; border-radius: var(--r-lg); background: var(--c-surface-2); border: 1px solid var(--c-divider); min-width: 0; transition: border-color var(--dur-fast) var(--ease); }
+.spk-xp-item:hover { border-color: var(--c-border-strong); }
+.spk-xp-item > .grow { padding-top: 3px; min-width: 0; overflow-wrap: anywhere; }
+.spk-xp-item .btn { flex: none; }
+.spk-xp-item b { font-weight: 500; font-size: 15.5px; margin-right: 8px; line-height: 1.4; overflow-wrap: anywhere; }
+.spk-xp-item .spk-xp-zh { font-size: var(--fs-13); color: var(--c-text-2); overflow-wrap: anywhere; }
+.spk-xp-item .spk-xp-note { font-size: var(--fs-12); color: var(--c-text-3); margin-top: 3px; line-height: 1.5; overflow-wrap: anywhere; }
+.spk-xp-item .btn.spk-starred { color: var(--c-correct-text); }
+.spk-smp-tip { display: flex; gap: 10px; padding: 12px 16px; border-radius: var(--r-lg); background: var(--c-warn-soft); color: var(--c-text); font-size: var(--fs-13); line-height: 1.75; min-width: 0; }
+.spk-smp-tip > .ic { color: var(--c-warn-text); margin-top: 4px; flex: none; }
+.spk-smp-tip > div { min-width: 0; overflow-wrap: anywhere; }
+.spk-smp-tip b { display: block; font-weight: 600; margin-bottom: 2px; }
+.spk-smp-tip p { color: var(--c-text); }
+@media (max-width: 720px) {
+  .spk-xp-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .spk-smp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; }
+  .spk-smp-head .spk-band-chip { grid-column: 1; grid-row: 1; }
+  .spk-smp-head > .grow { display: none; }
+  .spk-smp-head .muted { grid-column: 3; grid-row: 1; justify-self: end; }
+  .spk-smp-head .mini-audio { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+}
 </style>

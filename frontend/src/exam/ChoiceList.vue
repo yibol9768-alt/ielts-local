@@ -46,7 +46,7 @@ function multiClass(n: string) {
   <div v-if="!multi" class="choices">
     <div v-for="q in group.questions" :id="`q-${q.qNumber}`" :key="q.id" class="cq" :class="[{ cur: ctx.current === String(q.qNumber), flagged: ctx.bookmarks[q.qNumber] }, ctx.mode === 'review' ? verdictClass(ctx.results[q.qNumber]) : '']">
       <div class="cq-head">
-        <span class="qn" data-anno-skip>{{ q.qNumber }}</span>
+        <button v-if="ctx.mode === 'review'" type="button" class="qn qjump" data-anno-skip :aria-label="`第 ${q.qNumber} 题，跳到解析`" :title="`第 ${q.qNumber} 题，跳到解析`" @click.stop="ctx.jumpTo?.(String(q.qNumber))">{{ q.qNumber }}</button><span v-else class="qn" data-anno-skip>{{ q.qNumber }}</span>
         <div class="cq-text" :data-anno-root="`q:${q.id}`" data-anno-area="question" :data-anno-part="group.id">{{ q.question }}</div>
         <button v-if="ctx.mode === 'exam'" class="flag-btn" :class="{ on: ctx.bookmarks[q.qNumber] }" :title="ctx.bookmarks[q.qNumber] ? '取消标记' : '标记本题'" data-anno-skip @click="ctx.toggleBookmark(String(q.qNumber))"><Icon name="flag" size="sm" /></button>
       </div>
@@ -59,7 +59,7 @@ function multiClass(n: string) {
   </div>
   <div v-else :id="`q-${nums[0]}`" class="cq multi" :class="{ cur: nums.includes(ctx.current || ''), flagged: ctx.bookmarks[mkey] }">
     <div class="cq-head">
-      <span class="qn range" data-anno-skip>{{ nums[0] }}–{{ nums[nums.length - 1] }}</span>
+      <button v-if="ctx.mode === 'review'" type="button" class="qn range qjump" data-anno-skip :aria-label="`第 ${nums[0]}–${nums[nums.length - 1]} 题，跳到解析`" :title="`第 ${nums[0]}–${nums[nums.length - 1]} 题，跳到解析`" @click.stop="ctx.jumpTo?.(nums[0])">{{ nums[0] }}–{{ nums[nums.length - 1] }}</button><span v-else class="qn range" data-anno-skip>{{ nums[0] }}–{{ nums[nums.length - 1] }}</span>
       <div class="cq-text" :data-anno-root="`q:${lead?.id}`" data-anno-area="question" :data-anno-part="group.id">{{ lead?.question }}</div>
       <button v-if="ctx.mode === 'exam'" class="flag-btn" :class="{ on: ctx.bookmarks[mkey] }" :title="ctx.bookmarks[mkey] ? '取消标记' : '标记本题'" data-anno-skip @click="ctx.toggleBookmark(mkey)"><Icon name="flag" size="sm" /></button>
     </div>

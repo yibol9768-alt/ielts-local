@@ -12,6 +12,16 @@ const ctx = useCtx();
 const host = ref<HTMLElement | null>(null);
 const optMap = computed(() => new Map(groupOptions(props.group).map((o) => [o.optionNum, optText(o)])));
 
+// 题号：解析页是可点的按钮（跳到这道题的解析），做题页是普通文字
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+function badge(cls: string, q: string) {
+  const t = esc(q);
+  return ctx.mode === "review" ? `<button type="button" class="${cls} qjump" data-jump="${t}" aria-label="第 ${t} 题，跳到解析" title="第 ${t} 题，跳到解析">${t}</button>` : `<span class="${cls}">${t}</span>`;
+}
+function onClick(e: MouseEvent) {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-jump]");
+  if (b && host.value?.contains(b)) { e.stopPropagation(); ctx.jumpTo?.(b.dataset.jump!); }
+}
 const html = computed(() => {
   const doc = new DOMParser().parseFromString(cleanHtml(props.group.contentHtml), "text/html");
   doc.querySelectorAll("input").forEach((inp) => {
@@ -19,14 +29,12 @@ const html = computed(() => {
     const wrap = doc.createElement("span");
     if (props.kind === "blank") {
       wrap.className = "blank"; wrap.dataset.q = q; wrap.id = `q-${q}`;
-      wrap.innerHTML = `<span class="bq"></span><input class="blank-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false"><span class="ra"></span>`;
-      wrap.querySelector(".bq")!.textContent = q;
+      wrap.innerHTML = `${badge("bq", q)}<input class="blank-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false"><span class="ra" data-anno-skip></span>`;
       wrap.querySelector("input")!.setAttribute("data-q", q);
       wrap.querySelector("input")!.setAttribute("aria-label", `第 ${q} 题`);
     } else {
       wrap.className = "slot"; wrap.dataset.dropQ = q; wrap.dataset.group = props.group.id; wrap.id = `q-${q}`;
-      wrap.innerHTML = `<span class="sq"></span><span class="sv"></span><button class="sx" tabindex="-1" aria-label="清除">×</button><span class="ra"></span>`;
-      wrap.querySelector(".sq")!.textContent = q;
+      wrap.innerHTML = `${badge("sq", q)}<span class="sv"></span><button class="sx" tabindex="-1" aria-label="清除">×</button><span class="ra" data-anno-skip></span>`;
     }
     inp.replaceWith(wrap);
   });
@@ -98,5 +106,5 @@ onBeforeUnmount(() => { /* 无全局监听 */ });
 </script>
 <template>
   <div ref="host" class="html-q" :class="`k-${kind}`" :data-anno-root="`p:${partId}:g:${group.id}`" data-anno-area="question" :data-anno-part="partId"
-    @input="onInput" @focusin="onFocusIn" @keydown="onKey" @pointerdown="onPointerDown" v-html="html" />
+    @input="onInput" @focusin="onFocusIn" @keydown="onKey" @pointerdown="onPointerDown" @click="onClick" v-html="html" />
 </template>

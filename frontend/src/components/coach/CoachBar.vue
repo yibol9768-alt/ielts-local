@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { useRoute, useRouter } from "vue-router";
-const route = useRoute(); const router = useRouter();
-defineProps<{ hideTabs?: boolean }>();
-const tabs = [{ to: "/today", label: "今天" }, { to: "/plan", label: "计划全貌" }, { to: "/diagnosis", label: "强弱项" }, { to: "/coach", label: "教练" }];
+// 教练类页面的顶栏：只放本页标题和本页操作（入口统一在侧栏，不再放「今天 / 计划全貌 / 强弱项 / 教练」页签）
+defineProps<{ title: string }>();
 </script>
 <template>
   <div class="toolbar drag">
-    <h1 class="serif">学习计划</h1>
-    <div v-if="!hideTabs" class="seg sm"><button v-for="t in tabs" :key="t.to" :class="{ on: route.path === t.to }" @click="router.push(t.to)">{{ t.label }}</button></div>
+    <h1 class="serif">{{ title }}</h1>
     <span class="grow" />
     <slot />
   </div>

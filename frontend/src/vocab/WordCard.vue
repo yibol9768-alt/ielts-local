@@ -117,14 +117,14 @@ const rel = computed(() => [
     <template v-if="!compact">
       <section v-if="e.collocations?.length" class="wc-sec">
         <div class="label">常用搭配</div>
-        <div class="chips"><span v-for="c in e.collocations" :key="c.en" class="chip2"><b>{{ c.en }}</b>{{ c.zh }}</span></div>
+        <div class="wc-chips"><span v-for="c in e.collocations" :key="c.en" class="chip2"><b>{{ c.en }}</b>{{ c.zh }}</span></div>
       </section>
       <section v-if="rel.length" class="wc-sec rel">
-        <div v-for="r in rel" :key="r.k" class="rel-row"><span class="label">{{ r.k }}</span><span class="chips"><span v-for="w in r.list" :key="w.word" class="chip2"><b>{{ w.word }}</b>{{ w.zh }}</span></span></div>
+        <div v-for="r in rel" :key="r.k" class="rel-row"><span class="label">{{ r.k }}</span><span class="wc-chips"><span v-for="w in r.list" :key="w.word" class="chip2"><b>{{ w.word }}</b>{{ w.zh }}</span></span></div>
       </section>
       <section v-if="e.derivatives?.length" class="wc-sec">
         <div class="label">派生词</div>
-        <div class="chips"><span v-for="w in e.derivatives" :key="w.word" class="chip2"><b>{{ w.word }}</b><i>{{ posLabel(w.partOfSpeech) }}</i>{{ w.zh }}</span></div>
+        <div class="wc-chips"><span v-for="w in e.derivatives" :key="w.word" class="chip2"><b>{{ w.word }}</b><i>{{ posLabel(w.partOfSpeech) }}</i>{{ w.zh }}</span></div>
       </section>
       <section v-if="e.confusables?.length" class="wc-sec">
         <div class="label">易混词</div>
@@ -184,7 +184,7 @@ const rel = computed(() => [
 .ex.real .tag { margin-top: 3px; flex: none; }
 .zh2.src { color: var(--c-text-3); font-size: var(--fs-12); margin-top: 2px; }
 .ex.real:hover .zh2.src { color: var(--c-text-2); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip2 { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 9px; background: var(--c-surface-3); font-size: var(--fs-13); color: var(--c-text-2); }
 .chip2 b { color: var(--c-text); font-weight: 600; font-family: var(--font-read); font-size: 15px; }
 .chip2 i { font-family: var(--font-read); color: var(--c-text-3); }

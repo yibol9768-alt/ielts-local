@@ -25,7 +25,11 @@ export function reveal(el: Element | null | undefined, opts: { block?: Block; be
   else if (block === "center") d = r.top + r.height / 2 - (top + h / 2);
   else if (r.top < top + margin) d = r.top - top - margin;
   else if (r.bottom > top + h - margin) d = Math.min(r.bottom - (top + h - margin), r.top - top - margin);
-  if (Math.abs(d) >= 1) box.scrollTo({ top: box.scrollTop + d, behavior });
+  if (Math.abs(d) >= 1) {
+    const next = Math.max(0, box.scrollTop + d);
+    if (typeof box.scrollTo === "function") box.scrollTo({ top: next, behavior });
+    else box.scrollTop = next;
+  }
 }
 
 /** 聚焦但不让浏览器自己滚祖先链；需要时只滚内容容器到可见 */
@@ -42,6 +46,25 @@ function resetRoot() {
   const se = document.scrollingElement as HTMLElement | null;
   if (se && (se.scrollTop || se.scrollLeft)) { se.scrollTop = 0; se.scrollLeft = 0; }
   if (document.body.scrollTop) document.body.scrollTop = 0;
+  for (const el of document.querySelectorAll<HTMLElement>(LAYOUT)) {
+    if (!(el.scrollTop || el.scrollLeft)) continue;
+    if (SCROLLABLE.test(getComputedStyle(el).overflowY)) continue;
+    el.scrollTop = 0;
+    el.scrollLeft = 0;
+  }
+}
+/** 切页后把普通内容滚动容器拉回顶部（标了 data-preserve-scroll 的容器如题库列表保持原样） */
+export function resetPageScroll(root: ParentNode | null = document.querySelector(".app-main")) {
+  resetRoot();
+  if (!root) return;
+  for (const el of root.querySelectorAll<HTMLElement>("*")) {
+    if (!(el.scrollTop || el.scrollLeft)) continue;
+    if (el.hasAttribute("data-preserve-scroll")) continue;
+    if (SCROLLABLE.test(getComputedStyle(el).overflowY)) {
+      el.scrollTop = 0;
+      el.scrollLeft = 0;
+    }
+  }
 }
 /** 兜底：万一还有代码（或浏览器）把根文档、外层布局滚了，立刻拉回原位 */
 export function installRootScrollGuard() {

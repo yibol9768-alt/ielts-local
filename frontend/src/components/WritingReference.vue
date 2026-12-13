@@ -58,7 +58,7 @@ const starred = (en: string) => { void Object.keys(vs.stars).length; return isSt
 .wref-h { transition: background var(--dur-fast) var(--ease); }
 .wref-h:hover { background: var(--c-hover); }
 .wref-h > .ic:last-child { color: var(--c-text-3); }
-.wref-h > .ic:first-child { color: var(--c-primary); }
+.wref-h > .ic:first-child { color: var(--c-primary-text); }
 .wref-h > b { font-weight: 600; }
 .wref-h .muted { font-size: var(--fs-12); }
 .band-chip.sm { height: 22px; line-height: 22px; padding: 0 8px; font-size: var(--fs-11); display: inline-flex; align-items: baseline; gap: 2px; border-radius: var(--r-full); background: var(--c-primary-soft); color: var(--c-primary-text); }

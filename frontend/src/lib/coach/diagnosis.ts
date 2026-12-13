@@ -1,10 +1,7 @@
 // 强弱项诊断（briefs/coach.md「12-07 追加」）：能力画像、AI 诊断解读、入门诊断、按题型专项练习。
 // 主进程有 coach.profileAnalysis 等接口时由 index.ts 切到真实实现；没有时用这里——按本机真实的做题/写作/口语记录计算，无需 AI。
 import { api } from "../api";
-import { aiState, refreshAi, stream } from "../ai";
 import { kvGet } from "../kv";
-import { allUnits, findUnit, loadLibrary } from "../library";
-import { history as writingHistory, getGrade } from "../writing";
 import type { ReviewData, UnitRow } from "../types";
 import { dayKey } from "./dates";
 import type { Skill, TaskTarget } from "./types";
@@ -24,12 +21,29 @@ export interface Analysis {
   bands: BandEst[]; overall: { band: number | null; low: number | null; high: number | null; partial: boolean };
   types: TypeStat[]; parts: PartStat[]; causes: CauseStat[]; timing: TimingStat[]; trends: TrendStat[]; criteria: CritStat[];
   strengths: Finding[]; weaknesses: Finding[];
+  /** 新主进程：不足 5 题的阅读/听力题型（不进 weaknesses）；旧主进程和本机分析没有 */
+  thinTypes?: Finding[];
   update: { lastAt: string | null; setsSince: number; due: boolean };
   source?: "backend" | "local";
 }
 export interface Report { text: string; generatedAt: string; source: "ai" | "rule" }
 export interface DiagStep { key: string; kind: "listening" | "reading" | "writing" | "speaking"; titleZh: string; minutes: number; optional: boolean; target: TaskTarget; done?: boolean; blankAt?: string }
-export interface DiagPlan { id?: string; steps: DiagStep[]; startedAt: string; completedAt?: string | null; status?: "todo" | "done" | "needs_materials" | string }
+export interface DiagMissing { channel: "listening" | "reading" | string; parts: number[] }
+export interface DiagPlan { id?: string; steps: DiagStep[]; missing?: DiagMissing[]; startedAt: string; completedAt?: string | null; status?: "todo" | "done" | "needs_materials" | string }
+export type DiagSkillAvailability = "ready" | "partial" | "absent";
+export interface DiagSkillStatus { channel: "listening" | "reading"; state: DiagSkillAvailability; missingParts: number[] }
+export interface DiagAvailability {
+  listening: DiagSkillStatus;
+  reading: DiagSkillStatus;
+  readySkills: ("listening" | "reading")[];
+  partialSkills: ("listening" | "reading")[];
+  absentSkills: ("listening" | "reading")[];
+  missingSkills: ("listening" | "reading")[];
+  hasOptionalSteps: boolean;
+  canRunAnyCore: boolean;
+  canRunFull: boolean;
+  bothAbsent: boolean;
+}
 export interface PracticeItem { unitId: string; albumId?: string; partId?: string; channel: string; titleZh: string; questionCount?: number; done?: boolean; myAccuracy?: number | null; qNumber?: string; questionId?: string; questionIds?: string[] }
 export interface DiagApi {
   profileAnalysis(): Promise<Analysis>;
@@ -66,10 +80,73 @@ const half = (x: number) => Math.round(x * 2) / 2;
 interface Rec { recordId: string; channel: string; titleEn?: string; titleZh?: string; accuracy: number | null; completedAt: string; reviewTarget?: { attemptId: string } }
 let cache: { at: number; a: Analysis } | null = null;
 const DIAG_KEY = "trainer.diag.v1";
-// awaiting：已出诊断结果、还没按它排计划（"start" 入门诊断 / "update" 更新诊断）。离开页面再回来时直接回到结果页
-interface DiagState { lastAt: string | null; plan: DiagPlan | null; report: (Report & { sig: string }) | null; awaiting?: "start" | "update" | null }
+// awaiting：已出诊断结果、还没按它排计划（"start" 入门诊断 / "first" 计划首日的诊断 / "update" 更新诊断）。离开页面再回来时直接回到结果页
+// planMode：plan（进行中的诊断会话）是从哪种入口开的；今天页的首日诊断（first）不让报告页进「更新诊断」
+// firstSkipped：四科都不确定、首日诊断被用户点了「先不诊断」，今天页不再把它放在最上面（「强弱项」页仍可随时诊断）
+interface DiagState { lastAt: string | null; plan: DiagPlan | null; report: (Report & { sig: string }) | null; awaiting?: "start" | "first" | "update" | null; firstSkipped?: boolean; planMode?: "start" | "first" | "update" }
 export function diagState(): DiagState { try { return { lastAt: null, plan: null, report: null, awaiting: null, ...JSON.parse(localStorage.getItem(DIAG_KEY) || "{}") }; } catch { return { lastAt: null, plan: null, report: null, awaiting: null }; } }
 export function saveDiagState(p: Partial<DiagState>) { try { localStorage.setItem(DIAG_KEY, JSON.stringify({ ...diagState(), ...p })); } catch { /* */ } cache = null; }
+/** 向导里四科都选「不确定」（没有任何自评分）且还没做过诊断：计划第一天先做整套听力、阅读诊断（向导 TimeStep 的承诺）。
+ *  诊断出了结果但还没按它重排计划（awaiting "first"）时仍算待办，回到今天页直接接着排。 */
+export function firstDiagPending(profile: { currentBand?: Partial<Record<string, number | null>> | null } | null | undefined, ds: Pick<DiagState, "lastAt" | "awaiting" | "firstSkipped"> = diagState()): boolean {
+  if (!profile) return false;
+  if (ds.awaiting === "first") return true;
+  if (ds.firstSkipped || ds.lastAt) return false;
+  const b = profile.currentBand;
+  return !b || ["listening", "reading", "writing", "speaking"].every((k) => b[k] == null);
+}
+
+const DIAG_SLOTS: Record<"listening" | "reading", number> = { listening: 4, reading: 3 };
+/** 按后端诊断会话（steps / missing）和已加载题库判断听/读诊断真实可用性：
+ *  ready = 可开始整套诊断；partial = 有部分题目但暂缺部分 Part；absent = 该科暂无题目。 */
+export function diagnosticAvailability(
+  plan: Pick<DiagPlan, "steps" | "missing"> | null | undefined,
+  fallbackUnits?: readonly Pick<UnitRow, "channel">[]
+): DiagAvailability {
+  const steps = plan?.steps || [];
+  const missingList = Array.isArray(plan?.missing) ? plan!.missing! : [];
+  const check = (channel: "listening" | "reading"): DiagSkillStatus => {
+    if (steps.some((st) => st.kind === channel && !st.optional)) {
+      return { channel, state: "ready", missingParts: [] };
+    }
+    const total = DIAG_SLOTS[channel];
+    const miss = missingList.find((m) => m.channel === channel);
+    const rawParts = Array.isArray(miss?.parts)
+      ? [...new Set(miss!.parts.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= total))].sort((a, b) => a - b)
+      : [];
+    const hasUnits = !!fallbackUnits?.some((u) => u.channel === channel);
+    if (rawParts.length > 0 && rawParts.length < total) {
+      return { channel, state: "partial", missingParts: rawParts };
+    }
+    if (hasUnits) {
+      return { channel, state: "partial", missingParts: rawParts };
+    }
+    return {
+      channel,
+      state: "absent",
+      missingParts: rawParts.length ? rawParts : Array.from({ length: total }, (_, i) => i + 1)
+    };
+  };
+  const listening = check("listening");
+  const reading = check("reading");
+  const both = [listening, reading];
+  const readySkills = both.filter((x) => x.state === "ready").map((x) => x.channel);
+  const partialSkills = both.filter((x) => x.state === "partial").map((x) => x.channel);
+  const absentSkills = both.filter((x) => x.state === "absent").map((x) => x.channel);
+  const missingSkills = both.filter((x) => x.state !== "ready").map((x) => x.channel);
+  return {
+    listening,
+    reading,
+    readySkills,
+    partialSkills,
+    absentSkills,
+    missingSkills,
+    hasOptionalSteps: steps.some((st) => st.optional),
+    canRunAnyCore: readySkills.length > 0,
+    canRunFull: readySkills.length === 2,
+    bothAbsent: absentSkills.length === 2
+  };
+}
 
 function lev(a: string, b: string) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
@@ -99,11 +176,26 @@ function cause(g: { type: string; questionSubtype?: string | null }, ua: string,
 }
 
 async function gather() {
+  const [{ loadLibrary }, { history: writingHistory, getGrade }] = await Promise.all([
+    import("../library"),
+    import("../writing")
+  ]);
   await loadLibrary().catch(() => null);
   let recs: Rec[] = [];
   try { const r = await api.get<{ records?: Rec[]; list?: Rec[] }>("/practice/v1/me/practice-history/records", { pageNo: 1, pageSize: 300 }); recs = (r.records || r.list || []).filter((x) => x.channel === "reading" || x.channel === "listening"); } catch { /* 没有记录 */ }
-  const recent = recs.slice(0, 60);
-  const reviews = (await Promise.all(recent.map(async (rec) => { try { return { rec, d: await api.get<ReviewData>(`/practice/v1/results/${rec.reviewTarget?.attemptId || rec.recordId}/review`) }; } catch { return null; } }))).filter(Boolean) as { rec: Rec; d: ReviewData }[];
+  const recent = recs.slice(0, 20);
+  const reviews: { rec: Rec; d: ReviewData }[] = [];
+  let cursor = 0;
+  const workerCount = Math.min(4, recent.length);
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (cursor < recent.length) {
+      const rec = recent[cursor++];
+      try {
+        const d = await api.get<ReviewData>(`/practice/v1/results/${rec.reviewTarget?.attemptId || rec.recordId}/review`);
+        reviews.push({ rec, d });
+      } catch { /* 单条失败跳过 */ }
+    }
+  }));
   const whist = await writingHistory().catch(() => []);
   const grades = (await Promise.all(whist.filter((w) => w.band).slice(0, 6).map((w) => getGrade(w.attemptId).catch(() => null)))).filter(Boolean);
   const shist = await kvGet<{ at: string; band?: number | null; grade?: { scores?: Record<string, number | null> } }[]>("speaking-history", []);
@@ -235,6 +327,7 @@ export const localDiag: DiagApi = {
   async diagnosisReport(o = {}, onChunk) {
     const a = await analyse(); const st = diagState(); const s = sig(a);
     if (st.report && st.report.sig === s && !o.force) return st.report;
+    const { aiState, refreshAi, stream } = await import("../ai");
     if (!aiState.checked) await refreshAi();
     let text = "";
     if (aiState.configured && (a.questions || a.bands.some((b) => b.band != null))) {
@@ -250,8 +343,12 @@ export const localDiag: DiagApi = {
   },
   async startDiagnostic(o: { writing?: boolean; speaking?: boolean; restart?: boolean; readOnly?: boolean } = {}): Promise<any> {
     if (o.readOnly) return diagState().plan;
+    const { allUnits, lib, loadLibrary } = await import("../library");
     await loadLibrary().catch(() => null);
+    // 题库加载失败/离线时不吞错，交由界面显示错误与重试，避免误报空题库
+    if (!lib.loaded && lib.error) throw new Error(lib.error);
     const steps: DiagStep[] = [];
+    const missing: DiagMissing[] = [];
     const pick = (ch: string, n: number) => {
       const bySlot = new Map<string, UnitRow>();
       for (const u of allUnits().filter((x) => x.channel === ch).sort((a, b) => Number(!!a.resultId) - Number(!!b.resultId) || (b.sevenDayReportTotal || 0) - (a.sevenDayReportTotal || 0))) {
@@ -261,17 +358,32 @@ export const localDiag: DiagApi = {
       return [...bySlot.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(0, n).map(([slot, u]) => ({ unitId: u.id, albumId: u.albumId || "", partId: u.partId || "", slot }));
     };
     const L = pick("listening", 4), R = pick("reading", 3);
-    if (allUnits().some((u) => u.channel === "listening")) steps.push({ key: "listening", kind: "listening", titleZh: L.length >= 4 ? "听力整套（Part 1–4）" : "听力诊断", minutes: 35, optional: false, target: { compose: { channel: "listening", parts: L.map((x) => x.partId), selections: L } as any } });
-    if (allUnits().some((u) => u.channel === "reading")) steps.push({ key: "reading", kind: "reading", titleZh: R.length >= 3 ? "阅读整套（Part 1–3）" : "阅读诊断", minutes: 60, optional: false, target: { compose: { channel: "reading", parts: R.map((x) => x.partId), selections: R } as any } });
+    if (allUnits().some((u) => u.channel === "listening")) {
+      steps.push({ key: "listening", kind: "listening", titleZh: L.length >= 4 ? "听力整套（Part 1–4）" : "听力诊断", minutes: 35, optional: false, target: { compose: { channel: "listening", parts: L.map((x) => x.partId), selections: L } as any } });
+    } else {
+      missing.push({ channel: "listening", parts: [1, 2, 3, 4] });
+    }
+    if (allUnits().some((u) => u.channel === "reading")) {
+      steps.push({ key: "reading", kind: "reading", titleZh: R.length >= 3 ? "阅读整套（Part 1–3）" : "阅读诊断", minutes: 60, optional: false, target: { compose: { channel: "reading", parts: R.map((x) => x.partId), selections: R } as any } });
+    } else {
+      missing.push({ channel: "reading", parts: [1, 2, 3] });
+    }
     if (o.writing !== false) {
       try { const { albums, albumUnits } = await import("../writing"); const al = await albums(); for (const a of al) { const u = (await albumUnits(a.id)).list.find((x) => !/task1/i.test(String(x.writingTaskType || ""))); if (u) { steps.push({ key: "writing", kind: "writing", titleZh: `写作 Task 2 · ${u.titleZh || u.title}`, minutes: 40, optional: true, target: { writingUnitId: u.id } }); break; } } } catch { /* 没有写作包 */ }
     }
-    if (o.speaking !== false) steps.push({ key: "speaking", kind: "speaking", titleZh: "口语 Part 1–3 一组", minutes: 15, optional: true, target: { speakingMock: true } });
-    const plan: DiagPlan = { steps, startedAt: new Date().toISOString() };
-    saveDiagState({ plan });
+    if (o.speaking !== false) {
+      try {
+        const { spk, loadSpeaking } = await import("../speaking");
+        await loadSpeaking().catch(() => null);
+        if (spk.topics.length || spk.sets.length) steps.push({ key: "speaking", kind: "speaking", titleZh: "口语 Part 1–3 一组", minutes: 15, optional: true, target: { speakingMock: true } });
+      } catch { /* 没有口语包 */ }
+    }
+    const plan: DiagPlan = { steps, missing, status: missing.length ? "needs_materials" : "todo", startedAt: new Date().toISOString() };
+    if (steps.length) saveDiagState({ plan });
     return plan;
   },
   async practiceByType({ questionType, channel, count = 5 }) {
+    const { allUnits, loadLibrary } = await import("../library");
     await loadLibrary().catch(() => null);
     const items = allUnits().filter((u) => (!channel || u.channel === channel) && (u.parts || []).some((p) => (p.questionTypes || []).some((t) => qType({ type: t.type, questionSubtype: t.subtype }, u.channel).key === questionType)))
       .sort((a, b) => Number(!!a.resultId) - Number(!!b.resultId) || (a.myAccuracy ?? 101) - (b.myAccuracy ?? 101))
@@ -290,6 +402,10 @@ export function normAnalysis(a: any): Analysis {
 /** 诊断进度：某一步是否已经做完（按诊断开始后的练习记录判断） */
 export async function diagProgress(plan: DiagPlan): Promise<DiagStep[]> {
   const since = plan.startedAt;
+  const [{ findUnit, loadLibrary }, { history: writingHistory }] = await Promise.all([
+    import("../library"),
+    import("../writing")
+  ]);
   let recs: Rec[] = [];
   try { const r = await api.get<{ records?: Rec[]; list?: Rec[] }>("/practice/v1/me/practice-history/records", { pageNo: 1, pageSize: 100 }); recs = r.records || r.list || []; } catch { /* */ }
   await loadLibrary(true).catch(() => null);
@@ -313,8 +429,11 @@ export const CH_LABEL = CH_ZH;
 // ------------------------------------------------------------ 演示数据（只在显式开启时用：截图/开发）
 // window.__diagMock.on() 开启，.off() 关闭。数据是虚构的典型画像，不进任何记录。
 const DEMO_KEY = "trainer.diag.demo";
-function readDemo(): Analysis | null { try { return localStorage.getItem(DEMO_KEY) === "1" ? demoAnalysis() : null; } catch { return null; } }
-export function demoAnalysis(): Analysis {
+function readDemo(): Analysis | null {
+  if (!import.meta.env.DEV) return null;
+  try { return localStorage.getItem(DEMO_KEY) === "1" ? demoAnalysis() : null; } catch { return null; }
+}
+function demoAnalysis(): Analysis {
   const now = Date.now(); const day = (n: number) => dayKey(new Date(now - n * 86400000));
   const T = (channel: "reading" | "listening", key: string, labelZh: string, n: number, correct: number): TypeStat => ({ key, channel, labelZh, n, correct, acc: correct / n, lowSample: n < 8, wrongRefs: [{ resultId: "demo", qNumber: String(10 + (n % 20)), titleZh: channel === "reading" ? "The History of Glass" : "Section 2 · Museum tour" }] });
   const types = [
@@ -341,7 +460,7 @@ export function demoAnalysis(): Analysis {
       { key: "paraphrase", labelZh: CAUSES.paraphrase.zh, hintZh: CAUSES.paraphrase.hint, n: 10, pct: 0.19 }, { key: "spell", labelZh: CAUSES.spell.zh, hintZh: CAUSES.spell.hint, n: 7, pct: 0.13 },
       { key: "multi", labelZh: CAUSES.multi.zh, hintZh: CAUSES.multi.hint, n: 5, pct: 0.09 }, { key: "form", labelZh: CAUSES.form.zh, hintZh: CAUSES.form.hint, n: 4, pct: 0.07 }, { key: "blank", labelZh: CAUSES.blank.zh, hintZh: CAUSES.blank.hint, n: 3, pct: 0.06 }
     ],
-    timing: [{ channel: "listening", secPerQ: 52, overtime: 0, attempts: 4 }, { channel: "reading", secPerQ: 98, overtime: 2, attempts: 5 }],
+    timing: [{ channel: "listening", secPerQ: 52.6, overtime: 0, attempts: 4 }, { channel: "reading", secPerQ: 176.4, overtime: 2, attempts: 5 }], // 与主进程一样保留一位小数（analysis.js oneDecimal），界面须经 fmtDuration
     trends: [
       { channel: "listening", recentAcc: 0.74, prevAcc: 0.66, points: [12, 10, 8, 6, 5, 3, 1].map((d, i) => ({ date: day(d), acc: [0.62, 0.68, 0.65, 0.7, 0.72, 0.75, 0.78][i] })) },
       { channel: "reading", recentAcc: 0.63, prevAcc: 0.65, points: [11, 9, 7, 6, 4, 2, 0].map((d, i) => ({ date: day(d), acc: [0.6, 0.7, 0.62, 0.66, 0.58, 0.68, 0.61][i] })) }
@@ -355,4 +474,6 @@ export function demoAnalysis(): Analysis {
     update: { lastAt: new Date(now - 9 * 86400000).toISOString(), setsSince: 4, due: true }, source: "local"
   };
 }
-(window as any).__diagMock = { on: () => { localStorage.setItem(DEMO_KEY, "1"); cache = null; return true; }, off: () => { localStorage.removeItem(DEMO_KEY); cache = null; return true; } };
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  (window as any).__diagMock = { on: () => { localStorage.setItem(DEMO_KEY, "1"); cache = null; return true; }, off: () => { localStorage.removeItem(DEMO_KEY); cache = null; return true; } };
+}

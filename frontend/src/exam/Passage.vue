@@ -56,7 +56,8 @@ function paraZh(p: Article["paragraphs"][number]) { return p.sentences.map((s) =
           :data-drop-q="q.qNumber" :data-group="headingGroup!.id"
           :class="[{ filled: !!ctx.answers[q.qNumber], cur: ctx.current === String(q.qNumber), flagged: ctx.bookmarks[q.qNumber] }, ctx.mode === 'review' ? verdictClass(ctx.results[q.qNumber]) : '']"
           @pointerdown="slotDown($event, q)">
-          <span class="dq">{{ q.qNumber }}</span>
+          <button v-if="ctx.mode === 'review'" type="button" class="dq qjump" :aria-label="`第 ${q.qNumber} 题，跳到解析`" :title="`第 ${q.qNumber} 题，跳到解析`" @click.stop="ctx.jumpTo?.(String(q.qNumber))">{{ q.qNumber }}</button>
+          <span v-else class="dq">{{ q.qNumber }}</span>
           <template v-if="ctx.answers[q.qNumber]"><em>{{ ctx.answers[q.qNumber] }}</em><span class="dt">{{ optMap.get(ctx.answers[q.qNumber]) }}</span></template>
           <span v-else class="dph">{{ ctx.mode === "exam" ? "把标题拖到这里" : "未作答" }}</span>
           <span v-if="ctx.mode === 'review' && ctx.showAnswers && isWrong(ctx.results[q.qNumber])" class="dra">正确：{{ firstAnswer(ctx.results[q.qNumber]?.rightAnswer) }} {{ optMap.get(firstAnswer(ctx.results[q.qNumber]?.rightAnswer)) }}</span>
@@ -67,7 +68,7 @@ function paraZh(p: Article["paragraphs"][number]) { return p.sentences.map((s) =
         <p class="para" :data-pi="i">
           <span v-if="p.label" class="pl" data-anno-skip>{{ p.label }}</span>
           <template v-for="s in p.sentences" :key="s.index">
-            <span v-for="m in answerMarks?.[s.index] || []" :key="m.q" class="qref" :class="m.cls" data-anno-skip>{{ m.q }}</span>
+            <button v-for="m in answerMarks?.[s.index] || []" :key="m.q" type="button" class="qref qjump" :class="m.cls" data-anno-skip :aria-label="`第 ${m.q} 题，跳到解析`" :title="`第 ${m.q} 题，跳到解析`" @click.stop="ctx.jumpTo?.(m.q)">{{ m.q }}</button>
             <span class="s" :data-si="s.index" :class="{ ans: ans.has(s.index), active: active.has(s.index) }" @click="emit('sentence', s.index)">{{ s.text + " " }}</span>
             <span v-if="zhMode === 'sentence' && zh?.[s.index]" class="zh" data-anno-skip>{{ zh[s.index] }}</span>
           </template>

@@ -1,15 +1,16 @@
 # 雅思训练 / IELTS Trainer
 
-雅思训练是一款面向 macOS 和 Windows 的雅思机考练习软件，下载题包后即可离线练习听、说、读、写和背单词。
+雅思训练是一款面向 **macOS、Windows 与 Web 浏览器** 的雅思机考练习软件，**基础刷题、精读导出、FSRS 背词、错题本、全真模考成绩单与跨端云同步全部 ¥0 永久免费**；仅 AI 写作批改、口语点评、教练对话与拍照识题按 **DeepSeek API 成本价直供**（每日免费赠大额额度，新注册赠 7 天 Pro 体验）。
 
-[下载安装](#下载) · [首次使用](#首次使用) · [升级](#升级) · [图文用户手册](docs/USER-GUIDE.md)
+[官网主页](https://ielts.deepresearcharena.com) · [直接打开网页版](https://ielts.deepresearcharena.com/web/) · [AI 算力定价](https://ielts.deepresearcharena.com/pricing) · [下载安装](#下载) · [首次使用](#首次使用) · [升级](#升级) · [图文用户手册](docs/USER-GUIDE.md)
 
 ## 下载
 
-前往 [GitHub Releases](https://github.com/yibol9768-alt/ielts-local/releases)，最新版本 **0.2.5** 同时提供 macOS 和 Windows 安装包。在发布条目的 **Assets** 中下载对应平台的安装包和 `.sha256` 校验文件，无需访问码。
+前往 [GitHub Releases](https://github.com/yibol9768-alt/ielts-local/releases) 或 [官方网站](https://ielts.deepresearcharena.com)，最新版本 **0.4.0** 同时提供 macOS、Windows 安装包与免安装网页版。在发布条目的 **Assets** 中下载对应平台的安装包和 `.sha256` 校验文件，无需访问码。
 
-| 平台 | 安装方式 |
+| 平台 | 使用与安装方式 |
 | --- | --- |
+| **Web 网页版（手机 / 电脑免安装）** | 直接访问 [ielts.deepresearcharena.com/web/](https://ielts.deepresearcharena.com/web/) 注册即用，与桌面端共享账号与跨端云同步。 |
 | **macOS（Intel 和 Apple 芯片）** | 下载 `*-mac-universal.dmg`，打开后把「雅思训练」拖进「应用程序」，再从 Finder 启动。[Mac 安装说明](docs/INSTALL-mac.md) |
 | **Windows 11 x64** | 下载 `*-win-x64-setup.exe`，双击安装程序并按向导操作，装好后从开始菜单启动。安装程序只创建开始菜单快捷方式，需要桌面图标时把「IELTS Trainer」从开始菜单拖到桌面。出现 SmartScreen 提示时，按[Windows 安装说明](docs/INSTALL-win.md)操作。 |
 
@@ -19,9 +20,9 @@
 
 ## 首次使用
 
-1. **填访问码。** 在欢迎页输入发给你的访问码，点「验证并继续」——软件会先确认这组码有效再保存，码不对会当场提示。也可以点「没有访问码，先用公开题包」，体验公开入门模考、口语话题和词书。访问码只用于开启 AI，题库全部免费。
+1. **免费注册 / 离线直接开刷。** 桌面端无需登录即可直接下载公开题包离线练习；使用手机号注册账号可解锁跨端云同步、每日免费 AI 额度（写作 3 / 对话 50 / 口语 10 / 识题 5）及新客 7 天 Pro 体验（每日 20/200/60/30）。老用户的旧访问码在设置中仍可一键绑定。
 2. **下载题包。** 勾选想练的题包和词书，点「下载选中的题包」。题包从 GitHub 免费下载，连不上时会自动改用备用下载地址。等状态显示「已安装」，日后可在侧栏「下载中心」补装或更新。
-3. **开始练习。** 从「题库」打开一篇阅读或听力，或从「写作」「口语」「单词」开始专项练习。想按备考目标安排每天的任务，可打开「学习计划」。
+3. **开始练习。** 从「题库」打开一篇阅读或听力，或从「写作」「口语」「单词」开始专项练习。想按备考目标安排每天的任务，可打开「学习计划」；需要更多 AI 算力可在应用内「AI 算力中心」自助选购永不过期加油包（¥9.9/500 点起）或冲刺畅享卡（¥19/30 天起），绝不自动续费。
 
 ## 升级
 
